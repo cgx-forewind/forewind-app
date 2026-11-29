@@ -84,7 +84,7 @@ def write_manifest(farms: list[str], quick: bool, durations: dict) -> dict:
     for p in sorted(ARTIFACTS.rglob("*")):
         if p.is_file() and p.name != "model_manifest.json" and "_cache" not in p.parts:
             files[p.relative_to(ARTIFACTS).as_posix()] = {"sha256": sha256(p), "bytes": p.stat().st_size}
-    digest = __import__("hashlib").sha256(json.dumps({k: v["sha256"] for k, v in files.items()}, sort_keys=True).encode()).hexdigest()[:10]
+    digest = __import__("hashlib").sha256(json.dumps({k: v["sha256"] for k, v in files.items() if k != "evaluation_metrics.json"}, sort_keys=True).encode()).hexdigest()[:10]
     now = datetime.now(timezone.utc)
     data = {}
     for k in ("care", "siemens", "greek"):
@@ -115,6 +115,10 @@ def evaluation_summary(farms: list[str], manifest: dict) -> dict:
     out["failure_classifier"] = _j(ARTIFACTS / "failure_classifier/status.json")
     out["rul"] = _j(ARTIFACTS / "rul/status.json")
     out["external_validation_siemens"] = _j(ARTIFACTS / "external_validation/siemens.json")
+    out["external_validation_siemens_investigation"] = _j(ARTIFACTS / "external_validation/siemens_investigation.json")
+    out["untouched_evaluation_farm_C"] = _j(ARTIFACTS / "untouched_evaluation/farm_C.json")
+    out["alert_design"] = _j(ARTIFACTS / "anomaly_detector/alert_design.json")
+    out["baseline_comparison"] = "ml/artifacts/phase2_comparison.json (python ml/training/compare_baseline.py)"
     dump(out, ARTIFACTS / "evaluation_metrics.json")
     return out
 
@@ -182,9 +186,18 @@ def main() -> int:
     ap.add_argument("--skip-nbm", action="store_true", help="reuse the trained normal-behaviour models and scored Gold; redo detector calibration onwards")
     ap.add_argument("--benchmark", action="store_true", help="re-run the model-family benchmark and the alert-design benchmark (slow); "
                                                              "otherwise the stored model_selection.json / alert_design.json are reused")
+    ap.add_argument("--finalize", action="store_true", help="only rewrite model cards, evaluation_metrics.json and the manifest (after adding evaluation files)")
     a = ap.parse_args()
     farms = a.farms or (["A"] if a.quick else ["A", "B"])
     dur, t = {}, time.time()
+    if a.finalize:
+        old = _j(ARTIFACTS / "model_manifest.json") or {}
+        model_cards(farms, a.quick)
+        manifest = write_manifest(farms, a.quick, old.get("durations_seconds", {}))
+        evaluation_summary(farms, manifest)
+        manifest = write_manifest(farms, a.quick, old.get("durations_seconds", {}))
+        print(f"== finalized: model version {manifest['version']}", flush=True)
+        return 0
 
     def step(name, fn):
         nonlocal t

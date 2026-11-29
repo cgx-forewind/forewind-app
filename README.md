@@ -15,7 +15,8 @@ real SCADA rows ─► XGBoost normal-behaviour models ─► residuals ─► a
 
 ## Quick start
 
-Requirements: Python ≥ 3.10, Node ≥ 18. The trained models and the replay data are already in `ml/artifacts/`.
+Requirements: Python ≥ 3.10, Node ≥ 18. The trained models and the replay data are in `ml/artifacts/` on this machine. Model binaries are git-ignored:
+after a fresh clone run `download-data`, `prepare-data` and `train-models` (or copy `ml/artifacts/`) first.
 
 ```bash
 python scripts/rotoriq.py setup          # .venv + Python deps + frontend deps, creates .env
@@ -31,7 +32,10 @@ Development mode (hot reload): `python scripts/rotoriq.py start-backend` and, in
 | `setup` | virtual env, dependencies (pip uses the OS certificate store), `.env` |
 | `download-data` | CARE (5.5 GB), Siemens, Greek — resumable, checksum-verified, manifests in `data/manifests/` |
 | `prepare-data` | inspection + Bronze → Silver → Gold |
-| `train-models [--quick]` | train, calibrate, evaluate, build the replay pack, MLflow run (`--quick` = bounded subset, not full validation) |
+| `train-models [--quick] [--benchmark]` | train, calibrate, evaluate, build the replay pack, MLflow run (`--quick` = bounded subset, not full validation; `--benchmark` = re-run the model-family and alert-design benchmarks first) |
+| `evaluate-untouched` | one-shot evaluation of the frozen procedure on Wind Farm C |
+| `compare-baseline` | baseline-versus-improved tables (`ml/artifacts/phase2_comparison.md`) |
+| `check-llm` | live round trip to the Databricks LLM endpoint (reports missing configuration otherwise) |
 | `evaluate-models` | print the stored evaluation summary |
 | `start-backend` / `start-frontend` / `start-all` | run the app |
 | `run-tests` | pytest (models + backend) + frontend type-check + production build |
@@ -50,11 +54,21 @@ Git Bash rewrites the `/api/engine` setting into a Windows path.
 | **Simulated, labelled** | technicians, calls, electricity prices, cost assumptions and past-months ledger, maintenance outcomes, rated power (CARE power is normalised), wind beyond the end of the dataset |
 | **Unavailable (returned as null)** | failure probability, failure horizon, remaining useful life, uncertainty band — there are only 7 independent documented bearing failures, far too few to train and calibrate such models |
 
-Headline results on held-out test events (small samples — read [docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md)):
-bearing-temperature models reach 0.7–3.6 °C test MAE (one poorly modelled channel at 7.0 °C); the alert logic
-detected 3 of 5 (Farm A) and 2 of 2 (Farm B) test anomalies, including a generator bearing failure and a rotor
-bearing damage about 30 days before the end of the labelled event, **but also raised false alarms on 6 of 9 normal
-test windows**; an external Siemens gearbox-bearing failure was **not** detected.
+Headline results after phase 2 (small samples — read [docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)):
+
+| | Phase 1 | Phase 2 |
+|---|---|---|
+| Alerts on healthy data, Farm A / B (per turbine-year) | 31.1 / 10.1 | 3.9 / 4.0 |
+| False alarms in normal test windows, Farm A / B (per turbine-year) | 36.9 / 24.5 | 9.2 / 6.1 |
+| False critical alerts in normal test windows | 1 | 0 |
+| Test bearing events detected | 2 of 2 | 2 of 2 |
+| Test anomalies of any kind detected | 5 of 7 | 2 of 7 |
+| Untouched Farm C, false alarms in 29 normal windows (per turbine-year) | — | 4.2 |
+
+False alarms fell about four-fold, at the cost of missing most non-bearing anomalies. The test events were already
+seen in phase 1 (exposed benchmark); Farm C is the only untouched evaluation and contains no bearing failure. An
+external Siemens gearbox-bearing failure is **not** detected — it leaves no trace in that dataset's channels
+([docs/EXTERNAL_VALIDATION.md](docs/EXTERNAL_VALIDATION.md)).
 
 ## Repository layout
 
@@ -64,9 +78,11 @@ backend/app/            FastAPI engine: api/, schemas/, database/, services/, in
 backend/tests/          API + workflow + unit tests
 ml/datasets/            download.py, inspect_data.py, preprocess.py (Bronze → Silver)
 ml/features/            build_features.py (Gold)
-ml/training/            normal behaviour, anomaly detector, failure/RUL gates, external validation, train_all.py
-ml/inference/           engine.py (one scoring path for training and serving), build_replay.py
+ml/training/            normal behaviour, anomaly detector, benchmarks (model families, alert design), untouched
+                        evaluation, baseline comparison, failure/RUL gates, external validation, train_all.py
+ml/inference/           engine.py (one scoring path for training and serving), evidence.py (alert logic), build_replay.py
 ml/artifacts/           trained models, thresholds, metrics, model cards, replay pack, model_manifest.json (SHA-256)
+ml/baselines/           phase-1 artifacts kept as the versioned baseline
 ml/notebooks/           Databricks notebooks (Bronze/Silver/Gold Delta, training, registration)
 data/manifests/         dataset provenance (raw / processed data are git-ignored)
 e2e/                    Playwright tests
@@ -81,14 +97,15 @@ Copy `.env.example` to `.env`. Important keys: `ROTORIQ_AUTH_MODE` (`demo` | `da
 `DATABASE_URL` (SQLite by default; Lakebase on Databricks), `DATABRICKS_HOST` / `DATABRICKS_TOKEN` / `LLM_ENDPOINT`
 (assistant LLM; without them the assistant prints labelled deterministic tool output — live check:
 `python scripts/check_llm.py`, details in `docs/LLM_INTEGRATION.md`), `MAINT_*` (simulated safety
-policy), `ROTORIQ_RATED_KW`, `FIN_*`.
+policy), `ROTORIQ_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`. `GET /api/assumptions` lists every assumed value.
 
 ## Documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [Dataset report](docs/DATASET_REPORT.md) · [Model training](docs/MODEL_TRAINING.md) ·
 [Model evaluation](docs/MODEL_EVALUATION.md) · [API reference](docs/API_REFERENCE.md) ·
 [Databricks deployment](docs/DATABRICKS_DEPLOYMENT.md) · [Demo guide](docs/DEMO_GUIDE.md) ·
-[Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)
+[Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md) ·
+[**Phase 2 report**](docs/PHASE2_REPORT.md) · [External validation](docs/EXTERNAL_VALIDATION.md) · [LLM integration](docs/LLM_INTEGRATION.md)
 
 ## Data licences and attribution
 

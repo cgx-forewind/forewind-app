@@ -128,7 +128,8 @@ def prediction_contract(turbine: str) -> dict:
             "channel": pc["channel"], "channel_label": pc["label"], "channel_unit": pc["unit"], "component": pc["component"],
             "measured_temperature": pc["measured"], "expected_temperature": pc["expected"], "temperature_residual": pc["residual"],
             "residual_sigma": pc["sigma"], "residual_z_24h": pc["z_mean_24h"],
-            "anomaly_score": _f(row.get("score")), "anomaly_score_persistent_12h": _f(row.get("persistent")), "detector": fm.detector["chosen"],
+            "anomaly_score": _f(row.get("score")), "anomaly_score_persistent_12h": _f(row.get("persistent")),
+            "bearing_evidence_persistent_24h": _f(row.get("persistent_red")), "detector": fm.detector["chosen"],
             "thresholds": {"pointwise": th["pointwise"], "yellow": th["yellow"], "red": th["red"]},
             "risk_index": _f(row.get("risk_index")), "risk_level": level,
             "evidence": {"leading_channel": pc["channel"], "leading_channel_reliable": bool(pc.get("reliable", True)), "normalised_evidence": pc.get("evidence"),
@@ -156,7 +157,7 @@ def explanation(turbine: str) -> dict:
         "source_timestamp": p["source_timestamp"], "data_freshness_minutes": p["data_freshness_minutes"], "risk_level": p["risk_level"], "risk_index": p["risk_index"],
         "primary_contributing_features": p["contributing_features"][:5],
         "observed": {"channel": p["channel_label"], "value": p["measured_temperature"], "unit": p["channel_unit"]},
-        "expected": {"value": p["expected_temperature"], "unit": p["channel_unit"], "model": "XGBoost normal-behaviour model",
+        "expected": {"value": p["expected_temperature"], "unit": p["channel_unit"], "model": f"normal-behaviour model ({getattr(fm.boosters[p['channel']], 'kind', 'xgboost')}, gradient-boosted trees)",
                      "shap_attribution": shap_rows, "shap_note": "TreeSHAP attribution of the EXPECTED value to operating conditions (wind, power, speed, ambient and their history). "
                                                                   "It explains the healthy-behaviour expectation; it is not a causal failure mechanism."},
         "residual": {"value": p["temperature_residual"], "sigma": p["residual_sigma"], "z_mean_24h": p["residual_z_24h"]},
@@ -191,6 +192,9 @@ def ui_prediction(turbine: str) -> dict | None:
     if p["anomaly_score_persistent_12h"] is not None:
         lines.append(f"Detector '{p['detector']}' 12 h persistent score {p['anomaly_score_persistent_12h']:.2f} "
                      f"(yellow ≥ {p['thresholds']['yellow']:.2f}, red ≥ {p['thresholds']['red']:.2f}) → risk index {p['risk_index']:.2f}, level {level.upper()}.")
+    if p.get("bearing_evidence_persistent_24h") is not None and p["detector"] == "evidence":
+        lines.append(f"Critical (red) level needs the 24 h evidence of a reliable bearing channel ≥ {p['thresholds']['red']:.2f}; it is {p['bearing_evidence_persistent_24h']:.2f}. "
+                     f"Automatic dispatch: {'eligible' if p['automatic_dispatch']['eligible'] else 'not eligible'}.")
     if p["degradation_trend_sigma_per_day"] is not None:
         lines.append(f"Experimental degradation trend: {p['degradation_trend_sigma_per_day']:+.2f} σ/day over the last 72 h (not a time-to-failure estimate).")
     lines.append("Failure probability and remaining useful life are unavailable: no validated model exists for them (see model status).")

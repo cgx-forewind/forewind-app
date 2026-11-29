@@ -130,8 +130,10 @@ def _raise(s, turbine: str, level: str, source_ts, risk_index) -> Alert | None:
           [(c["feature"][:38], f"{c['share'] * 100:.0f} %") for c in p.get("contributing_features", [])[:3]], turbine)
     th = p.get("thresholds") or {}
     event(s, 3, f"Risk evaluated — {level.upper()}", st,
-          f"12 h persistent anomaly score {_n(p.get('anomaly_score_persistent_12h'), 2)} crossed the calibrated {level} threshold ({_n(th.get(level), 2)}). "
-          f"Risk index {_n(risk_index, 2)} (anomaly-based index, not a failure probability).",
+          (f"24 h persistent evidence of a reliable bearing channel {_n(p.get('bearing_evidence_persistent_24h'), 2)} crossed the calibrated red threshold ({_n(th.get('red'), 2)}). "
+           if level == "red" and p.get("detector") == "evidence" else
+           f"12 h persistent anomaly score {_n(p.get('anomaly_score_persistent_12h'), 2)} crossed the calibrated {level} threshold ({_n(th.get(level), 2)}). ")
+          + f"Risk index {_n(risk_index, 2)} (anomaly-based index, not a failure probability).",
           [("Risk index", _n(risk_index, 2)), ("Yellow ≥", _n(th.get("yellow"), 2)), ("Red ≥", _n(th.get("red"), 2))], turbine)
     event(s, 4, "Remaining useful life: unavailable", "done",
           "No validated RUL model exists for this fleet (insufficient run-to-failure data). The engine does not fabricate a failure date; "

@@ -1,5 +1,19 @@
 # Model training
 
+> **Phase 2 changes** (details and results: [PHASE2_REPORT.md](PHASE2_REPORT.md)).
+> - **Model family per channel**: `ml/training/benchmark_nbm.py` compares the phase-1 XGBoost configuration with
+>   tuned XGBoost, XGBoost quantile (median) regression, LightGBM, CatBoost and operating-regime-specific models on
+>   healthy data, and writes `model_selection.json`. `train_normal_behavior.py` trains whatever was selected; models
+>   are stored in native, non-pickle formats (`.json`, `.lgb.txt`, `.cbm`).
+> - **Alert logic**: `ml/inference/evidence.py` (per-channel normalised evidence, reliability weighting, red only
+>   through reliable bearing channels). `ml/training/benchmark_alerts.py` selects the design at a matched
+>   false-alarm budget and writes `alert_design.json`; `train_anomaly_detector.py` calibrates the yellow and red
+>   thresholds to that budget on the healthy timeline (no event labels) and checks serving/calibration parity.
+> - **Order**: model benchmark → normal-behaviour training → alert benchmark → detector calibration → gates →
+>   replay pack → manifest. `train_all.py --benchmark` runs all of it; without the flag the stored selection files
+>   are reused. `evaluate_untouched.py` runs the frozen procedure on Wind Farm C once.
+> - Sections 3 and 4 below describe the phase-1 procedure, which is still what runs when no selection files exist.
+
 Reproduce: `python scripts/rotoriq.py train-models` (full: CARE farms A + B) or `… train-models --quick`
 (farm A only, 60k-row samples, ≤150 trees — **not** a full validation). Run recorded here: model version
 `rotoriq-20261128-3054db734d`, Python 3.11.9, xgboost 3.2.0, scikit-learn 1.9.1, pandas 3.1.1, 8 CPU cores, no GPU.

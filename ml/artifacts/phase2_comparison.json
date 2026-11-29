@@ -1,0 +1,1515 @@
+{
+ "baseline_version": "rotoriq-20261128-3054db734d",
+ "improved_version": "current artifacts (see model_manifest.json)",
+ "farms": {
+  "A": {
+   "normal_behavior": {
+    "gen_bearing_de": {
+     "selected": "xgb_quantile_median",
+     "validation": {
+      "baseline": {
+       "n": 50749,
+       "mae": 2.977541933539076,
+       "rmse": 4.080124474117584,
+       "r2": 0.8940912879016657,
+       "bias": 0.6770314029426833
+      },
+      "improved": {
+       "n": 50749,
+       "mae": 2.8305336866649577,
+       "rmse": 4.045168154304086,
+       "r2": 0.895898252219821,
+       "bias": 0.059521669415892604
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.887233450816935,
+      "improved": 0.8820144107959783
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 2.9490166393036468,
+       "rmse": 4.012810024973252,
+       "r2": 0.8907582954429736,
+       "bias": -1.3234948184602204
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 3.0450742267798003,
+       "rmse": 4.293603122221517,
+       "r2": 0.8749352081439767,
+       "bias": -1.9063097360385861
+      }
+     }
+    },
+    "gen_bearing_nde": {
+     "selected": "xgb_quantile_median",
+     "validation": {
+      "baseline": {
+       "n": 50762,
+       "mae": 3.159240755909541,
+       "rmse": 4.120901486918232,
+       "r2": 0.9210746833865029,
+       "bias": 0.8671779351888041
+      },
+      "improved": {
+       "n": 50762,
+       "mae": 2.669098130984348,
+       "rmse": 3.931811387085019,
+       "r2": 0.9281515803593783,
+       "bias": -0.0004828233141354469
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.8827102801544374,
+      "improved": 0.8738865270846263
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 3.634711508195784,
+       "rmse": 4.695608485446324,
+       "r2": 0.9089841552731696,
+       "bias": -0.34094887060950124
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 3.1995646305082537,
+       "rmse": 4.843276787817301,
+       "r2": 0.9031695778959747,
+       "bias": -1.7080776249152414
+      }
+     }
+    },
+    "gearbox_bearing_hss": {
+     "selected": "regime_xgb",
+     "validation": {
+      "baseline": {
+       "n": 50765,
+       "mae": 1.178867026360695,
+       "rmse": 1.5024483344734916,
+       "r2": 0.9735446496924379,
+       "bias": 0.048918531634449945
+      },
+      "improved": {
+       "n": 50765,
+       "mae": 1.1193426666289823,
+       "rmse": 1.4362948540744265,
+       "r2": 0.9758230433169099,
+       "bias": 0.04498592332749605
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.9697070790865979,
+      "improved": 0.9718139935098786
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 1.5088086070223417,
+       "rmse": 1.904875079382943,
+       "r2": 0.9595149153350964,
+       "bias": -0.4212967539202012
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 1.3864473966709114,
+       "rmse": 1.8007468432758775,
+       "r2": 0.963820098865586,
+       "bias": -0.3965775222446342
+      }
+     }
+    },
+    "gearbox_oil": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 50765,
+       "mae": 1.0586386398906062,
+       "rmse": 1.3840308656326086,
+       "r2": 0.9418549468359801,
+       "bias": -0.14213687833231634
+      },
+      "improved": {
+       "n": 50765,
+       "mae": 1.0670105992661643,
+       "rmse": 1.388365216858419,
+       "r2": 0.941490192386819,
+       "bias": -0.15219665425147585
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.9501133244282687,
+      "improved": 0.9500906376465774
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 1.196803907742139,
+       "rmse": 1.6464836971055306,
+       "r2": 0.9299924715957497,
+       "bias": -0.2538747795097528
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 1.1888510286781548,
+       "rmse": 1.6359019381657482,
+       "r2": 0.9308894404077966,
+       "bias": -0.2492575525612912
+      }
+     }
+    },
+    "hydraulic_oil": {
+     "selected": "xgb_quantile_median",
+     "validation": {
+      "baseline": {
+       "n": 50765,
+       "mae": 3.133447023359975,
+       "rmse": 4.002267729701593,
+       "r2": 0.5377524034843056,
+       "bias": -0.054743269574028114
+      },
+      "improved": {
+       "n": 50765,
+       "mae": 3.059020631155756,
+       "rmse": 4.414993307324033,
+       "r2": 0.4375000522214372,
+       "bias": -1.035377432669981
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.6961705919947728,
+      "improved": 0.643938468697346
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 2.4720064686073226,
+       "rmse": 3.2573077709844633,
+       "r2": 0.8029267800006344,
+       "bias": 0.9974942886112702
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 1.7976711911065213,
+       "rmse": 2.6278754113563867,
+       "r2": 0.8717316333744312,
+       "bias": 0.28772352533837575
+      }
+     }
+    },
+    "gen_stator": {
+     "selected": "lightgbm",
+     "validation": {
+      "baseline": {
+       "n": 50765,
+       "mae": 2.557264800772906,
+       "rmse": 3.641099249657745,
+       "r2": 0.9806519468473769,
+       "bias": -0.6484518260236305
+      },
+      "improved": {
+       "n": 50765,
+       "mae": 2.3696944110481777,
+       "rmse": 3.489696815904062,
+       "r2": 0.9822275364639121,
+       "bias": -0.7605675687698831
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.9784527021788434,
+      "improved": 0.979117260476207
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 2.7211161016327545,
+       "rmse": 3.7781636266211005,
+       "r2": 0.9798244222960866,
+       "bias": -0.5948044070870613
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 2.8287813172926013,
+       "rmse": 4.1684685512652635,
+       "r2": 0.9754406135750516,
+       "bias": -0.7583717164619811
+      }
+     }
+    },
+    "transformer": {
+     "selected": "regime_xgb",
+     "validation": {
+      "baseline": {
+       "n": 50765,
+       "mae": 7.487261142014964,
+       "rmse": 9.058154677386192,
+       "r2": 0.6013367839170812,
+       "bias": -1.6653209743764639
+      },
+      "improved": {
+       "n": 50765,
+       "mae": 6.975885156973188,
+       "rmse": 8.823327553492225,
+       "r2": 0.6217390532082825,
+       "bias": -1.7158581098265147
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.6485670199619165,
+      "improved": 0.6846541732676367
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 11261,
+       "mae": 7.4229579488884525,
+       "rmse": 8.679589623153715,
+       "r2": 0.6178631764051976,
+       "bias": -1.6772118793606452
+      },
+      "improved": {
+       "n": 11261,
+       "mae": 6.760237970293738,
+       "rmse": 8.092598123281732,
+       "r2": 0.6678024283966097,
+       "bias": -1.4630416908735027
+      }
+     }
+    }
+   },
+   "alerts": {
+    "n_anomaly_events": {
+     "validation": {
+      "baseline": 7,
+      "improved": 7
+     },
+     "test": {
+      "baseline": 5,
+      "improved": 5
+     }
+    },
+    "anomaly_detected": {
+     "validation": {
+      "baseline": 4,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 3,
+      "improved": 1
+     }
+    },
+    "n_bearing_events": {
+     "validation": {
+      "baseline": 2,
+      "improved": 2
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "bearing_detected": {
+     "validation": {
+      "baseline": 2,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "event_detection_rate": {
+     "validation": {
+      "baseline": 0.5714285714285714,
+      "improved": 0.14285714285714285
+     },
+     "test": {
+      "baseline": 0.6,
+      "improved": 0.2
+     }
+    },
+    "n_normal_events_counted": {
+     "validation": {
+      "baseline": 5,
+      "improved": 5
+     },
+     "test": {
+      "baseline": 5,
+      "improved": 5
+     }
+    },
+    "n_normal_events_contested": {
+     "validation": {
+      "baseline": 0,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 0,
+      "improved": 0
+     }
+    },
+    "normal_windows_with_alert": {
+     "validation": {
+      "baseline": 2,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 4,
+      "improved": 2
+     }
+    },
+    "false_alarm_onsets_in_normal_windows": {
+     "validation": {
+      "baseline": 3,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 8,
+      "improved": 2
+     }
+    },
+    "false_alarms_per_turbine_year": {
+     "validation": {
+      "baseline": 10.642548596112311,
+      "improved": 0.0
+     },
+     "test": {
+      "baseline": 36.864807995791686,
+      "improved": 9.216201998947922
+     }
+    },
+    "false_critical_alerts_normal_windows": {
+     "validation": {
+      "baseline": 0,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 0
+     }
+    },
+    "red_on_anomaly_events": {
+     "validation": {
+      "baseline": 1,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "red_on_bearing_events": {
+     "validation": {
+      "baseline": 1,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "median_lead_time_hours": {
+     "validation": {
+      "baseline": 122.25,
+      "improved": 35.0
+     },
+     "test": {
+      "baseline": 216.0,
+      "improved": 425.1666666666667
+     }
+    },
+    "event_precision": {
+     "validation": {
+      "baseline": 0.6666666666666666,
+      "improved": 1.0
+     },
+     "test": {
+      "baseline": 0.42857142857142855,
+      "improved": 0.3333333333333333
+     }
+    }
+   },
+   "care": {
+    "baseline": {
+     "detector": "combined",
+     "validation": 0.6540971235511421,
+     "test": 0.5760542652487328
+    },
+    "improved": {
+     "detector": "evidence",
+     "validation": 0.6193705053019761,
+     "test": 0.48305096625037736
+    },
+    "improved_all_detectors": {
+     "residual": {
+      "validation": 0.630979331681584,
+      "test": 0.6032154055761589
+     },
+     "cusum": {
+      "validation": 0.595822764751855,
+      "test": 0.5874333175985045
+     },
+     "iforest_raw": {
+      "validation": 0.6309748143777407,
+      "test": 0.6037420449372956
+     },
+     "combined": {
+      "validation": 0.659860008082293,
+      "test": 0.5689574312206378
+     },
+     "evidence": {
+      "validation": 0.6193705053019761,
+      "test": 0.48305096625037736
+     }
+    }
+   },
+   "healthy_timeline": {
+    "baseline": {
+     "yellow_or_red_onsets": 200,
+     "red_onsets": 17,
+     "turbine_years": 6.438717656012177,
+     "alerts_per_turbine_year": 31.062085757596353,
+     "critical_alerts_per_turbine_year": 2.64027728939569
+    },
+    "improved": {
+     "alerts_per_turbine_year": 3.8936332873050965,
+     "critical_alerts_per_turbine_year": 0.15581597350891288,
+     "turbine_years": 6.420738203957382
+    }
+   },
+   "per_event": {
+    "0": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Generator bearing failure",
+     "baseline": "red",
+     "improved": "yellow",
+     "improved_lead_h": 35.0,
+     "leading_channel": "gen_bearing_de",
+     "contested": false
+    },
+    "3": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "10": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Gearbox failure",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "13": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "17": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "24": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "25": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "26": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "42": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "45": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "51": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Gearbox bearings damaged",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "72": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Gearbox failure",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "14": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "22": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "38": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "40": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Generator bearing failure",
+     "baseline": "red",
+     "improved": "red",
+     "improved_lead_h": 425.1666666666667,
+     "leading_channel": "gearbox_oil",
+     "contested": false
+    },
+    "68": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Transformer failure",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "69": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "red",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "71": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": null,
+     "leading_channel": "gearbox_oil",
+     "contested": false
+    },
+    "73": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "84": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Hydraulic group",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "92": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": null,
+     "leading_channel": "gen_stator",
+     "contested": false
+    }
+   },
+   "leave_one_turbine_out_thresholds": {
+    "validation": {
+     "n_anomaly_events": 7,
+     "n_bearing_events": 2,
+     "n_normal_events": 5,
+     "event_recall": 0.14285714285714285,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 5,
+     "n_normal_events_contested": 0,
+     "anomaly_detected": 1,
+     "bearing_detected": 1,
+     "event_detection_rate": 0.14285714285714285,
+     "bearing_detection_rate": 0.5,
+     "event_precision": 1.0,
+     "normal_windows_with_alert": 0,
+     "false_alarm_onsets_in_normal_windows": 0,
+     "normal_window_turbine_hours": 2469.3333333333335,
+     "false_alarms_per_turbine_year": 0.0,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 0,
+     "red_on_bearing_events": 0,
+     "median_lead_time_hours": 35.0,
+     "mean_lead_time_hours": 35.0
+    },
+    "test": {
+     "n_anomaly_events": 5,
+     "n_bearing_events": 1,
+     "n_normal_events": 5,
+     "event_recall": 0.2,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 5,
+     "n_normal_events_contested": 0,
+     "anomaly_detected": 1,
+     "bearing_detected": 1,
+     "event_detection_rate": 0.2,
+     "bearing_detection_rate": 1.0,
+     "event_precision": 0.3333333333333333,
+     "normal_windows_with_alert": 2,
+     "false_alarm_onsets_in_normal_windows": 2,
+     "normal_window_turbine_hours": 1901.0000000000002,
+     "false_alarms_per_turbine_year": 9.216201998947922,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 1,
+     "red_on_bearing_events": 1,
+     "median_lead_time_hours": 425.3333333333333,
+     "mean_lead_time_hours": 425.3333333333333
+    },
+    "all_events": {
+     "n_anomaly_events": 12,
+     "n_bearing_events": 3,
+     "n_normal_events": 10,
+     "event_recall": 0.16666666666666666,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 10,
+     "n_normal_events_contested": 0,
+     "anomaly_detected": 2,
+     "bearing_detected": 2,
+     "event_detection_rate": 0.16666666666666666,
+     "bearing_detection_rate": 0.6666666666666666,
+     "event_precision": 0.5,
+     "normal_windows_with_alert": 2,
+     "false_alarm_onsets_in_normal_windows": 2,
+     "normal_window_turbine_hours": 4370.333333333333,
+     "false_alarms_per_turbine_year": 4.008847532606208,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 1,
+     "red_on_bearing_events": 1,
+     "median_lead_time_hours": 230.16666666666666,
+     "mean_lead_time_hours": 230.16666666666666
+    }
+   }
+  },
+  "B": {
+   "normal_behavior": {
+    "rotor_bearing_1": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 2.1147166500809833,
+       "rmse": 3.0503075909923174,
+       "r2": 0.7591620243968352,
+       "bias": -0.1602036869784795
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 2.1068202511237173,
+       "rmse": 3.042333107689434,
+       "r2": 0.7604196339196772,
+       "bias": -0.17505015541211597
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.713205068721477,
+      "improved": 0.7140083375249668
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 1.1088790989026907,
+       "rmse": 1.417558473186047,
+       "r2": 0.9146837186021822,
+       "bias": 0.02264317696587301
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 1.104744927843271,
+       "rmse": 1.423089535750205,
+       "r2": 0.9140166416326309,
+       "bias": 0.021467375123679834
+      }
+     }
+    },
+    "rotor_bearing_2": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 1.880612589137861,
+       "rmse": 2.4294955592451197,
+       "r2": 0.8681881802951495,
+       "bias": -0.3694916726564275
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 1.8781659914929034,
+       "rmse": 2.4312129187090905,
+       "r2": 0.8680017644092137,
+       "bias": -0.3710220273146451
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.8561250090802807,
+      "improved": 0.8562175490274824
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 2.063610615041605,
+       "rmse": 2.715213812621736,
+       "r2": 0.7954467048711673,
+       "bias": 0.6291570659959262
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 2.0838387763743262,
+       "rmse": 2.7152220138775944,
+       "r2": 0.7954454691699966,
+       "bias": 0.6126315901966675
+      }
+     }
+    },
+    "gen_bearing_1": {
+     "selected": "xgb_quantile_median",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 6.030471144604323,
+       "rmse": 10.68910632649285,
+       "r2": 0.26320366390140226,
+       "bias": 0.19368121110954806
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 5.240440197974301,
+       "rmse": 11.149486532135368,
+       "r2": 0.19836919499353034,
+       "bias": -2.549585464434855
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.25283429117603207,
+      "improved": 0.20465266910891022
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 6.962086129051733,
+       "rmse": 11.49174294380829,
+       "r2": 0.1614535984946217,
+       "bias": 1.016995838543912
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 5.141881080239033,
+       "rmse": 11.301994254663656,
+       "r2": 0.18891670208391997,
+       "bias": -2.6557417070744838
+      }
+     }
+    },
+    "gen_bearing_2": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 3.8157696731396187,
+       "rmse": 4.915449158184451,
+       "r2": 0.6094997901594952,
+       "bias": 0.38972317827513075
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 3.819776912849388,
+       "rmse": 4.917432362217873,
+       "r2": 0.6091846214757329,
+       "bias": 0.3701800703105962
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.561757400619078,
+      "improved": 0.5618219073240702
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 3.5968229428648644,
+       "rmse": 4.689069186657625,
+       "r2": 0.6619781777998763,
+       "bias": 0.1542676940329301
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 3.585498484743193,
+       "rmse": 4.664239770722128,
+       "r2": 0.6655484657239221,
+       "bias": 0.13034285912218585
+      }
+     }
+    },
+    "gearbox_bearing": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 0.8777588469266591,
+       "rmse": 1.1992097059479985,
+       "r2": 0.9616254961986428,
+       "bias": 0.053464080426392196
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 0.879789230647532,
+       "rmse": 1.2058358337953017,
+       "r2": 0.9612002547211289,
+       "bias": 0.063137333523472
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.9499621045722398,
+      "improved": 0.9500053533487853
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 0.6984474974781176,
+       "rmse": 0.9704265174637866,
+       "r2": 0.9762108025739447,
+       "bias": 0.03836284512172993
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 0.6904193941977212,
+       "rmse": 0.9602053185753524,
+       "r2": 0.976709291806894,
+       "bias": 0.03606802551843296
+      }
+     }
+    },
+    "gearbox_oil": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 1.0711541757295042,
+       "rmse": 1.370320671530255,
+       "r2": 0.9426562213942843,
+       "bias": 0.01919485447976604
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 1.0704533074626867,
+       "rmse": 1.370217502748474,
+       "r2": 0.9426648556726674,
+       "bias": 0.018359754042942975
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.9283474845080992,
+      "improved": 0.9283722152657362
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 0.8571359915926028,
+       "rmse": 1.0971727971836052,
+       "r2": 0.9660471679196357,
+       "bias": -0.07837461234739944
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 0.8671417124555771,
+       "rmse": 1.1101053387798634,
+       "r2": 0.9652420362900157,
+       "bias": -0.08327611318482772
+      }
+     }
+    },
+    "transformer_cell": {
+     "selected": "xgb_baseline",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 8.001890291929861,
+       "rmse": 11.27666271140606,
+       "r2": 0.5675710259173432,
+       "bias": -2.2582176452952947
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 8.022886034972343,
+       "rmse": 11.301711477164604,
+       "r2": 0.5656477898203303,
+       "bias": -2.2513890713910465
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.5337727967620121,
+      "improved": 0.534270936571403
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 5.9302514904861905,
+       "rmse": 7.999801724552442,
+       "r2": 0.7480194585245421,
+       "bias": -5.09030857698601
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 5.9032092405870396,
+       "rmse": 8.02539580156,
+       "r2": 0.7464045370030763,
+       "bias": -5.050240187516303
+      }
+     }
+    },
+    "drivetrain_vibration": {
+     "selected": "xgb_quantile_median",
+     "validation": {
+      "baseline": {
+       "n": 66492,
+       "mae": 0.06073324190516453,
+       "rmse": 0.17071551025159326,
+       "r2": 0.47357250151689056,
+       "bias": 0.0030599288494049235
+      },
+      "improved": {
+       "n": 66492,
+       "mae": 0.05389813108322982,
+       "rmse": 0.1750372966220016,
+       "r2": 0.4465813373875821,
+       "bias": -0.01884742944572998
+      }
+     },
+     "out_of_fold_r2": {
+      "baseline": 0.5171968874822273,
+      "improved": 0.49395090854627965
+     },
+     "test_heldout_normal_events": {
+      "baseline": {
+       "n": 8191,
+       "mae": 0.04912896150525942,
+       "rmse": 0.07323621129413219,
+       "r2": 0.8942427417374037,
+       "bias": 0.01676668588378144
+      },
+      "improved": {
+       "n": 8191,
+       "mae": 0.04365132657574321,
+       "rmse": 0.0728847124436015,
+       "r2": 0.8952554742750778,
+       "bias": -0.004500216277669367
+      }
+     }
+    }
+   },
+   "alerts": {
+    "n_anomaly_events": {
+     "validation": {
+      "baseline": 4,
+      "improved": 4
+     },
+     "test": {
+      "baseline": 2,
+      "improved": 2
+     }
+    },
+    "anomaly_detected": {
+     "validation": {
+      "baseline": 3,
+      "improved": 3
+     },
+     "test": {
+      "baseline": 2,
+      "improved": 1
+     }
+    },
+    "n_bearing_events": {
+     "validation": {
+      "baseline": 2,
+      "improved": 2
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "bearing_detected": {
+     "validation": {
+      "baseline": 2,
+      "improved": 2
+     },
+     "test": {
+      "baseline": 1,
+      "improved": 1
+     }
+    },
+    "event_detection_rate": {
+     "validation": {
+      "baseline": 0.75,
+      "improved": 0.75
+     },
+     "test": {
+      "baseline": 1.0,
+      "improved": 0.5
+     }
+    },
+    "n_normal_events_counted": {
+     "validation": {
+      "baseline": 4,
+      "improved": 4
+     },
+     "test": {
+      "baseline": 4,
+      "improved": 4
+     }
+    },
+    "n_normal_events_contested": {
+     "validation": {
+      "baseline": 1,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 0,
+      "improved": 0
+     }
+    },
+    "normal_windows_with_alert": {
+     "validation": {
+      "baseline": 1,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 2,
+      "improved": 1
+     }
+    },
+    "false_alarm_onsets_in_normal_windows": {
+     "validation": {
+      "baseline": 2,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 4,
+      "improved": 1
+     }
+    },
+    "false_alarms_per_turbine_year": {
+     "validation": {
+      "baseline": 4.729595968685324,
+      "improved": 2.364797984342662
+     },
+     "test": {
+      "baseline": 24.537815126050422,
+      "improved": 6.1344537815126055
+     }
+    },
+    "false_critical_alerts_normal_windows": {
+     "validation": {
+      "baseline": 0,
+      "improved": 0
+     },
+     "test": {
+      "baseline": 0,
+      "improved": 0
+     }
+    },
+    "red_on_anomaly_events": {
+     "validation": {
+      "baseline": 0,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 0,
+      "improved": 0
+     }
+    },
+    "red_on_bearing_events": {
+     "validation": {
+      "baseline": 0,
+      "improved": 1
+     },
+     "test": {
+      "baseline": 0,
+      "improved": 0
+     }
+    },
+    "median_lead_time_hours": {
+     "validation": {
+      "baseline": 801.0,
+      "improved": 913.3333333333334
+     },
+     "test": {
+      "baseline": 755.1666666666667,
+      "improved": 860.3333333333334
+     }
+    },
+    "event_precision": {
+     "validation": {
+      "baseline": 0.75,
+      "improved": 0.75
+     },
+     "test": {
+      "baseline": 0.5,
+      "improved": 0.5
+     }
+    }
+   },
+   "care": {
+    "baseline": {
+     "detector": "cusum",
+     "validation": 0.7033436034694475,
+     "test": 0.5718064678673468
+    },
+    "improved": {
+     "detector": "evidence",
+     "validation": 0.6785976279545786,
+     "test": 0.581787077654273
+    },
+    "improved_all_detectors": {
+     "residual": {
+      "validation": 0.6143324662657601,
+      "test": 0.5289285468440591
+     },
+     "cusum": {
+      "validation": 0.6988700067158925,
+      "test": 0.5159510297744768
+     },
+     "iforest_raw": {
+      "validation": 0.5931513170785478,
+      "test": 0.4132498884713309
+     },
+     "combined": {
+      "validation": 0.6936786680377669,
+      "test": 0.661486931882761
+     },
+     "evidence": {
+      "validation": 0.6785976279545786,
+      "test": 0.581787077654273
+     }
+    }
+   },
+   "healthy_timeline": {
+    "baseline": {
+     "yellow_or_red_onsets": 85,
+     "red_onsets": 17,
+     "turbine_years": 8.433371385083715,
+     "alerts_per_turbine_year": 10.079005906266778,
+     "critical_alerts_per_turbine_year": 2.0158011812533556
+    },
+    "improved": {
+     "alerts_per_turbine_year": 3.962388288831624,
+     "critical_alerts_per_turbine_year": 0.24063840599947808,
+     "turbine_years": 8.328310502283106
+    }
+   },
+   "per_event": {
+    "19": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "high temperature in transformer cell",
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": 217.5,
+     "leading_channel": "gearbox_bearing",
+     "contested": false
+    },
+    "27": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Turbine is stopped due to a main bearing damage",
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": 913.3333333333334,
+     "leading_channel": "rotor_bearing_1",
+     "contested": false
+    },
+    "34": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "high temperature in transformer cell",
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "52": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "77": {
+     "partition": "validation",
+     "label": "anomaly",
+     "description": "Turbine is in standstill since 01.08 due to rotorbearing damage.",
+     "baseline": "yellow",
+     "improved": "red",
+     "improved_lead_h": 1467.5,
+     "leading_channel": "rotor_bearing_1",
+     "contested": false
+    },
+    "82": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "83": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": null,
+     "leading_channel": "rotor_bearing_2",
+     "contested": false
+    },
+    "86": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "87": {
+     "partition": "validation",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": null,
+     "leading_channel": "rotor_bearing_1",
+     "contested": true
+    },
+    "2": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "7": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "high temperature in transformer cell",
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "21": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "yellow",
+     "improved_lead_h": null,
+     "leading_channel": "gearbox_bearing",
+     "contested": false
+    },
+    "23": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "yellow",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    },
+    "53": {
+     "partition": "test",
+     "label": "anomaly",
+     "description": "Rotor Bearing 2 - Damage",
+     "baseline": "yellow",
+     "improved": "yellow",
+     "improved_lead_h": 860.3333333333334,
+     "leading_channel": "rotor_bearing_1",
+     "contested": false
+    },
+    "74": {
+     "partition": "test",
+     "label": "normal",
+     "description": NaN,
+     "baseline": "-",
+     "improved": "-",
+     "improved_lead_h": null,
+     "leading_channel": null,
+     "contested": false
+    }
+   },
+   "leave_one_turbine_out_thresholds": {
+    "validation": {
+     "n_anomaly_events": 4,
+     "n_bearing_events": 2,
+     "n_normal_events": 5,
+     "event_recall": 0.75,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 4,
+     "n_normal_events_contested": 1,
+     "anomaly_detected": 3,
+     "bearing_detected": 2,
+     "event_detection_rate": 0.75,
+     "bearing_detection_rate": 1.0,
+     "event_precision": 0.75,
+     "normal_windows_with_alert": 1,
+     "false_alarm_onsets_in_normal_windows": 1,
+     "normal_window_turbine_hours": 3704.3333333333335,
+     "false_alarms_per_turbine_year": 2.364797984342662,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 0,
+     "red_on_bearing_events": 0,
+     "median_lead_time_hours": 913.1666666666666,
+     "mean_lead_time_hours": 866.0
+    },
+    "test": {
+     "n_anomaly_events": 2,
+     "n_bearing_events": 1,
+     "n_normal_events": 4,
+     "event_recall": 0.5,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 4,
+     "n_normal_events_contested": 0,
+     "anomaly_detected": 1,
+     "bearing_detected": 1,
+     "event_detection_rate": 0.5,
+     "bearing_detection_rate": 1.0,
+     "event_precision": 0.5,
+     "normal_windows_with_alert": 1,
+     "false_alarm_onsets_in_normal_windows": 1,
+     "normal_window_turbine_hours": 1428.0,
+     "false_alarms_per_turbine_year": 6.1344537815126055,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 0,
+     "red_on_bearing_events": 0,
+     "median_lead_time_hours": 860.3333333333334,
+     "mean_lead_time_hours": 860.3333333333334
+    },
+    "all_events": {
+     "n_anomaly_events": 6,
+     "n_bearing_events": 3,
+     "n_normal_events": 9,
+     "event_recall": 0.6666666666666666,
+     "red_on_normal_events": 0,
+     "n_normal_events_counted": 8,
+     "n_normal_events_contested": 1,
+     "anomaly_detected": 4,
+     "bearing_detected": 3,
+     "event_detection_rate": 0.6666666666666666,
+     "bearing_detection_rate": 1.0,
+     "event_precision": 0.6666666666666666,
+     "normal_windows_with_alert": 2,
+     "false_alarm_onsets_in_normal_windows": 2,
+     "normal_window_turbine_hours": 5132.333333333333,
+     "false_alarms_per_turbine_year": 3.413652010131844,
+     "false_critical_alerts_normal_windows": 0,
+     "red_on_anomaly_events": 0,
+     "red_on_bearing_events": 0,
+     "median_lead_time_hours": 886.75,
+     "mean_lead_time_hours": 864.5833333333334
+    }
+   }
+  }
+ }
+}

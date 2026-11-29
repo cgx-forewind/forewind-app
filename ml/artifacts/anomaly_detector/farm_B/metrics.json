@@ -2,117 +2,134 @@
  "farm": "B",
  "quick_mode": false,
  "n_healthy_rows_iforest": 200000,
- "chosen_detector": "cusum",
+ "chosen_detector": "evidence",
+ "design": {
+  "scale": "fixed",
+  "stat": "mean24",
+  "side": "abs",
+  "agg": "weighted",
+  "gate": "none",
+  "persist_rows": 72,
+  "hold_rows": 36,
+  "advisory_weight": 0.5,
+  "exit_factor": 0.8,
+  "red_persist_rows": 144
+ },
  "thresholds": {
-  "pointwise": 278.6318719929545,
-  "yellow": 516.0959652743658,
-  "red": 1353.4366797200478,
-  "healthy_median": 76.10931665768472,
+  "pointwise": 0.7406819889645555,
+  "yellow": 1.315891010731964,
+  "red": 2.505458332284501,
+  "healthy_median": 0.38439345886395,
   "exit_factor": 0.8,
   "exit_hold_rows": 36
  },
- "level_calibration": {
-  "yellow": 516.0959652743658,
-  "red": 1353.4366797200478,
-  "healthy_median": 76.10931665768472,
-  "validation_event_counts_at_yellow": {
-   "tp": 4,
-   "fp": 2,
-   "fn": 0,
-   "f05": 0.7142857142857143
+ "false_alarm_budget_per_turbine_year": {
+  "yellow": 4.0,
+  "red": 0.25
+ },
+ "healthy_timeline": {
+  "yellow": {
+   "threshold": 1.315891010731964,
+   "onsets": 33,
+   "turbine_years": 8.328310502283106,
+   "rate": 3.962388288831624
   },
-  "validation_peaks": [
-   {
-    "event_id": 19,
-    "label": "anomaly",
-    "peak": 583.7329070195342
-   },
-   {
-    "event_id": 27,
-    "label": "anomaly",
-    "peak": 1223.6645985129278
-   },
-   {
-    "event_id": 34,
-    "label": "anomaly",
-    "peak": 526.6285359942508
-   },
-   {
-    "event_id": 52,
-    "label": "normal",
-    "peak": 126.42088520223024
-   },
-   {
-    "event_id": 77,
-    "label": "anomaly",
-    "peak": 853.0127536815629
-   },
-   {
-    "event_id": 82,
-    "label": "normal",
-    "peak": 317.0435011451195
-   },
-   {
-    "event_id": 83,
-    "label": "normal",
-    "peak": 1230.3969815636797
-   },
-   {
-    "event_id": 86,
-    "label": "normal",
-    "peak": 303.44711383272977
-   },
-   {
-    "event_id": 87,
-    "label": "normal",
-    "peak": 1223.6645985129278
-   }
-  ],
-  "exit_factor": 0.8,
-  "exit_hold_rows": 36
+  "red": {
+   "threshold": 2.505458332284501,
+   "onsets": 2,
+   "turbine_years": 8.311225266362252,
+   "rate": 0.24063840599947808
+  },
+  "note": "alert onsets on fit-eligible normal-status rows scored with out-of-fold residuals"
  },
+ "channel_reliability": {
+  "rotor_bearing_1": {
+   "oof_r2": 0.7140083375249668,
+   "forward_validation_r2": 0.7604196339196772,
+   "reliable": true
+  },
+  "rotor_bearing_2": {
+   "oof_r2": 0.8562175490274824,
+   "forward_validation_r2": 0.8680017644092137,
+   "reliable": true
+  },
+  "gen_bearing_1": {
+   "oof_r2": 0.20465266910891022,
+   "forward_validation_r2": 0.19836919499353034,
+   "reliable": false
+  },
+  "gen_bearing_2": {
+   "oof_r2": 0.5618219073240702,
+   "forward_validation_r2": 0.6091846214757329,
+   "reliable": false
+  },
+  "gearbox_bearing": {
+   "oof_r2": 0.9500053533487853,
+   "forward_validation_r2": 0.9612002547211289,
+   "reliable": true
+  },
+  "gearbox_oil": {
+   "oof_r2": 0.9283722152657362,
+   "forward_validation_r2": 0.9426648556726674,
+   "reliable": true
+  },
+  "transformer_cell": {
+   "oof_r2": 0.534270936571403,
+   "forward_validation_r2": 0.5656477898203303,
+   "reliable": false
+  },
+  "drivetrain_vibration": {
+   "oof_r2": 0.49395090854627965,
+   "forward_validation_r2": 0.4465813373875821,
+   "reliable": false
+  }
+ },
+ "contested_normal_events": [
+  87
+ ],
+ "engine_parity_level_mismatch_rows": 0,
  "detector_comparison": {
   "residual": {
-   "pointwise_threshold": 1.322627690237818,
+   "pointwise_threshold": 1.565554096576186,
    "validation": {
-    "care": 0.6249491398506435,
-    "coverage": 0.35289152716822714,
-    "accuracy": 0.9605468715802257,
-    "reliability": 0.7142857142857143,
-    "earliness": 0.13647471463882452,
-    "event_tp": 4,
-    "event_fp": 2,
-    "event_fn": 0,
+    "care": 0.6143324662657601,
+    "coverage": 0.12214868400833756,
+    "accuracy": 0.992848556036706,
+    "reliability": 0.9375,
+    "earliness": 0.026316535247050934,
+    "event_tp": 3,
+    "event_fp": 0,
+    "event_fn": 1,
     "n_anomaly_events": 4,
     "n_normal_events": 5,
-    "tau": 1.322627690237818
+    "tau": 1.565554096576186
    },
    "test": {
-    "care": 0.5671292830805621,
-    "coverage": 0.33208606173994387,
-    "accuracy": 0.9377582265093678,
+    "care": 0.5289285468440591,
+    "coverage": 0.14548238897396631,
+    "accuracy": 0.9835107241544625,
     "reliability": 0.5,
-    "earliness": 0.12804390064413113,
+    "earliness": 0.032138896937404016,
     "event_tp": 1,
     "event_fp": 1,
     "event_fn": 1,
     "n_anomaly_events": 2,
     "n_normal_events": 4,
-    "tau": 1.322627690237818
+    "tau": 1.565554096576186
    },
    "test_per_event": {
     "2": {
      "label": "normal",
-     "accuracy": 0.7787810383747178,
+     "accuracy": 0.9489841986455982,
      "detected": true,
-     "max_criticality": 291
+     "max_criticality": 113
     },
     "7": {
      "label": "anomaly",
      "coverage_f05": 0.0,
      "weighted_score": 0.0,
      "detected": false,
-     "max_criticality": 51,
+     "max_criticality": 0,
      "first_detection": null,
      "lead_time_hours": null
     },
@@ -124,18 +141,18 @@
     },
     "23": {
      "label": "normal",
-     "accuracy": 0.9722518676627535,
+     "accuracy": 0.9850586979722519,
      "detected": false,
-     "max_criticality": 52
+     "max_criticality": 28
     },
     "53": {
      "label": "anomaly",
-     "coverage_f05": 0.6641721234798877,
-     "weighted_score": 0.25608780128826225,
+     "coverage_f05": 0.29096477794793263,
+     "weighted_score": 0.06427779387480803,
      "detected": true,
-     "max_criticality": 595,
-     "first_detection": "2024-01-02 05:30:00",
-     "lead_time_hours": 851.0
+     "max_criticality": 176,
+     "first_detection": "2024-01-02 06:00:00",
+     "lead_time_hours": 850.5
     },
     "74": {
      "label": "normal",
@@ -147,30 +164,30 @@
    "validation_per_event": {
     "19": {
      "label": "anomaly",
-     "coverage_f05": 0.1708121066826491,
-     "weighted_score": 0.0469210445113014,
+     "coverage_f05": 0.14970974641002138,
+     "weighted_score": 0.040304134845329014,
      "detected": true,
-     "max_criticality": 114,
-     "first_detection": "2023-02-14 05:00:00",
-     "lead_time_hours": 211.0
+     "max_criticality": 98,
+     "first_detection": "2023-02-14 06:30:00",
+     "lead_time_hours": 209.5
     },
     "27": {
      "label": "anomaly",
-     "coverage_f05": 0.1986596457635232,
-     "weighted_score": 0.061778727160658166,
-     "detected": true,
-     "max_criticality": 129,
-     "first_detection": "2023-09-25 14:30:00",
-     "lead_time_hours": 873.5
+     "coverage_f05": 0.0101614542170035,
+     "weighted_score": 0.0027320330879562877,
+     "detected": false,
+     "max_criticality": 11,
+     "first_detection": null,
+     "lead_time_hours": null
     },
     "34": {
      "label": "anomaly",
-     "coverage_f05": 0.4095199431645184,
-     "weighted_score": 0.2158432101362882,
+     "coverage_f05": 0.047538721055052906,
+     "weighted_score": 0.0039446112715626706,
      "detected": true,
-     "max_criticality": 1186,
-     "first_detection": "2023-08-26 06:50:00",
-     "lead_time_hours": 473.1666666666667
+     "max_criticality": 761,
+     "first_detection": "2023-09-16 00:10:00",
+     "lead_time_hours": -24.166666666666668
     },
     "52": {
      "label": "normal",
@@ -180,24 +197,24 @@
     },
     "77": {
      "label": "anomaly",
-     "coverage_f05": 0.632574413062218,
-     "weighted_score": 0.22135587674705026,
+     "coverage_f05": 0.2811848143512724,
+     "weighted_score": 0.05828536178335576,
      "detected": true,
-     "max_criticality": 739,
-     "first_detection": "2023-05-31 17:10:00",
-     "lead_time_hours": 1446.8333333333333
+     "max_criticality": 229,
+     "first_detection": "2023-07-02 10:20:00",
+     "lead_time_hours": 685.6666666666666
     },
     "82": {
      "label": "normal",
-     "accuracy": 0.9853001224989791,
+     "accuracy": 0.9799918334013883,
      "detected": false,
-     "max_criticality": 36
+     "max_criticality": 49
     },
     "83": {
      "label": "normal",
-     "accuracy": 0.9503267973856209,
-     "detected": true,
-     "max_criticality": 165
+     "accuracy": 0.9865649963689179,
+     "detected": false,
+     "max_criticality": 68
     },
     "86": {
      "label": "normal",
@@ -207,150 +224,150 @@
     },
     "87": {
      "label": "normal",
-     "accuracy": 0.8671074380165289,
-     "detected": true,
-     "max_criticality": 129
+     "accuracy": 0.9976859504132232,
+     "detected": false,
+     "max_criticality": 7
     }
    }
   },
   "cusum": {
-   "pointwise_threshold": 278.6318719929545,
+   "pointwise_threshold": 235.86342794233119,
    "validation": {
-    "care": 0.7033436034694475,
-    "coverage": 0.6596068782298011,
-    "accuracy": 0.8755093616571811,
-    "reliability": 0.7142857142857143,
-    "earliness": 0.3918067015173594,
+    "care": 0.6988700067158925,
+    "coverage": 0.7239894156807265,
+    "accuracy": 0.8277838371191732,
+    "reliability": 0.625,
+    "earliness": 0.4897929436603897,
     "event_tp": 4,
-    "event_fp": 2,
+    "event_fp": 3,
     "event_fn": 0,
     "n_anomaly_events": 4,
     "n_normal_events": 5,
-    "tau": 278.6318719929545
+    "tau": 235.86342794233119
    },
    "test": {
-    "care": 0.5718064678673468,
-    "coverage": 0.4623342295948594,
-    "accuracy": 0.7551117049627238,
-    "reliability": 0.5555555555555556,
-    "earliness": 0.33091914426087116,
+    "care": 0.5159510297744768,
+    "coverage": 0.4646435149827036,
+    "accuracy": 0.6958859828163002,
+    "reliability": 0.38461538461538464,
+    "earliness": 0.33872428364169566,
     "event_tp": 2,
-    "event_fp": 2,
+    "event_fp": 4,
     "event_fn": 0,
     "n_anomaly_events": 2,
     "n_normal_events": 4,
-    "tau": 278.6318719929545
+    "tau": 235.86342794233119
    },
    "test_per_event": {
     "2": {
      "label": "normal",
-     "accuracy": 0.14722222222222225,
+     "accuracy": 0.12314814814814812,
      "detected": true,
-     "max_criticality": 1806
+     "max_criticality": 1839
     },
     "7": {
      "label": "anomaly",
      "coverage_f05": 0.0,
      "weighted_score": 0.0,
      "detected": true,
-     "max_criticality": 169,
-     "first_detection": "2023-08-03 05:40:00",
-     "lead_time_hours": -53.666666666666664
+     "max_criticality": 381,
+     "first_detection": "2023-06-30 11:50:00",
+     "lead_time_hours": 756.1666666666666
     },
     "21": {
      "label": "normal",
-     "accuracy": 1.0,
-     "detected": false,
-     "max_criticality": 0
+     "accuracy": 0.929866036249015,
+     "detected": true,
+     "max_criticality": 89
     },
     "23": {
      "label": "normal",
-     "accuracy": 0.8795180722891567,
+     "accuracy": 0.816982214572576,
      "detected": true,
-     "max_criticality": 210
+     "max_criticality": 281
     },
     "53": {
      "label": "anomaly",
-     "coverage_f05": 0.9246684591897188,
-     "weighted_score": 0.6618382885217423,
+     "coverage_f05": 0.9292870299654072,
+     "weighted_score": 0.6774485672833913,
      "detected": true,
-     "max_criticality": 2748,
+     "max_criticality": 2912,
      "first_detection": "2023-12-27 08:30:00",
      "lead_time_hours": 992.0
     },
     "74": {
      "label": "normal",
-     "accuracy": 0.9937065253395164,
-     "detected": false,
-     "max_criticality": 19
+     "accuracy": 0.913547532295462,
+     "detected": true,
+     "max_criticality": 120
     }
    },
    "validation_per_event": {
     "19": {
      "label": "anomaly",
-     "coverage_f05": 0.6382797892231854,
-     "weighted_score": 0.3048538435534596,
+     "coverage_f05": 0.8121668234556287,
+     "weighted_score": 0.5116984202477175,
      "detected": true,
-     "max_criticality": 568,
-     "first_detection": "2023-02-10 23:20:00",
-     "lead_time_hours": 288.6666666666667
+     "max_criticality": 1235,
+     "first_detection": "2023-02-10 08:00:00",
+     "lead_time_hours": 304.0
     },
     "27": {
      "label": "anomaly",
-     "coverage_f05": 0.6230769230769231,
-     "weighted_score": 0.3056398994461387,
+     "coverage_f05": 0.6524376792411206,
+     "weighted_score": 0.3443685470155135,
      "detected": true,
-     "max_criticality": 1369,
-     "first_detection": "2023-09-20 06:20:00",
-     "lead_time_hours": 1001.6666666666666
+     "max_criticality": 1658,
+     "first_detection": "2023-09-06 03:40:00",
+     "lead_time_hours": 1340.3333333333333
     },
     "34": {
      "label": "anomaly",
-     "coverage_f05": 0.4571061474599723,
-     "weighted_score": 0.28211337629809696,
+     "coverage_f05": 0.49812558575445176,
+     "weighted_score": 0.3280614482438884,
      "detected": true,
-     "max_criticality": 1160,
-     "first_detection": "2023-08-27 04:20:00",
-     "lead_time_hours": 451.6666666666667
+     "max_criticality": 1203,
+     "first_detection": "2023-08-26 20:00:00",
+     "lead_time_hours": 460.0
     },
     "52": {
      "label": "normal",
-     "accuracy": 1.0,
+     "accuracy": 0.9868131868131869,
      "detected": false,
-     "max_criticality": 0
+     "max_criticality": 36
     },
     "77": {
      "label": "anomaly",
-     "coverage_f05": 0.9199646531591239,
-     "weighted_score": 0.6746196867717426,
+     "coverage_f05": 0.9332275742717047,
+     "weighted_score": 0.7750433591344393,
      "detected": true,
-     "max_criticality": 4643,
-     "first_detection": "2023-06-03 01:10:00",
-     "lead_time_hours": 1390.8333333333333
+     "max_criticality": 5639,
+     "first_detection": "2023-05-31 20:30:00",
+     "lead_time_hours": 1443.5
     },
     "82": {
      "label": "normal",
-     "accuracy": 0.9710934227063259,
-     "detected": false,
-     "max_criticality": 69
+     "accuracy": 0.9279430247172182,
+     "detected": true,
+     "max_criticality": 172
     },
     "83": {
      "label": "normal",
-     "accuracy": 0.8891826736138113,
+     "accuracy": 0.7807761101174275,
      "detected": true,
-     "max_criticality": 348
+     "max_criticality": 648
     },
     "86": {
      "label": "normal",
-     "accuracy": 0.9957983193277311,
+     "accuracy": 0.9730392156862745,
      "detected": false,
-     "max_criticality": 12
+     "max_criticality": 68
     },
     "87": {
      "label": "normal",
-     "accuracy": 0.5214723926380368,
+     "accuracy": 0.4703476482617587,
      "detected": true,
-     "max_criticality": 898
+     "max_criticality": 1059
     }
    }
   },
@@ -496,104 +513,104 @@
    }
   },
   "combined": {
-   "pointwise_threshold": 0.23214185481892152,
+   "pointwise_threshold": 0.22195206336375226,
    "validation": {
-    "care": 0.683886194507674,
-    "coverage": 0.6184649791589942,
-    "accuracy": 0.8596196137589388,
+    "care": 0.6936786680377669,
+    "coverage": 0.6335300147922869,
+    "accuracy": 0.8567519831360405,
     "reliability": 0.7142857142857143,
-    "earliness": 0.367441051575784,
+    "earliness": 0.40707364483875225,
     "event_tp": 4,
     "event_fp": 2,
     "event_fn": 0,
     "n_anomaly_events": 4,
     "n_normal_events": 5,
-    "tau": 0.23214185481892152
+    "tau": 0.22195206336375226
    },
    "test": {
-    "care": 0.6553044502013561,
-    "coverage": 0.4795427686539794,
-    "accuracy": 0.8415833793879085,
+    "care": 0.661486931882761,
+    "coverage": 0.47479274502377644,
+    "accuracy": 0.8680647997215402,
     "reliability": 0.7142857142857143,
-    "earliness": 0.3995270092912701,
+    "earliness": 0.3822266006612342,
     "event_tp": 2,
     "event_fp": 1,
     "event_fn": 0,
     "n_anomaly_events": 2,
     "n_normal_events": 4,
-    "tau": 0.23214185481892152
+    "tau": 0.22195206336375226
    },
    "test_per_event": {
     "2": {
      "label": "normal",
-     "accuracy": 0.5277777777777778,
+     "accuracy": 0.6444444444444444,
      "detected": true,
-     "max_criticality": 451
+     "max_criticality": 371
     },
     "7": {
      "label": "anomaly",
      "coverage_f05": 0.0,
      "weighted_score": 0.0,
      "detected": true,
-     "max_criticality": 126,
+     "max_criticality": 77,
      "first_detection": "2023-08-03 02:40:00",
      "lead_time_hours": -50.666666666666664
     },
     "21": {
      "label": "normal",
-     "accuracy": 0.9732072498029944,
+     "accuracy": 0.9692671394799054,
      "detected": false,
-     "max_criticality": 17
+     "max_criticality": 26
     },
     "23": {
      "label": "normal",
-     "accuracy": 0.9604130808950087,
+     "accuracy": 0.9294320137693631,
      "detected": false,
-     "max_criticality": 52
+     "max_criticality": 48
     },
     "53": {
      "label": "anomaly",
-     "coverage_f05": 0.9590855373079588,
-     "weighted_score": 0.7990540185825402,
+     "coverage_f05": 0.9495854900475529,
+     "weighted_score": 0.7644532013224684,
      "detected": true,
-     "max_criticality": 3781,
-     "first_detection": "2023-12-28 04:20:00",
-     "lead_time_hours": 972.1666666666666
+     "max_criticality": 3417,
+     "first_detection": "2023-12-28 02:10:00",
+     "lead_time_hours": 974.3333333333334
     },
     "74": {
      "label": "normal",
-     "accuracy": 0.9049354090758529,
+     "accuracy": 0.9291156011924478,
      "detected": false,
-     "max_criticality": 68
+     "max_criticality": 71
     }
    },
    "validation_per_event": {
     "19": {
      "label": "anomaly",
-     "coverage_f05": 0.8859798052006076,
-     "weighted_score": 0.6934387107113915,
+     "coverage_f05": 0.9074897257401661,
+     "weighted_score": 0.761898427904134,
      "detected": true,
-     "max_criticality": 1292,
-     "first_detection": "2023-02-04 10:50:00",
-     "lead_time_hours": 445.1666666666667
+     "max_criticality": 1672,
+     "first_detection": "2023-02-04 10:40:00",
+     "lead_time_hours": 445.3333333333333
     },
     "27": {
      "label": "anomaly",
-     "coverage_f05": 0.5298875788319166,
-     "weighted_score": 0.22823949591117873,
+     "coverage_f05": 0.5271125791357005,
+     "weighted_score": 0.22238717739486044,
      "detected": true,
-     "max_criticality": 613,
-     "first_detection": "2023-09-20 03:20:00",
-     "lead_time_hours": 1004.6666666666666
+     "max_criticality": 604,
+     "first_detection": "2023-09-20 02:30:00",
+     "lead_time_hours": 1005.5
     },
     "34": {
      "label": "anomaly",
-     "coverage_f05": 0.23623926185173402,
-     "weighted_score": 0.07971731802974677,
+     "coverage_f05": 0.2378027378027378,
+     "weighted_score": 0.08129111481448996,
      "detected": true,
-     "max_criticality": 373,
-     "first_detection": "2023-08-25 22:50:00",
-     "lead_time_hours": 481.1666666666667
+     "max_criticality": 249,
+     "first_detection": "2023-08-25 21:40:00",
+     "lead_time_hours": 482.3333333333333
     },
     "52": {
      "label": "normal",
@@ -603,36 +620,177 @@
     },
     "77": {
      "label": "anomaly",
-     "coverage_f05": 0.8217532707517186,
-     "weighted_score": 0.4683686816508191,
+     "coverage_f05": 0.8617150164905432,
+     "weighted_score": 0.5627178592415245,
      "detected": true,
-     "max_criticality": 2652,
+     "max_criticality": 3604,
      "first_detection": "2023-05-30 22:50:00",
      "lead_time_hours": 1465.1666666666667
     },
     "82": {
      "label": "normal",
-     "accuracy": 0.9765395894428153,
-     "detected": false,
-     "max_criticality": 37
-    },
-    "83": {
-     "label": "normal",
-     "accuracy": 0.8719185006610156,
-     "detected": true,
-     "max_criticality": 501
-    },
-    "86": {
-     "label": "normal",
-     "accuracy": 0.9005602240896359,
+     "accuracy": 0.9593632174277336,
      "detected": false,
      "max_criticality": 67
     },
+    "83": {
+     "label": "normal",
+     "accuracy": 0.8471887394043083,
+     "detected": true,
+     "max_criticality": 559
+    },
+    "86": {
+     "label": "normal",
+     "accuracy": 0.9247198879551821,
+     "detected": false,
+     "max_criticality": 36
+    },
     "87": {
      "label": "normal",
-     "accuracy": 0.5490797546012269,
+     "accuracy": 0.5524880708929789,
      "detected": true,
-     "max_criticality": 613
+     "max_criticality": 604
+    }
+   }
+  },
+  "evidence": {
+   "pointwise_threshold": 0.7406819889645555,
+   "validation": {
+    "care": 0.6785976279545786,
+    "coverage": 0.613662364341013,
+    "accuracy": 0.8497819728537441,
+    "reliability": 0.7142857142857143,
+    "earliness": 0.3654761154386772,
+    "event_tp": 4,
+    "event_fp": 2,
+    "event_fn": 0,
+    "n_anomaly_events": 4,
+    "n_normal_events": 5,
+    "tau": 0.7406819889645555
+   },
+   "test": {
+    "care": 0.581787077654273,
+    "coverage": 0.47755454402762515,
+    "accuracy": 0.8809206309701797,
+    "reliability": 0.2777777777777778,
+    "earliness": 0.39176180452560294,
+    "event_tp": 1,
+    "event_fp": 3,
+    "event_fn": 1,
+    "n_anomaly_events": 2,
+    "n_normal_events": 4,
+    "tau": 0.7406819889645555
+   },
+   "test_per_event": {
+    "2": {
+     "label": "normal",
+     "accuracy": 0.871331828442438,
+     "detected": true,
+     "max_criticality": 159
+    },
+    "7": {
+     "label": "anomaly",
+     "coverage_f05": 0.0,
+     "weighted_score": 0.0,
+     "detected": false,
+     "max_criticality": 7,
+     "first_detection": null,
+     "lead_time_hours": null
+    },
+    "21": {
+     "label": "normal",
+     "accuracy": 0.89745566692367,
+     "detected": true,
+     "max_criticality": 133
+    },
+    "23": {
+     "label": "normal",
+     "accuracy": 0.7988260405549626,
+     "detected": true,
+     "max_criticality": 196
+    },
+    "53": {
+     "label": "anomaly",
+     "coverage_f05": 0.9551090880552503,
+     "weighted_score": 0.7835236090512059,
+     "detected": true,
+     "max_criticality": 3833,
+     "first_detection": "2023-12-28 22:40:00",
+     "lead_time_hours": 953.8333333333334
+    },
+    "74": {
+     "label": "normal",
+     "accuracy": 0.9560689879596486,
+     "detected": false,
+     "max_criticality": 56
+    }
+   },
+   "validation_per_event": {
+    "19": {
+     "label": "anomaly",
+     "coverage_f05": 0.6454749439042633,
+     "weighted_score": 0.31979865771812077,
+     "detected": true,
+     "max_criticality": 320,
+     "first_detection": "2023-02-04 22:30:00",
+     "lead_time_hours": 433.5
+    },
+    "27": {
+     "label": "anomaly",
+     "coverage_f05": 0.7061409866164179,
+     "weighted_score": 0.3987911610629163,
+     "detected": true,
+     "max_criticality": 1729,
+     "first_detection": "2023-09-14 10:30:00",
+     "lead_time_hours": 1141.5
+    },
+    "34": {
+     "label": "anomaly",
+     "coverage_f05": 0.20573485920020573,
+     "weighted_score": 0.08856049448832955,
+     "detected": true,
+     "max_criticality": 832,
+     "first_detection": "2023-08-27 12:40:00",
+     "lead_time_hours": 443.3333333333333
+    },
+    "52": {
+     "label": "normal",
+     "accuracy": 1.0,
+     "detected": false,
+     "max_criticality": 0
+    },
+    "77": {
+     "label": "anomaly",
+     "coverage_f05": 0.897298667643165,
+     "weighted_score": 0.6547541484853421,
+     "detected": true,
+     "max_criticality": 5058,
+     "first_detection": "2023-05-31 02:30:00",
+     "lead_time_hours": 1461.5
+    },
+    "82": {
+     "label": "normal",
+     "accuracy": 0.9726418946508779,
+     "detected": false,
+     "max_criticality": 67
+    },
+    "83": {
+     "label": "normal",
+     "accuracy": 0.9376906318082788,
+     "detected": true,
+     "max_criticality": 330
+    },
+    "86": {
+     "label": "normal",
+     "accuracy": 0.9918004783054322,
+     "detected": false,
+     "max_criticality": 24
+    },
+    "87": {
+     "label": "normal",
+     "accuracy": 0.3467768595041323,
+     "detected": true,
+     "max_criticality": 1035
     }
    }
   }
@@ -640,204 +798,1037 @@
  "operational_alerts": {
   "validation": {
    "n_anomaly_events": 4,
+   "n_bearing_events": 2,
    "n_normal_events": 5,
-   "event_detection_rate": 0.75,
-   "event_precision": 0.6,
    "event_recall": 0.75,
-   "event_f05": 0.625,
-   "false_alarm_onsets_in_normal_windows": 3,
-   "normal_window_turbine_hours": 4208.5,
-   "false_alarms_per_turbine_year": 6.244505168112154,
-   "median_lead_time_hours": 801.0,
-   "mean_lead_time_hours": 616.2777777777777,
-   "red_on_anomaly_events": 0,
    "red_on_normal_events": 0,
+   "n_normal_events_counted": 4,
+   "n_normal_events_contested": 1,
+   "anomaly_detected": 3,
+   "bearing_detected": 2,
+   "event_detection_rate": 0.75,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.75,
+   "normal_windows_with_alert": 1,
+   "false_alarm_onsets_in_normal_windows": 1,
+   "normal_window_turbine_hours": 3704.3333333333335,
+   "false_alarms_per_turbine_year": 2.364797984342662,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 1,
+   "red_on_bearing_events": 1,
+   "median_lead_time_hours": 913.3333333333334,
+   "mean_lead_time_hours": 866.1111111111112,
    "per_event": {
     "19": {
      "label": "anomaly",
      "asset_id": 11,
      "description": "high temperature in transformer cell",
+     "bearing_event": false,
      "detected": true,
      "reached_red": false,
-     "first_alert": "2023-02-14 13:10:00",
+     "first_alert": "2023-02-13T22:30:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.38231035614454456,
-     "lead_time_hours_before_event_end": 202.83333333333334,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.4772193665614795,
+     "max_risk_index": 0.44305777647948846,
+     "lead_time_hours_before_event_end": 217.5,
      "alert_before_labelled_event_start": false
     },
     "27": {
      "label": "anomaly",
      "asset_id": 7,
      "description": "Turbine is stopped due to a main bearing damage",
+     "bearing_event": true,
      "detected": true,
      "reached_red": false,
-     "first_alert": "2023-09-26 19:00:00",
+     "first_alert": "2023-09-23T22:40:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.6880075140413882,
-     "lead_time_hours_before_event_end": 845.0,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1308521907135254,
+     "max_risk_index": 0.37551617718913743,
+     "lead_time_hours_before_event_end": 913.3333333333334,
      "alert_before_labelled_event_start": false
     },
     "34": {
      "label": "anomaly",
      "asset_id": 14,
      "description": "high temperature in transformer cell",
+     "bearing_event": false,
      "detected": false,
      "reached_red": false,
      "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.3550314384757261
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.7257853606006279,
+     "max_risk_index": 0.2144196086231325
     },
     "52": {
      "label": "normal",
      "asset_id": 14,
      "description": NaN,
+     "bearing_event": false,
      "detected": false,
      "reached_red": false,
      "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.04002178031072947,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.44057282651233515,
+     "max_risk_index": 0.07340151023867604,
+     "contested_overlaps_anomaly_window": false,
      "alert_onsets": 0
     },
     "77": {
      "label": "anomaly",
      "asset_id": 12,
      "description": "Turbine is in standstill since 01.08 due to rotorbearing damage.",
+     "bearing_event": true,
      "detected": true,
-     "reached_red": false,
-     "first_alert": "2023-06-27 15:00:00",
-     "first_red": null,
-     "max_risk_index": 0.5109460916421509,
-     "lead_time_hours_before_event_end": 801.0,
-     "alert_before_labelled_event_start": false
+     "reached_red": true,
+     "first_alert": "2023-05-30T20:30:00.000000000",
+     "first_red": "2023-07-19T23:00:00.000000000",
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 2.2669383992558183,
+     "max_risk_index": 0.7517809409045648,
+     "lead_time_hours_before_event_end": 1467.5,
+     "alert_before_labelled_event_start": true
     },
     "82": {
      "label": "normal",
      "asset_id": 5,
      "description": NaN,
+     "bearing_event": false,
      "detected": false,
      "reached_red": false,
      "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.19165800788666273,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6134170705621086,
+     "max_risk_index": 0.15886117171713154,
+     "contested_overlaps_anomaly_window": false,
      "alert_onsets": 0
     },
     "83": {
      "label": "normal",
      "asset_id": 2,
      "description": NaN,
+     "bearing_event": false,
      "detected": true,
      "reached_red": false,
-     "first_alert": "2023-06-30 05:50:00",
+     "first_alert": "2023-07-09T16:00:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.6912235922444927,
-     "alert_onsets": 2
+     "leading_channel_at_first_alert": "rotor_bearing_2",
+     "max_score_over_yellow": 1.0654692523326532,
+     "max_risk_index": 0.3627665042048674,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
     },
     "86": {
      "label": "normal",
      "asset_id": 12,
      "description": NaN,
+     "bearing_event": false,
      "detected": false,
      "reached_red": false,
      "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.18084237160702138,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5514751870385898,
+     "max_risk_index": 0.1282351452251329,
+     "contested_overlaps_anomaly_window": false,
      "alert_onsets": 0
     },
     "87": {
      "label": "normal",
      "asset_id": 7,
      "description": NaN,
+     "bearing_event": false,
      "detected": true,
      "reached_red": false,
-     "first_alert": "2023-09-26 19:00:00",
+     "first_alert": "2023-09-23T22:40:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.6880075140413882,
-     "alert_onsets": 1
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1308521907135254,
+     "max_risk_index": 0.37551617718913743,
+     "contested_overlaps_anomaly_window": true,
+     "alert_onsets": 2
     }
    }
   },
   "test": {
    "n_anomaly_events": 2,
+   "n_bearing_events": 1,
    "n_normal_events": 4,
-   "event_detection_rate": 1.0,
-   "event_precision": 0.5,
-   "event_recall": 1.0,
-   "event_f05": 0.5555555555555556,
-   "false_alarm_onsets_in_normal_windows": 4,
-   "normal_window_turbine_hours": 1428.0,
-   "false_alarms_per_turbine_year": 24.537815126050422,
-   "median_lead_time_hours": 755.1666666666667,
-   "mean_lead_time_hours": 755.1666666666667,
-   "red_on_anomaly_events": 0,
+   "event_recall": 0.5,
    "red_on_normal_events": 0,
+   "n_normal_events_counted": 4,
+   "n_normal_events_contested": 0,
+   "anomaly_detected": 1,
+   "bearing_detected": 1,
+   "event_detection_rate": 0.5,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.5,
+   "normal_windows_with_alert": 1,
+   "false_alarm_onsets_in_normal_windows": 1,
+   "normal_window_turbine_hours": 1428.0,
+   "false_alarms_per_turbine_year": 6.1344537815126055,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 0,
+   "red_on_bearing_events": 0,
+   "median_lead_time_hours": 860.3333333333334,
+   "mean_lead_time_hours": 860.3333333333334,
    "per_event": {
     "2": {
      "label": "normal",
      "asset_id": 13,
      "description": NaN,
-     "detected": true,
+     "bearing_event": false,
+     "detected": false,
      "reached_red": false,
-     "first_alert": "2023-08-13 00:40:00",
+     "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.6913024829705501,
-     "alert_onsets": 3
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.8258804510142663,
+     "max_risk_index": 0.26390978742215365,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
     },
     "7": {
      "label": "anomaly",
      "asset_id": 13,
      "description": "high temperature in transformer cell",
-     "detected": true,
+     "bearing_event": false,
+     "detected": false,
      "reached_red": false,
-     "first_alert": "2023-06-30 00:00:00",
+     "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.3903216748942222,
-     "lead_time_hours_before_event_end": 768.0,
-     "alert_before_labelled_event_start": true
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5280274482770647,
+     "max_risk_index": 0.11664184150818557
     },
     "21": {
      "label": "normal",
      "asset_id": 0,
      "description": NaN,
-     "detected": false,
+     "bearing_event": false,
+     "detected": true,
      "reached_red": false,
-     "first_alert": null,
+     "first_alert": "2023-09-22T20:10:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.07005364861263765,
-     "alert_onsets": 0
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.0479485883737525,
+     "max_risk_index": 0.3593499747328817,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
     },
     "23": {
      "label": "normal",
      "asset_id": 6,
      "description": NaN,
-     "detected": true,
+     "bearing_event": false,
+     "detected": false,
      "reached_red": false,
-     "first_alert": "2023-09-24 06:00:00",
+     "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.3758172622839843,
-     "alert_onsets": 1
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.8018841031887788,
+     "max_risk_index": 0.25204523403098084,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
     },
     "53": {
      "label": "anomaly",
      "asset_id": 6,
      "description": "Rotor Bearing 2 - Damage",
+     "bearing_event": true,
      "detected": true,
      "reached_red": false,
-     "first_alert": "2024-01-06 18:10:00",
+     "first_alert": "2024-01-01T20:10:00.000000000",
      "first_red": null,
-     "max_risk_index": 0.42456808994201467,
-     "lead_time_hours_before_event_end": 742.3333333333334,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.4029681954361675,
+     "max_risk_index": 0.4285787981100526,
+     "lead_time_hours_before_event_end": 860.3333333333334,
      "alert_before_labelled_event_start": false
     },
     "74": {
      "label": "normal",
      "asset_id": 11,
      "description": NaN,
+     "bearing_event": false,
      "detected": false,
      "reached_red": false,
      "first_alert": null,
      "first_red": null,
-     "max_risk_index": 0.148509559396576,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6026198351060721,
+     "max_risk_index": 0.1535226769813141,
+     "contested_overlaps_anomaly_window": false,
      "alert_onsets": 0
+    }
+   }
+  },
+  "all_events": {
+   "n_anomaly_events": 6,
+   "n_bearing_events": 3,
+   "n_normal_events": 9,
+   "event_recall": 0.6666666666666666,
+   "red_on_normal_events": 0,
+   "n_normal_events_counted": 8,
+   "n_normal_events_contested": 1,
+   "anomaly_detected": 4,
+   "bearing_detected": 3,
+   "event_detection_rate": 0.6666666666666666,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.6666666666666666,
+   "normal_windows_with_alert": 2,
+   "false_alarm_onsets_in_normal_windows": 2,
+   "normal_window_turbine_hours": 5132.333333333333,
+   "false_alarms_per_turbine_year": 3.413652010131844,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 1,
+   "red_on_bearing_events": 1,
+   "median_lead_time_hours": 886.8333333333334,
+   "mean_lead_time_hours": 864.6666666666667,
+   "per_event": {
+    "2": {
+     "label": "normal",
+     "asset_id": 13,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.8258804510142663,
+     "max_risk_index": 0.26390978742215365,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "7": {
+     "label": "anomaly",
+     "asset_id": 13,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5280274482770647,
+     "max_risk_index": 0.11664184150818557
+    },
+    "19": {
+     "label": "anomaly",
+     "asset_id": 11,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-02-13T22:30:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.4772193665614795,
+     "max_risk_index": 0.44305777647948846,
+     "lead_time_hours_before_event_end": 217.5,
+     "alert_before_labelled_event_start": false
+    },
+    "21": {
+     "label": "normal",
+     "asset_id": 0,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-22T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.0479485883737525,
+     "max_risk_index": 0.3593499747328817,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "23": {
+     "label": "normal",
+     "asset_id": 6,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.8018841031887788,
+     "max_risk_index": 0.25204523403098084,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "27": {
+     "label": "anomaly",
+     "asset_id": 7,
+     "description": "Turbine is stopped due to a main bearing damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:40:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1308521907135254,
+     "max_risk_index": 0.37551617718913743,
+     "lead_time_hours_before_event_end": 913.3333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "34": {
+     "label": "anomaly",
+     "asset_id": 14,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.7257853606006279,
+     "max_risk_index": 0.2144196086231325
+    },
+    "52": {
+     "label": "normal",
+     "asset_id": 14,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.44057282651233515,
+     "max_risk_index": 0.07340151023867604,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "53": {
+     "label": "anomaly",
+     "asset_id": 6,
+     "description": "Rotor Bearing 2 - Damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2024-01-01T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.4029681954361675,
+     "max_risk_index": 0.4285787981100526,
+     "lead_time_hours_before_event_end": 860.3333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "74": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6026198351060721,
+     "max_risk_index": 0.1535226769813141,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "77": {
+     "label": "anomaly",
+     "asset_id": 12,
+     "description": "Turbine is in standstill since 01.08 due to rotorbearing damage.",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": true,
+     "first_alert": "2023-05-30T20:30:00.000000000",
+     "first_red": "2023-07-19T23:00:00.000000000",
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 2.2669383992558183,
+     "max_risk_index": 0.7517809409045648,
+     "lead_time_hours_before_event_end": 1467.5,
+     "alert_before_labelled_event_start": true
+    },
+    "82": {
+     "label": "normal",
+     "asset_id": 5,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6134170705621086,
+     "max_risk_index": 0.15886117171713154,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "83": {
+     "label": "normal",
+     "asset_id": 2,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-07-09T16:00:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_2",
+     "max_score_over_yellow": 1.0654692523326532,
+     "max_risk_index": 0.3627665042048674,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "86": {
+     "label": "normal",
+     "asset_id": 12,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5514751870385898,
+     "max_risk_index": 0.1282351452251329,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "87": {
+     "label": "normal",
+     "asset_id": 7,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:40:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1308521907135254,
+     "max_risk_index": 0.37551617718913743,
+     "contested_overlaps_anomaly_window": true,
+     "alert_onsets": 2
+    }
+   }
+  }
+ },
+ "operational_alerts_leave_one_turbine_out_thresholds": {
+  "validation": {
+   "n_anomaly_events": 4,
+   "n_bearing_events": 2,
+   "n_normal_events": 5,
+   "event_recall": 0.75,
+   "red_on_normal_events": 0,
+   "n_normal_events_counted": 4,
+   "n_normal_events_contested": 1,
+   "anomaly_detected": 3,
+   "bearing_detected": 2,
+   "event_detection_rate": 0.75,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.75,
+   "normal_windows_with_alert": 1,
+   "false_alarm_onsets_in_normal_windows": 1,
+   "normal_window_turbine_hours": 3704.3333333333335,
+   "false_alarms_per_turbine_year": 2.364797984342662,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 0,
+   "red_on_bearing_events": 0,
+   "median_lead_time_hours": 913.1666666666666,
+   "mean_lead_time_hours": 866.0,
+   "per_event": {
+    "19": {
+     "label": "anomaly",
+     "asset_id": 11,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-02-13T22:40:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.4633486310741295,
+     "max_risk_index": 0.4403529830594552,
+     "lead_time_hours_before_event_end": 217.33333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "27": {
+     "label": "anomaly",
+     "asset_id": 7,
+     "description": "Turbine is stopped due to a main bearing damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1290429390784984,
+     "max_risk_index": 0.3751633731203072,
+     "lead_time_hours_before_event_end": 913.1666666666666,
+     "alert_before_labelled_event_start": false
+    },
+    "34": {
+     "label": "anomaly",
+     "asset_id": 14,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.7228419308746015,
+     "max_risk_index": 0.2529946758061105
+    },
+    "52": {
+     "label": "normal",
+     "asset_id": 14,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.43878607904616584,
+     "max_risk_index": 0.15357512766615805,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "77": {
+     "label": "anomaly",
+     "asset_id": 12,
+     "description": "Turbine is in standstill since 01.08 due to rotorbearing damage.",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-05-30T20:30:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 2.262034655928061,
+     "max_risk_index": 0.5960967579059719,
+     "lead_time_hours_before_event_end": 1467.5,
+     "alert_before_labelled_event_start": true
+    },
+    "82": {
+     "label": "normal",
+     "asset_id": 5,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6112818687540104,
+     "max_risk_index": 0.2139486540639036,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "83": {
+     "label": "normal",
+     "asset_id": 2,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-07-09T21:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_2",
+     "max_score_over_yellow": 1.012917177121168,
+     "max_risk_index": 0.3525188495386278,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "86": {
+     "label": "normal",
+     "asset_id": 12,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5502822597099284,
+     "max_risk_index": 0.19259879089847495,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "87": {
+     "label": "normal",
+     "asset_id": 7,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1290429390784984,
+     "max_risk_index": 0.3751633731203072,
+     "contested_overlaps_anomaly_window": true,
+     "alert_onsets": 2
+    }
+   }
+  },
+  "test": {
+   "n_anomaly_events": 2,
+   "n_bearing_events": 1,
+   "n_normal_events": 4,
+   "event_recall": 0.5,
+   "red_on_normal_events": 0,
+   "n_normal_events_counted": 4,
+   "n_normal_events_contested": 0,
+   "anomaly_detected": 1,
+   "bearing_detected": 1,
+   "event_detection_rate": 0.5,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.5,
+   "normal_windows_with_alert": 1,
+   "false_alarm_onsets_in_normal_windows": 1,
+   "normal_window_turbine_hours": 1428.0,
+   "false_alarms_per_turbine_year": 6.1344537815126055,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 0,
+   "red_on_bearing_events": 0,
+   "median_lead_time_hours": 860.3333333333334,
+   "mean_lead_time_hours": 860.3333333333334,
+   "per_event": {
+    "2": {
+     "label": "normal",
+     "asset_id": 13,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.800544792384915,
+     "max_risk_index": 0.28019067733472025,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "7": {
+     "label": "anomaly",
+     "asset_id": 13,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5118290709452782,
+     "max_risk_index": 0.17914017483084735
+    },
+    "21": {
+     "label": "normal",
+     "asset_id": 0,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-22T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.0480656635698626,
+     "max_risk_index": 0.3593728043961232,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "23": {
+     "label": "normal",
+     "asset_id": 6,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.803549371368255,
+     "max_risk_index": 0.2812422799788893,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "53": {
+     "label": "anomaly",
+     "asset_id": 6,
+     "description": "Rotor Bearing 2 - Damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2024-01-01T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.4058817315486636,
+     "max_risk_index": 0.42914693765198936,
+     "lead_time_hours_before_event_end": 860.3333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "74": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5969613794146581,
+     "max_risk_index": 0.2089364827951303,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    }
+   }
+  },
+  "all_events": {
+   "n_anomaly_events": 6,
+   "n_bearing_events": 3,
+   "n_normal_events": 9,
+   "event_recall": 0.6666666666666666,
+   "red_on_normal_events": 0,
+   "n_normal_events_counted": 8,
+   "n_normal_events_contested": 1,
+   "anomaly_detected": 4,
+   "bearing_detected": 3,
+   "event_detection_rate": 0.6666666666666666,
+   "bearing_detection_rate": 1.0,
+   "event_precision": 0.6666666666666666,
+   "normal_windows_with_alert": 2,
+   "false_alarm_onsets_in_normal_windows": 2,
+   "normal_window_turbine_hours": 5132.333333333333,
+   "false_alarms_per_turbine_year": 3.413652010131844,
+   "false_critical_alerts_normal_windows": 0,
+   "red_on_anomaly_events": 0,
+   "red_on_bearing_events": 0,
+   "median_lead_time_hours": 886.75,
+   "mean_lead_time_hours": 864.5833333333334,
+   "per_event": {
+    "2": {
+     "label": "normal",
+     "asset_id": 13,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.800544792384915,
+     "max_risk_index": 0.28019067733472025,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "7": {
+     "label": "anomaly",
+     "asset_id": 13,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5118290709452782,
+     "max_risk_index": 0.17914017483084735
+    },
+    "19": {
+     "label": "anomaly",
+     "asset_id": 11,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-02-13T22:40:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.4633486310741295,
+     "max_risk_index": 0.4403529830594552,
+     "lead_time_hours_before_event_end": 217.33333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "21": {
+     "label": "normal",
+     "asset_id": 0,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-22T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "gearbox_bearing",
+     "max_score_over_yellow": 1.0480656635698626,
+     "max_risk_index": 0.3593728043961232,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "23": {
+     "label": "normal",
+     "asset_id": 6,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.803549371368255,
+     "max_risk_index": 0.2812422799788893,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "27": {
+     "label": "anomaly",
+     "asset_id": 7,
+     "description": "Turbine is stopped due to a main bearing damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1290429390784984,
+     "max_risk_index": 0.3751633731203072,
+     "lead_time_hours_before_event_end": 913.1666666666666,
+     "alert_before_labelled_event_start": false
+    },
+    "34": {
+     "label": "anomaly",
+     "asset_id": 14,
+     "description": "high temperature in transformer cell",
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.7228419308746015,
+     "max_risk_index": 0.2529946758061105
+    },
+    "52": {
+     "label": "normal",
+     "asset_id": 14,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.43878607904616584,
+     "max_risk_index": 0.15357512766615805,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "53": {
+     "label": "anomaly",
+     "asset_id": 6,
+     "description": "Rotor Bearing 2 - Damage",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2024-01-01T20:10:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.4058817315486636,
+     "max_risk_index": 0.42914693765198936,
+     "lead_time_hours_before_event_end": 860.3333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "74": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5969613794146581,
+     "max_risk_index": 0.2089364827951303,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "77": {
+     "label": "anomaly",
+     "asset_id": 12,
+     "description": "Turbine is in standstill since 01.08 due to rotorbearing damage.",
+     "bearing_event": true,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-05-30T20:30:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 2.262034655928061,
+     "max_risk_index": 0.5960967579059719,
+     "lead_time_hours_before_event_end": 1467.5,
+     "alert_before_labelled_event_start": true
+    },
+    "82": {
+     "label": "normal",
+     "asset_id": 5,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.6112818687540104,
+     "max_risk_index": 0.2139486540639036,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "83": {
+     "label": "normal",
+     "asset_id": 2,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-07-09T21:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_2",
+     "max_score_over_yellow": 1.012917177121168,
+     "max_risk_index": 0.3525188495386278,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 1
+    },
+    "86": {
+     "label": "normal",
+     "asset_id": 12,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "leading_channel_at_first_alert": null,
+     "max_score_over_yellow": 0.5502822597099284,
+     "max_risk_index": 0.19259879089847495,
+     "contested_overlaps_anomaly_window": false,
+     "alert_onsets": 0
+    },
+    "87": {
+     "label": "normal",
+     "asset_id": 7,
+     "description": NaN,
+     "bearing_event": false,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-23T22:50:00.000000000",
+     "first_red": null,
+     "leading_channel_at_first_alert": "rotor_bearing_1",
+     "max_score_over_yellow": 1.1290429390784984,
+     "max_risk_index": 0.3751633731203072,
+     "contested_overlaps_anomaly_window": true,
+     "alert_onsets": 2
     }
    }
   }
@@ -863,5 +1854,5 @@
   53,
   74
  ],
- "training_seconds": 20.5
+ "training_seconds": 50.5
 }

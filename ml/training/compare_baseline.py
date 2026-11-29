@@ -40,7 +40,7 @@ def fmt(v, d=2):
 
 
 def main() -> int:
-    out = {"baseline_version": BASELINE.name, "improved_version": _j(ARTIFACTS / "model_manifest.json")["version"], "farms": {}}
+    out = {"baseline_version": BASELINE.name, "improved_version": "current artifacts (see model_manifest.json)", "farms": {}}
     md = [f"# Baseline vs improved — {out['baseline_version']} -> {out['improved_version']}", ""]
     for farm in SERVED_FARMS:
         parts = event_partitions(farm, save=False)
@@ -87,7 +87,7 @@ def main() -> int:
                 per[eid] = {"partition": name, "label": r1["label"], "description": r1["description"], "baseline": lab(r0), "improved": lab(r1),
                             "improved_lead_h": r1.get("lead_time_hours_before_event_end"), "leading_channel": r1.get("leading_channel_at_first_alert"),
                             "contested": r1.get("contested_overlaps_anomaly_window", False)}
-                md.append(f"| {eid} | {name} | {r1['label']}{' (contested)' if per[eid]['contested'] else ''} | {(r1['description'] or '')[:48]} | {lab(r0)} | {lab(r1)} | {fmt(r1.get('lead_time_hours_before_event_end'), 0)} | {r1.get('leading_channel_at_first_alert') or ''} |")
+                md.append(f"| {eid} | {name} | {r1['label']}{' (contested)' if per[eid]['contested'] else ''} | {(r1['description'] if isinstance(r1['description'], str) else '')[:48]} | {lab(r0)} | {lab(r1)} | {fmt(r1.get('lead_time_hours_before_event_end'), 0)} | {r1.get('leading_channel_at_first_alert') or ''} |")
         md.append("")
         out["farms"][farm] = {"normal_behavior": chan, "alerts": alerts, "care": care, "healthy_timeline": {"baseline": base_h, "improved": new_h}, "per_event": per,
                               "leave_one_turbine_out_thresholds": {k: {kk: vv for kk, vv in v.items() if kk != "per_event"} for k, v in ad1["operational_alerts_leave_one_turbine_out_thresholds"].items()}}

@@ -108,6 +108,15 @@ wind speed, …) and `WT01…WT10_logs.csv` (code, description, detected, durati
 It is a normal-operation dataset with clear bearing-temperature names and would suit cross-site validation of the
 normal-behaviour method, but it was **not modelled** in this iteration (time). No claim in this repository depends on it.
 
+## Wind Farm C (phase 2: untouched evaluation farm)
+
+Farm C (58 datasets, 22 turbines, 957 columns, 1,807,406 aligned rows) is not served by the application. In phase 2
+it is the untouched evaluation farm: seven channels were mapped from the official `feature_description.csv` before
+any data was read (rotor bearing = mean of sensors 196–198; planetary bearings 151–166; axial bearings 168–169;
+gearbox oil 186–187; stator windings 199–204; hydraulic oil tank 178–179; main transformer oil 191–192; inputs: wind
+speed 236, active power HV grid `power_6`, rotor speed 144, generator angle speed 8, ambient 7). It documents no
+bearing failure. Results: [PHASE2_REPORT.md](PHASE2_REPORT.md) section 5.
+
 ## Known limitations
 
 - Only 6 independent bearing-failure episodes (A+B) plus the single Siemens failure exist → no failure-probability

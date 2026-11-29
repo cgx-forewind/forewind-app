@@ -34,11 +34,11 @@
 | Ingestion | `ml/datasets/download.py`, `inspect_data.py` | Zenodo / Mendeley APIs, resume, md5/sha256, safe unzip, manifests |
 | Silver | `ml/datasets/preprocess.py` | per-dataset clock alignment by content hash, masking of invalid readings, partition flags |
 | Gold | `ml/features/build_features.py` | right-aligned rolling/lag features on a regular 10-min grid; power/rpm curves fit on training rows |
-| Normal behaviour | `ml/training/train_normal_behavior.py` | XGBoost per channel; baselines; LOTO; out-of-fold residuals |
+| Normal behaviour | `ml/training/train_normal_behavior.py` | one gradient-boosted model per channel, family chosen by `benchmark_nbm.py` (XGBoost, XGBoost median, LightGBM, regime-specific); baselines; LOTO; out-of-fold residuals |
 | Anomaly | `ml/training/train_anomaly_detector.py` | residual rule, forgetting CUSUM, IF on raw sensors, IF on residual features; calibration |
 | Risk | `ml/inference/engine.py::add_risk` | 12 h persistent score → index 0..1; green/yellow/red with hysteresis |
 | Failure prob. / RUL | `train_failure_classifier.py`, `train_rul.py` | data-sufficiency gates; currently *not trained* |
-| Explainability | `engine.shap_expected`, `engine.channel_deviations`, `services/fleet.explanation` | exact TreeSHAP via XGBoost `pred_contribs` |
+| Explainability | `engine.shap_expected`, `engine.channel_deviations`, `services/fleet.explanation` | exact TreeSHAP (XGBoost / LightGBM / CatBoost native) via XGBoost `pred_contribs` |
 | Optimiser | `backend/app/intelligence/maintenance_optimizer.py` | `Σ kW × h × €/kWh`, hard constraints, never grants clearance |
 | Dispatch | `technician_dispatch.py` | qualification / access / availability gates, ETA estimate labelled as estimate |
 | Workflow | `orchestrator.py`, `services/tasks.py` | approval gate, bounded emergency calls, escalation, audit |
@@ -70,3 +70,15 @@
 - LLM: tool allow-list per role, validated arguments, tool results treated as data, no DB/shell access, audit rows.
 - Model files are loaded only if their SHA-256 matches `model_manifest.json` written by the training pipeline.
 - Secrets only via environment / Databricks secrets; `.env`, datasets and local DBs are git-ignored.
+
+## Phase 2 additions
+
+- `ml/inference/evidence.py` — alert logic shared by benchmark, training and serving: per-channel normalised
+  evidence, reliability weighting, yellow threshold calibrated to a false-alarm budget on healthy data, red only
+  through reliable bearing channels (24 h persistence).
+- `ml/training/benchmark_nbm.py`, `benchmark_alerts.py`, `evaluate_untouched.py`, `compare_baseline.py` — model-family
+  selection, alert-design selection, one-shot Farm C evaluation, baseline comparison.
+- `backend/app/services/fleet.dispatch_eligibility` + orchestrator gate — automatic emergency call-out only for a
+  critical level driven by a reliable bearing channel with a current reading; otherwise senior approval.
+- `backend/app/services/assumptions.py` — register of assumed inputs (`GET /api/assumptions`) and the price source.
+- Results: [PHASE2_REPORT.md](PHASE2_REPORT.md).

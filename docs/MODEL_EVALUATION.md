@@ -1,5 +1,10 @@
 # Model evaluation
 
+> **Phase 2 update.** The serving models are now version `rotoriq-20261129-6ee117aa70`. Current results, the
+> baseline-versus-improved comparison, the false-alarm analysis and the untouched Farm C evaluation are in
+> [PHASE2_REPORT.md](PHASE2_REPORT.md) and `ml/artifacts/phase2_comparison.md`. Everything below this note describes
+> the **phase-1 baseline** (`rotoriq-20261128-3054db734d`, preserved in `ml/baselines/`) and is kept for reference.
+
 All numbers come from `ml/artifacts/evaluation_metrics.json` (model version `rotoriq-20261128-3054db734d`), produced
 by executing the training pipeline on the downloaded data. Nothing here is estimated or hand-edited.
 Print them again with `python scripts/rotoriq.py evaluate-models` or `GET /api/models/metrics`.

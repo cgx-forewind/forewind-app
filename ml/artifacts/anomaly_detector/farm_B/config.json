@@ -1,11 +1,188 @@
 {
  "farm": "B",
- "chosen": "cusum",
- "selection_rule": "highest CARE score on validation events (ties -> combined)",
+ "chosen": "evidence",
+ "design": {
+  "scale": "fixed",
+  "stat": "mean24",
+  "side": "abs",
+  "agg": "weighted",
+  "gate": "none",
+  "persist_rows": 72,
+  "hold_rows": 36,
+  "advisory_weight": 0.5,
+  "exit_factor": 0.8,
+  "red_persist_rows": 144
+ },
+ "evidence_norm": {
+  "assets": {
+   "0": {
+    "rotor_bearing_1": 3.0206870282494207,
+    "rotor_bearing_2": 2.762108891030152,
+    "gen_bearing_1": 8.121222261115387,
+    "gen_bearing_2": 1.9021347589999074,
+    "gearbox_bearing": 1.2900682121246223,
+    "gearbox_oil": 0.7872418351298087,
+    "transformer_cell": 2.263164534540847,
+    "drivetrain_vibration": 3.063057470115295
+   },
+   "2": {
+    "rotor_bearing_1": 3.0160062285986813,
+    "rotor_bearing_2": 3.4408993206881893,
+    "gen_bearing_1": 10.732127829723881,
+    "gen_bearing_2": 1.979558945782409,
+    "gearbox_bearing": 7.749516121411172,
+    "gearbox_oil": 6.862791991084803,
+    "transformer_cell": 2.5497363048295174,
+    "drivetrain_vibration": 23.602757700591503
+   },
+   "5": {
+    "rotor_bearing_1": 2.423191410855438,
+    "rotor_bearing_2": 2.6140636742115007,
+    "gen_bearing_1": 10.426492538711997,
+    "gen_bearing_2": 1.6141965551664001,
+    "gearbox_bearing": 3.425891447187431,
+    "gearbox_oil": 2.830225505181075,
+    "transformer_cell": 1.5166430512020157,
+    "drivetrain_vibration": 3.3333207695966
+   },
+   "6": {
+    "rotor_bearing_1": 2.2517622841104403,
+    "rotor_bearing_2": 3.0649404627789676,
+    "gen_bearing_1": 5.201715033564868,
+    "gen_bearing_2": 1.5537831998947564,
+    "gearbox_bearing": 2.106005120848355,
+    "gearbox_oil": 1.711360366847599,
+    "transformer_cell": 2.4725419494261316,
+    "drivetrain_vibration": 2.748654115211409
+   },
+   "7": {
+    "rotor_bearing_1": 2.584093320427669,
+    "rotor_bearing_2": 2.8223086627410794,
+    "gen_bearing_1": 11.589037101899999,
+    "gen_bearing_2": 1.836156860697083,
+    "gearbox_bearing": 1.4987580157482572,
+    "gearbox_oil": 1.0990272152984502,
+    "transformer_cell": 3.075676553746063,
+    "drivetrain_vibration": 2.6055817534707906
+   },
+   "11": {
+    "rotor_bearing_1": 2.8474659492489103,
+    "rotor_bearing_2": 2.589737260525042,
+    "gen_bearing_1": 8.6851658450104,
+    "gen_bearing_2": 1.56827400729728,
+    "gearbox_bearing": 2.345050354754137,
+    "gearbox_oil": 1.560631309976434,
+    "transformer_cell": 2.8270092691795923,
+    "drivetrain_vibration": 3.6238946685506326
+   },
+   "12": {
+    "rotor_bearing_1": 2.2270978246316284,
+    "rotor_bearing_2": 3.512105657752434,
+    "gen_bearing_1": 14.739051446649784,
+    "gen_bearing_2": 2.0103907644831476,
+    "gearbox_bearing": 1.2951757974846987,
+    "gearbox_oil": 0.7195771271165645,
+    "transformer_cell": 2.558294553558032,
+    "drivetrain_vibration": 3.724228526837645
+   },
+   "13": {
+    "rotor_bearing_1": 3.1002877354972487,
+    "rotor_bearing_2": 3.6974134062727253,
+    "gen_bearing_1": 7.025200868296823,
+    "gen_bearing_2": 1.716908690956976,
+    "gearbox_bearing": 3.0011316270412243,
+    "gearbox_oil": 2.065228024141566,
+    "transformer_cell": 2.7010061449702403,
+    "drivetrain_vibration": 3.9466166043519526
+   },
+   "14": {
+    "rotor_bearing_1": 2.460056590338548,
+    "rotor_bearing_2": 2.6153955797479402,
+    "gen_bearing_1": 18.312414202160305,
+    "gen_bearing_2": 1.720999871108637,
+    "gearbox_bearing": 1.3188330020215746,
+    "gearbox_oil": 0.9248549818899364,
+    "transformer_cell": 2.102109419703484,
+    "drivetrain_vibration": 3.4018590071549033
+   }
+  },
+  "pooled": {
+   "rotor_bearing_1": 2.6964736397175955,
+   "rotor_bearing_2": 3.197567909530454,
+   "gen_bearing_1": 11.867384706313405,
+   "gen_bearing_2": 1.8092133752664774,
+   "gearbox_bearing": 2.775604938437676,
+   "gearbox_oil": 2.1389772282898103,
+   "transformer_cell": 2.629823085302404,
+   "drivetrain_vibration": 7.181860964556278
+  },
+  "definition": "healthy 99th percentile of the channel statistic (fit-eligible, normal status, out-of-fold residuals)"
+ },
+ "reliability": {
+  "rotor_bearing_1": {
+   "oof_r2": 0.7140083375249668,
+   "forward_validation_r2": 0.7604196339196772,
+   "reliable": true
+  },
+  "rotor_bearing_2": {
+   "oof_r2": 0.8562175490274824,
+   "forward_validation_r2": 0.8680017644092137,
+   "reliable": true
+  },
+  "gen_bearing_1": {
+   "oof_r2": 0.20465266910891022,
+   "forward_validation_r2": 0.19836919499353034,
+   "reliable": false
+  },
+  "gen_bearing_2": {
+   "oof_r2": 0.5618219073240702,
+   "forward_validation_r2": 0.6091846214757329,
+   "reliable": false
+  },
+  "gearbox_bearing": {
+   "oof_r2": 0.9500053533487853,
+   "forward_validation_r2": 0.9612002547211289,
+   "reliable": true
+  },
+  "gearbox_oil": {
+   "oof_r2": 0.9283722152657362,
+   "forward_validation_r2": 0.9426648556726674,
+   "reliable": true
+  },
+  "transformer_cell": {
+   "oof_r2": 0.534270936571403,
+   "forward_validation_r2": 0.5656477898203303,
+   "reliable": false
+  },
+  "drivetrain_vibration": {
+   "oof_r2": 0.49395090854627965,
+   "forward_validation_r2": 0.4465813373875821,
+   "reliable": false
+  }
+ },
+ "selection_rule": "evidence detector with the design and false-alarm budget frozen by ml/training/benchmark_alerts.py (healthy timeline + validation events only)",
+ "false_alarm_budget_per_turbine_year": {
+  "yellow": 4.0,
+  "red": 0.25
+ },
+ "healthy_calibration": {
+  "yellow": {
+   "threshold": 1.315891010731964,
+   "onsets": 33,
+   "turbine_years": 8.328310502283106,
+   "rate": 3.962388288831624
+  },
+  "red": {
+   "threshold": 2.505458332284501,
+   "onsets": 2,
+   "turbine_years": 8.311225266362252,
+   "rate": 0.24063840599947808
+  }
+ },
  "normalisation": {
   "combined": {
-   "q50": 0.3901596871748989,
-   "q999": 0.6348803326787626
+   "q50": 0.38781030094788727,
+   "q999": 0.6464341340061013
   },
   "iforest_raw": {
    "q50": 0.42153937150553805,
@@ -60,10 +237,10 @@
   ]
  },
  "thresholds": {
-  "pointwise": 278.6318719929545,
-  "yellow": 516.0959652743658,
-  "red": 1353.4366797200478,
-  "healthy_median": 76.10931665768472,
+  "pointwise": 0.7406819889645555,
+  "yellow": 1.315891010731964,
+  "red": 2.505458332284501,
+  "healthy_median": 0.38439345886395,
   "exit_factor": 0.8,
   "exit_hold_rows": 36
  },
@@ -117,5 +294,6 @@
  "persist_rows": 72,
  "quick_mode": false,
  "seed": 42,
- "risk_index_note": "piecewise-linear map of the 12 h persistent detector score: healthy median -> 0, yellow -> 0.35, red -> 0.75. Not a probability."
+ "risk_index_note": "display index from the persistent evidence score: healthy median -> 0, yellow threshold -> 0.35, red state -> >= 0.75. Not a probability.",
+ "red_rule": "red requires the 24 h persistent evidence of a RELIABLE BEARING channel to exceed the red threshold; unreliable channels can only contribute to yellow"
 }

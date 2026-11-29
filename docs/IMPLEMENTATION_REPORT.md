@@ -1,5 +1,8 @@
 # Implementation report
 
+> This is the **phase-1** report. Phase 2 (model optimisation, false-alarm reduction, workflow validation, LLM tests,
+> Databricks checklist) is reported in [PHASE2_REPORT.md](PHASE2_REPORT.md); figures below refer to the baseline.
+
 Model version `rotoriq-20261128-3054db734d`. All numbers are from executed runs; details in the linked documents.
 
 ## 1. Repository changes

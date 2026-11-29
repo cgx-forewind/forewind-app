@@ -6,6 +6,9 @@
     python scripts/rotoriq.py prepare-data          inspect + Bronze -> Silver -> Gold
     python scripts/rotoriq.py train-models [--quick]   train, calibrate, evaluate, build the replay pack
     python scripts/rotoriq.py evaluate-models       print the evaluation summary produced by training
+    python scripts/rotoriq.py evaluate-untouched    one-shot evaluation of the frozen procedure on Wind Farm C
+    python scripts/rotoriq.py compare-baseline      baseline-versus-improved tables
+    python scripts/rotoriq.py check-llm             live round trip to the Databricks LLM endpoint
     python scripts/rotoriq.py start-backend         FastAPI engine on :8787
     python scripts/rotoriq.py start-frontend        existing React app (Vite dev server on :5173, proxies /api)
     python scripts/rotoriq.py start-all             build the frontend and serve UI + API from :8787
@@ -86,7 +89,22 @@ def evaluate_models():
             print(f"  {d:12s} CARE val {x['validation']['care']:.3f} test {x['test']['care']:.3f}")
         t = ad["operational_alerts"]["test"]
         print(f"  TEST alerts: detection {t['event_detection_rate']} precision {t['event_precision']} FA/turbine-year {t['false_alarms_per_turbine_year']} median lead {t['median_lead_time_hours']} h")
+        if ad.get("healthy_timeline"):
+            h = ad["healthy_timeline"]
+            print(f"  healthy timeline: {h['yellow']['rate']:.2f} alerts and {h['red']['rate']:.2f} critical per turbine-year ({h['yellow']['turbine_years']:.1f} turbine-years)")
     print("\nfailure classifier:", m["failure_classifier"]["status"], "| RUL:", m["rul"]["status"])
+
+
+def evaluate_untouched():
+    py("ml/training/evaluate_untouched.py", *sys.argv[2:])
+
+
+def compare_baseline():
+    py("ml/training/compare_baseline.py", env={"PYTHONIOENCODING": "utf-8"})
+
+
+def check_llm():
+    sys.exit(py("scripts/check_llm.py", check=False))
 
 
 def start_backend():
@@ -182,7 +200,7 @@ def all_():
     setup(); download_data(); prepare_data(); train_models(); build_frontend(); verify_installation()
 
 
-CMDS = {"setup": setup, "download-data": download_data, "prepare-data": prepare_data, "train-models": train_models, "evaluate-models": evaluate_models,
+CMDS = {"setup": setup, "download-data": download_data, "prepare-data": prepare_data, "train-models": train_models, "evaluate-models": evaluate_models, "evaluate-untouched": evaluate_untouched, "compare-baseline": compare_baseline, "check-llm": check_llm,
         "start-backend": start_backend, "start-frontend": start_frontend, "start-all": start_all, "build-frontend": build_frontend, "run-tests": run_tests, "e2e": e2e,
         "verify-installation": verify_installation, "all": all_}
 

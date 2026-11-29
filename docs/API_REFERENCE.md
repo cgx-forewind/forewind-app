@@ -14,6 +14,7 @@ Interactive OpenAPI: `http://127.0.0.1:8787/docs` (generated from the pydantic s
 |---|---|---|---|
 | GET | `/api/health` | any | liveness |
 | GET | `/api/readiness` | any | models loaded + scenario running (503 otherwise) |
+| GET | `/api/assumptions` | any | every assumed / simulated input (rated power, prices, forecast, costs, safety policy) with status and overriding env var |
 | GET | `/api/models/status` | any | model version, per-model status (trained / not_trained + reason), thresholds, LLM configuration |
 | GET | `/api/models/metrics` | any | full `evaluation_metrics.json` produced by training |
 | GET | `/api/data/status` | any | data mode, replay position, dataset provenance |
@@ -105,3 +106,10 @@ arrived → awaiting_safety_clearance → in_progress → completed`, plus `esca
 `POST /assignments/{id}/accept|decline|advance|complete`, `POST /calls/respond`, `POST /notices/{id}/read` — unchanged
 shapes from `Frontend/cgx-connect/backend/openapi.yaml`, with nullable fields where no validated value exists and an
 added `dataMode` object.
+
+## Phase 2 fields
+
+`GET /api/turbines/{id}/prediction` additionally returns `evidence` (leading channel, whether it is reliable,
+normalised evidence, reliability of every channel), `automatic_dispatch` (`eligible`, `reasons`, rule) and
+`bearing_evidence_persistent_24h`. `GET /api/models/status` lists the model family per channel. Existing fields are
+unchanged.

@@ -76,15 +76,17 @@ def test_unsupported_predictions_stay_null_and_evidence_is_exposed(c):
 def test_price_source_csv_is_used_and_labelled(c, tmp_path, monkeypatch):
     f = tmp_path / "prices.csv"
     f.write_text("hour_of_day,eur_mwh\n" + "\n".join(f"{h},{100 + h}" for h in range(24)), encoding="utf-8")
-    monkeypatch.setattr(settings, "price_source", f"csv:{f}")
-    fn, label = assumptions.price_fn()
-    assert label == "csv:prices.csv" and fn(5 * 3_600_000) == 105.0 and fn(29 * 3_600_000) == 105.0
     tid = _start(c, "healthy")
-    with db.session() as s:
-        windows = orch.compute_windows(s, tid)
-    assert windows and all(w["priceSource"] == "csv:prices.csv" for w in windows if "priceSource" in w)
-    assert all(100.0 <= w["priceEurMWh"] <= 123.0 for w in windows)
-    monkeypatch.setattr(settings, "price_source", "synthetic")
+    object.__setattr__(settings, "price_source", f"csv:{f}")  # Settings is a frozen dataclass (env-driven)
+    try:
+        fn, label = assumptions.price_fn()
+        assert label == "csv:prices.csv" and fn(5 * 3_600_000) == 105.0 and fn(29 * 3_600_000) == 105.0
+        with db.session() as s:
+            windows = orch.compute_windows(s, tid)
+        assert windows and all(w["priceSource"] == "csv:prices.csv" for w in windows)
+        assert all(100.0 <= w["priceEurMWh"] <= 123.0 for w in windows)
+    finally:
+        object.__setattr__(settings, "price_source", "synthetic")
     assert assumptions.price_fn()[1] == "synthetic"
 
 

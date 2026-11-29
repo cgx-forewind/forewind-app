@@ -1,56 +1,92 @@
-# Databricks deployment (prepared — not deployed)
+# Databricks deployment — checklist (prepared, NOT deployed)
 
-**Status: NOT deployed.** No Databricks workspace, token or CLI profile was available in the development
-environment, so nothing below has been executed against a workspace. The configuration follows the public Databricks
-documentation and must be validated on first deployment.
+**Status: not deployed.** This machine has no Databricks CLI, workspace URL, token or profile, so nothing below has
+run against a workspace. What could be checked locally was checked; the rest is listed as open.
 
-## What is prepared
+## What was validated locally
 
-| Track requirement | Prepared asset |
+| Check | Result |
 |---|---|
-| Databricks Apps (frontend + backend together) | `app.yaml` (uvicorn serves API + built React app on one origin), root `package.json` (builds the frontend), `requirements.txt` |
-| Unity Catalog, Volumes | `ml/notebooks/01_bronze_ingest.py` creates schema + Volume, downloads datasets into the Volume |
-| Bronze / Silver / Gold Delta tables | notebooks 01 and 02 (`bronze_care_farm_*`, `silver_care_farm_*`, `gold_care_farm_*_features`) |
-| Training job | `databricks.yml` job `rotoriq_training` (3 notebook tasks, serverless environment) |
-| MLflow tracking + registration | `train_all.py` logs params/metrics/artifacts/models with signatures (`MLFLOW_TRACKING_URI=databricks`); notebook 03 registers to UC |
-| Model Serving | optional: the registered XGBoost models can be served; the app itself scores in-process (CPU, milliseconds) |
-| Lakebase | set `DATABASE_URL=postgresql+psycopg://…`; SQLAlchemy creates the tables on startup |
-| LLM | `LLM_ENDPOINT` = approved Foundation Model / AI Gateway chat endpoint with tool calling |
-| Auth | `ROTORIQ_AUTH_MODE=databricks`: role from `X-Forwarded-Email` via `ROTORIQ_USER_ROLES`; the demo header is ignored |
+| `app.yaml`, `databricks.yml` parse as YAML | passed |
+| The three notebooks compile (`py_compile`) | passed |
+| The app command (`uvicorn backend.app.main:app`) serves UI + API from one process | passed (this is how the local server and all tests run) |
+| `ROTORIQ_AUTH_MODE=databricks` role mapping from `X-Forwarded-Email` | covered by backend tests |
+| Model artifacts load only after SHA-256 verification | covered by model tests |
+| LLM client against the model-serving wire format | 38 mock-transport tests; **no live call** |
+| `databricks bundle validate` | **not run** (no CLI, no credentials) |
+| Lakebase / Postgres | **not run** (driver `psycopg` installed; no Postgres available locally) |
+| Apps build of a mixed Node + Python tree | **not run** |
 
-## Steps
+Fixed in phase 2 while reviewing the configuration:
+
+- `databricks.yml` now has a `sync` block. Bundle sync honours `.gitignore`, which excludes model binaries and the
+  frontend build; without the explicit `include` the app would deploy without models or UI.
+- `requirements.txt` gained `lightgbm`, `catboost` (two channels use them), `psycopg[binary]` and `pyyaml`.
+
+## Required before deployment
+
+| # | Item | Exact requirement |
+|---|---|---|
+| 1 | Workspace | Databricks workspace with **Databricks Apps**, **Unity Catalog**, serverless jobs and **Lakebase** enabled |
+| 2 | CLI | Databricks CLI ≥ 0.229 (bundles with `apps` resources): `databricks -v` |
+| 3 | Login | `databricks auth login --host https://<workspace-url>` (user or service principal) |
+| 4 | Permissions (deployer) | `USE CATALOG` on the target catalog; `CREATE SCHEMA` (or an existing schema with `CREATE TABLE`, `CREATE VOLUME`, `CREATE MODEL`); permission to create jobs and apps |
+| 5 | Permissions (app service principal) | `CAN QUERY` on the LLM serving endpoint; connect + `CREATE` on the Lakebase database; `READ VOLUME` if artifacts are read from the Volume |
+| 6 | Catalog / schema / volume | defaults `main` / `rotoriq` / `raw` — override with `--var catalog=... --var schema=... --var volume=...` |
+| 7 | Lakebase | a database instance and database; connection string `postgresql+psycopg://<user>:<password>@<host>:5432/<db>?sslmode=require` |
+| 8 | LLM endpoint | an approved chat endpoint with tool calling; default name in `app.yaml`: `databricks-meta-llama-3-3-70b-instruct` |
+| 9 | App secrets (referenced by `valueFrom` in `app.yaml`) | `rotoriq-lakebase-url` (item 7), `rotoriq-workspace-host` (workspace URL), `rotoriq-serving-token` (token allowed to query item 8) — or drop the token entry and rely on the app's own `DATABRICKS_CLIENT_ID` / `DATABRICKS_CLIENT_SECRET`, which the client supports |
+| 10 | Roles | set `ROTORIQ_USER_ROLES` in `app.yaml` (`a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01`) and remove `ROTORIQ_DEFAULT_ROLE=senior` outside a demo |
+| 11 | Data volume | ≈ 30 GB free in the Volume for the raw CARE download and extraction |
+
+## Commands, in order
 
 ```bash
-databricks auth login --host https://<workspace>
+# 0. local build so the bundle can ship the UI and the verified models
+python scripts/rotoriq.py build-frontend
+python scripts/rotoriq.py verify-installation
+
+# 1. validate and deploy the bundle
 databricks bundle validate -t dev
 databricks bundle deploy -t dev
-databricks bundle run rotoriq_training -t dev     # Bronze → Silver → Gold → train → register, copies ml/artifacts
+
+# 2. data + training on Databricks (Bronze -> Silver -> Gold Delta, train, MLflow, register in Unity Catalog)
+databricks bundle run rotoriq_training -t dev
+
+# 3. start the app, then check it
 databricks bundle run rotoriq_app -t dev
+databricks apps get rotoriq                      # shows the URL and state
+curl -H "Authorization: Bearer $(databricks auth token | jq -r .access_token)" https://<app-url>/api/health
+curl -H "Authorization: Bearer ..." https://<app-url>/api/models/status      # expect "loaded": true and the model version
+
+# 4. live LLM check (from a shell with DATABRICKS_HOST, LLM_ENDPOINT and a credential set)
+python scripts/check_llm.py                      # must print PASS
 ```
 
-App resources / secrets to create first (referenced by `app.yaml` `valueFrom`):
+## Verify after deployment (acceptance)
 
-| Key | Content |
-|---|---|
-| `rotoriq-lakebase-url` | Lakebase connection string (`postgresql+psycopg://user:pass@host:5432/rotoriq`) |
-| `rotoriq-workspace-host` | workspace URL |
-| `rotoriq-serving-token` | token/service-principal secret allowed to query `LLM_ENDPOINT` |
+1. `/api/models/status` returns `loaded: true`, `artifact_integrity: "sha256 verified at load"` and version
+   `rotoriq-20261129-6ee117aa70` (or the version trained on Databricks).
+2. Signing in as a mapped senior, technician and executive shows three different role views; an unmapped user gets 403.
+3. Demo panel → "Auto: yellow" completes; the task survives an app restart (proves Lakebase persistence).
+4. The assistant answers with `llm: true` and lists the tools it used.
+5. The training job run shows three green tasks, Delta tables `bronze_*`, `silver_*`, `gold_*` in the schema, an
+   MLflow run, and registered models in Unity Catalog.
 
-Then set `ROTORIQ_USER_ROLES` in `app.yaml` (remove `ROTORIQ_DEFAULT_ROLE=senior` outside a demo).
+## Open points to resolve on first deployment
 
-## Known gaps to verify on a real workspace
-
-1. Whether the Apps build step runs the root `npm install`/`npm run build` before `pip install` for a mixed
-   Node + Python source tree. Fallback: run `python scripts/rotoriq.py build-frontend` and deploy with `dist/` included.
-2. `ml/artifacts/` must be present in the app source (≈ tens of MB incl. the replay pack). Notebook 03 copies it; if
-   the workspace forbids that path, sync it from the Volume in an init step.
-3. The notebooks import the repo as a package from the workspace files path; adjust `repo` if they are moved.
-4. `mlflow.MlflowClient.search_logged_models` (MLflow 3) is used for registration; on MLflow 2 register with
-   `runs:/<run_id>/<name>` instead.
-5. Lakebase was not exercised (SQLite locally). The schema is plain SQLAlchemy; JSON columns map to `JSON`.
-6. The LLM tool-calling loop targets the OpenAI-compatible `/serving-endpoints/<name>/invocations` API and has not
-   been exercised against a live endpoint (mock-transport tests only). `python scripts/check_llm.py` performs the live
-   check once credentials exist; see `docs/LLM_INTEGRATION.md`. OAuth M2M (`DATABRICKS_CLIENT_ID` /
-   `DATABRICKS_CLIENT_SECRET`, injected by Databricks Apps) is supported as an alternative to `DATABRICKS_TOKEN`.
-7. Dataset licences: CARE is CC BY-SA 4.0, Siemens and Greek are CC BY 4.0 — attribution is included in the docs and
-   in API responses (`data_source`).
+1. Whether the Apps build runs the root `npm install` / `npm run build` for a mixed tree. The checklist avoids the
+   question by shipping the locally built `dist/` (step 0 + `sync.include`).
+2. Size of the synced source: `ml/artifacts/` is about 120 MB (models and the replay pack).
+3. Notebook 03 trains with the stored `model_selection.json` and `alert_design.json` if they are present in the
+   artifacts directory on the Volume; otherwise it falls back to the phase-1 procedure plus the alert benchmark.
+   Copy `ml/artifacts/normal_behavior/farm_*/model_selection.json` and `anomaly_detector/alert_design.json` there to
+   reproduce the local models.
+4. Notebook 03 registers only models logged as MLflow models (plain-XGBoost bearing channels); the complete artifact
+   directory is logged as run artifacts. Serving happens in-process in the app, not through Model Serving.
+5. `mlflow.MlflowClient.search_logged_models` needs MLflow 3; on MLflow 2 register with `runs:/<run_id>/<name>`.
+6. The SQLAlchemy schema has only been exercised on SQLite. JSON columns map to Postgres `JSON`; verify table
+   creation on Lakebase at first start.
+7. The exact format of `DATABRICKS_HOST` injected by Apps (with or without scheme) — the client accepts both.
+8. Licences: CARE is CC BY-SA 4.0 (the replay pack is a derived extract under the same licence); Siemens and Greek
+   data are CC BY 4.0. Attribution is in the README and in API responses (`data_source`).

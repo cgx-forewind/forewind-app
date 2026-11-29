@@ -83,7 +83,8 @@ def models_status():
 
     return {"loaded": bool(replay.models), "error": replay.load_error, "version": man.get("version"), "created_at": man.get("created_at"), "quick_mode": man.get("quick_mode"),
             "farms": list(replay.models), "artifact_integrity": "sha256 verified at load" if replay.models else None,
-            "models": {"normal_behavior": {"status": "trained" if replay.models else "unavailable", "algorithm": "XGBoost regressors per channel"},
+            "models": {"normal_behavior": {"status": "trained" if replay.models else "unavailable", "algorithm": "gradient-boosted trees, family selected per channel",
+                                           "families": {f: {ch: m.kind for ch, m in fm.boosters.items()} for f, fm in replay.models.items()}},
                        "anomaly_detector": {"status": "trained" if replay.models else "unavailable", "chosen": {f: fm.detector.get("chosen") for f, fm in replay.models.items()},
                                             "thresholds": {f: fm.detector.get("thresholds") for f, fm in replay.models.items()}},
                        "failure_classifier": st("failure_classifier"), "rul": st("rul")},

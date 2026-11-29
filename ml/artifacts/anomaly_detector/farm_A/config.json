@@ -1,11 +1,137 @@
 {
  "farm": "A",
- "chosen": "combined",
- "selection_rule": "highest CARE score on validation events (ties -> combined)",
+ "chosen": "evidence",
+ "design": {
+  "scale": "fixed",
+  "stat": "mean24",
+  "side": "abs",
+  "agg": "weighted",
+  "gate": "none",
+  "persist_rows": 72,
+  "hold_rows": 36,
+  "advisory_weight": 0.5,
+  "exit_factor": 0.8,
+  "red_persist_rows": 144
+ },
+ "evidence_norm": {
+  "assets": {
+   "0": {
+    "gen_bearing_de": 3.237721361143826,
+    "gen_bearing_nde": 4.362547521773271,
+    "gearbox_bearing_hss": 2.1378236465145775,
+    "gearbox_oil": 1.9969007575905162,
+    "hydraulic_oil": 4.183173699196843,
+    "gen_stator": 3.071072592499358,
+    "transformer": 2.519412083244986
+   },
+   "10": {
+    "gen_bearing_de": 3.080899299515618,
+    "gen_bearing_nde": 5.597615436050626,
+    "gearbox_bearing_hss": 1.5513557264345903,
+    "gearbox_oil": 1.5640474749388598,
+    "hydraulic_oil": 1.1312788014241957,
+    "gen_stator": 2.028431271771357,
+    "transformer": 1.8606190246831258
+   },
+   "11": {
+    "gen_bearing_de": 2.9918622905388474,
+    "gen_bearing_nde": 2.7973720926578003,
+    "gearbox_bearing_hss": 1.6032142410193855,
+    "gearbox_oil": 1.4939493497513467,
+    "hydraulic_oil": 2.2317596535188686,
+    "gen_stator": 3.830127802367012,
+    "transformer": 2.1359312947994717
+   },
+   "13": {
+    "gen_bearing_de": 3.095745190034307,
+    "gen_bearing_nde": 3.249088220165834,
+    "gearbox_bearing_hss": 1.5650382184059348,
+    "gearbox_oil": 1.5568052027882848,
+    "hydraulic_oil": 2.3342774813571143,
+    "gen_stator": 2.787615891789707,
+    "transformer": 1.489887394821271
+   },
+   "21": {
+    "gen_bearing_de": 3.039678615215753,
+    "gen_bearing_nde": 2.989473659324083,
+    "gearbox_bearing_hss": 1.9128369346964698,
+    "gearbox_oil": 1.9424800262605377,
+    "hydraulic_oil": 2.189720424410581,
+    "gen_stator": 4.054848511533607,
+    "transformer": 1.421343795574376
+   }
+  },
+  "pooled": {
+   "gen_bearing_de": 3.120169759094715,
+   "gen_bearing_nde": 4.856123170455296,
+   "gearbox_bearing_hss": 1.7042152023232002,
+   "gearbox_oil": 1.7151770341249521,
+   "hydraulic_oil": 3.2454105799419386,
+   "gen_stator": 3.2115666294886935,
+   "transformer": 2.033479455345207
+  },
+  "definition": "healthy 99th percentile of the channel statistic (fit-eligible, normal status, out-of-fold residuals)"
+ },
+ "reliability": {
+  "gen_bearing_de": {
+   "oof_r2": 0.8820144107959783,
+   "forward_validation_r2": 0.895898252219821,
+   "reliable": true
+  },
+  "gen_bearing_nde": {
+   "oof_r2": 0.8738865270846263,
+   "forward_validation_r2": 0.9281515803593783,
+   "reliable": true
+  },
+  "gearbox_bearing_hss": {
+   "oof_r2": 0.9718139935098786,
+   "forward_validation_r2": 0.9758230433169099,
+   "reliable": true
+  },
+  "gearbox_oil": {
+   "oof_r2": 0.9500906376465774,
+   "forward_validation_r2": 0.941490192386819,
+   "reliable": true
+  },
+  "hydraulic_oil": {
+   "oof_r2": 0.643938468697346,
+   "forward_validation_r2": 0.4375000522214372,
+   "reliable": false
+  },
+  "gen_stator": {
+   "oof_r2": 0.979117260476207,
+   "forward_validation_r2": 0.9822275364639121,
+   "reliable": true
+  },
+  "transformer": {
+   "oof_r2": 0.6846541732676367,
+   "forward_validation_r2": 0.6217390532082825,
+   "reliable": false
+  }
+ },
+ "selection_rule": "evidence detector with the design and false-alarm budget frozen by ml/training/benchmark_alerts.py (healthy timeline + validation events only)",
+ "false_alarm_budget_per_turbine_year": {
+  "yellow": 4.0,
+  "red": 0.25
+ },
+ "healthy_calibration": {
+  "yellow": {
+   "threshold": 1.2987578050939919,
+   "onsets": 25,
+   "turbine_years": 6.420738203957382,
+   "rate": 3.8936332873050965
+  },
+  "red": {
+   "threshold": 2.4266850987784347,
+   "onsets": 1,
+   "turbine_years": 6.417827245053273,
+   "rate": 0.15581597350891288
+  }
+ },
  "normalisation": {
   "combined": {
-   "q50": 0.4125505699657571,
-   "q999": 0.6145949031467141
+   "q50": 0.40108575498278287,
+   "q999": 0.6216193401577466
   },
   "iforest_raw": {
    "q50": 0.46536196806726404,
@@ -57,10 +183,10 @@
   ]
  },
  "thresholds": {
-  "pointwise": 0.08695044538893365,
-  "yellow": 0.3239547112045262,
-  "red": 0.7269678732171283,
-  "healthy_median": 0.0,
+  "pointwise": 0.5263650362583385,
+  "yellow": 1.2987578050939919,
+  "red": 2.4266850987784347,
+  "healthy_median": 0.44990736491956673,
   "exit_factor": 0.8,
   "exit_hold_rows": 36
  },
@@ -110,5 +236,6 @@
  "persist_rows": 72,
  "quick_mode": false,
  "seed": 42,
- "risk_index_note": "piecewise-linear map of the 12 h persistent detector score: healthy median -> 0, yellow -> 0.35, red -> 0.75. Not a probability."
+ "risk_index_note": "display index from the persistent evidence score: healthy median -> 0, yellow threshold -> 0.35, red state -> >= 0.75. Not a probability.",
+ "red_rule": "red requires the 24 h persistent evidence of a RELIABLE BEARING channel to exceed the red threshold; unreliable channels can only contribute to yellow"
 }
