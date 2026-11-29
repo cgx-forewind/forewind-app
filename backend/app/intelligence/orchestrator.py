@@ -136,8 +136,19 @@ def _raise(s, turbine: str, level: str, source_ts, risk_index) -> Alert | None:
     event(s, 4, "Remaining useful life: unavailable", "done",
           "No validated RUL model exists for this fleet (insufficient run-to-failure data). The engine does not fabricate a failure date; "
           "planning uses the configurable service-by policy instead.", [("RUL", "unavailable"), ("Failure probability", "unavailable")], turbine)
+    gate = p.get("automatic_dispatch") or {"eligible": True, "reasons": []}
     if level == "yellow":
         notify(s, ["senior"], "warning", f"Yellow alert — {turbine}", f"Persistent abnormal behaviour ({p.get('component')}). Maintenance windows are being analysed.", "#/senior/predictive")
+        _plan_yellow(s, a)
+    elif not gate["eligible"]:
+        # Critical level, but the evidence is not reliable enough for an autonomous call-out: a human decides.
+        why = "; ".join(gate["reasons"])
+        a.detail = {**(a.detail or {}), "automatic_dispatch_blocked": gate["reasons"]}
+        event(s, 4, "Automatic emergency dispatch withheld", "warning",
+              f"The critical level does not rest on reliable bearing evidence ({why}). No technician is called automatically; the case is routed to the senior for approval.",
+              [("Automatic dispatch", "withheld"), ("Decision", "senior approval")], turbine)
+        notify(s, ["senior"], "critical", f"Critical alert needs review — {turbine}", f"Automatic dispatch withheld: {why}. Maintenance windows are being analysed.", "#/senior/predictive")
+        db.audit(s, "engine", "engine", "dispatch.withheld", a.id, turbine=turbine, reasons=gate["reasons"])
         _plan_yellow(s, a)
     else:
         _start_emergency(s, a)
@@ -157,8 +168,11 @@ def compute_windows(s, turbine: str, alert_raised_ms: int | None = None) -> list
     def qualified(day: int) -> int:
         return sum(1 for t in tl if not disp.missing_qualifications(t) and disp.available_on_day(t, day))
 
+    from ..services.assumptions import price_fn
+
+    fn, label = price_fn()  # synthetic curve, or the CSV configured with PRICE_SOURCE=csv:<path>
     return opt.optimise(turbine_id=turbine, now_ms=now_ms(), forecast=forecast(turbine), curve=power_curve(turbine), s=settings,
-                        qualified_available_by_day=qualified, price_source=settings.price_source, alert_raised_ms=alert_raised_ms)
+                        qualified_available_by_day=qualified, price_fn=fn, price_source=label, alert_raised_ms=alert_raised_ms)
 
 
 def _plan_yellow(s, a: Alert) -> Plan:

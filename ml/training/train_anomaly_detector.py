@@ -8,6 +8,11 @@ Detectors compared (all scores are causal):
   iforest_raw  Isolation Forest on standardised raw sensors                                         (Isolation Forest)
   combined     Isolation Forest on residual features (z, 6 h mean, 24 h mean per channel)           (residual + IF)
 
+  evidence     phase-2 alert logic (ml/inference/evidence.py): per-channel normalised evidence with the design
+               selected by ml/training/benchmark_alerts.py; yellow / red thresholds are calibrated to a FALSE-ALARM
+               BUDGET on the healthy timeline (no event labels), red only through reliable bearing channels.
+               Used as the serving detector whenever anomaly_detector/alert_design.json exists.
+
 Isolation Forests are trained on healthy rows only (fit-eligible, normal status); the `combined` forest consumes
 OUT-OF-FOLD residuals so it never sees in-sample residuals. Thresholds are calibrated on VALIDATION events only;
 TEST events are scored once, after everything is frozen.
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,7 +33,9 @@ from sklearn.ensemble import IsolationForest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ml.common import ARTIFACTS, FARMS, GOLD, SEED  # noqa: E402
-from ml.inference.engine import DETECTORS, PERSIST_ROWS, load_farm, per_asset_grid  # noqa: E402
+from ml.inference import evidence as evd  # noqa: E402
+from ml.inference.engine import DETECTORS, LEGACY_DETECTORS, PERSIST_ROWS, load_farm, per_asset_grid  # noqa: E402
+from ml.training import benchmark_alerts as ba  # noqa: E402
 from ml.training.lib import care_score, dump, event_partitions, fbeta, windows_for  # noqa: E402
 
 IF_PARAMS = dict(n_estimators=200, contamination="auto", random_state=SEED, n_jobs=8)
@@ -175,11 +183,30 @@ def train_farm(farm: str, quick: bool = False) -> dict:
 
     fm.if_res, fm.if_raw = if_res, if_raw
     fm.detector = {"normalisation": norm, "raw_scaler": {"mean": mean.tolist(), "scale": scale.tolist(), "columns": raw_cols}}
+    # --- phase-2 evidence detector: design frozen by benchmark_alerts.py (validation events + healthy timeline only)
+    design_path = Path(os.environ.get("ROTORIQ_ALERT_DESIGN", ARTIFACTS / "anomaly_detector" / "alert_design.json"))
+    alert_design = json.loads(design_path.read_text(encoding="utf-8")) if design_path.exists() else None
+    detectors = LEGACY_DETECTORS
+    if alert_design:
+        design = alert_design["selected_design"]
+        nb_metrics = json.loads((ARTIFACTS / "normal_behavior" / f"farm_{farm}" / "metrics.json").read_text(encoding="utf-8"))
+        fm.detector.update(design=design, reliability=ba.channel_reliability(nb_metrics))
+        scored = fm.add_detector_features(scored)  # adds the raw statistics t_<channel>
+        ev_norm = {"assets": {}, "pooled": {}, "definition": "healthy 99th percentile of the channel statistic (fit-eligible, normal status, out-of-fold residuals)"}
+        for ch in fm.channels:
+            col = scored.loc[healthy, f"t_{ch}"]
+            ev_norm["pooled"][ch] = max(float(col.quantile(0.99)) if col.notna().any() else 1.0, 1e-6)
+            for a_, v in col.groupby(scored.loc[healthy, "asset_id"]):
+                if v.notna().sum() >= 500:
+                    ev_norm["assets"].setdefault(str(int(a_)), {})[ch] = max(float(v.quantile(0.99)), 1e-6)
+        fm.detector["evidence_norm"] = ev_norm
+        scored = fm.add_detector_features(scored.drop(columns=[f"t_{ch}" for ch in fm.channels])).sort_values(["series", "ts"]).reset_index(drop=True)
+        detectors = DETECTORS
     scored = fm.add_scores(scored)
 
     # --- compare detectors: calibrate on validation, report validation + test
     comparison = {}
-    for det in DETECTORS:
+    for det in detectors:
         col = f"s_{det}"
         tau, val_r = _calibrate_pointwise(scored, val_ev, col)
         test_r = care_score(windows_for(scored, test_ev, col), tau)
@@ -187,8 +214,10 @@ def train_farm(farm: str, quick: bool = False) -> dict:
                            "test": {k: v for k, v in test_r.items() if k != "per_event"}, "test_per_event": test_r["per_event"], "validation_per_event": val_r.get("per_event", {})}
         print(f"  [{farm}] {det:12s} tau={tau:8.3f}  CARE val={val_r['care']:.3f} test={test_r['care']:.3f} "
               f"(test cov={test_r['coverage']:.2f} acc={test_r['accuracy']:.2f} rel={test_r['reliability']:.2f} early={test_r['earliness']:.2f})", flush=True)
-    # model selection on VALIDATION only
-    chosen = max(DETECTORS, key=lambda d: (round(comparison[d]["validation"]["care"], 4), d == "combined"))
+    if alert_design:
+        return _finish_evidence(farm, fm, scored, parts, comparison, alert_design, norm, res_cols, raw_cols, int(len(idx_s)), quick, out_dir, t0)
+    # model selection on VALIDATION only (phase-1 behaviour, used when no alert design exists)
+    chosen = max(LEGACY_DETECTORS, key=lambda d: (round(comparison[d]["validation"]["care"], 4), d == "combined"))
     scored["score"] = scored[f"s_{chosen}"]
     scored["_p"] = _persistent(scored, "score").to_numpy()
     levels = _calibrate_levels(scored, val_ev, "_p")
@@ -216,6 +245,61 @@ def train_farm(farm: str, quick: bool = False) -> dict:
     print(f"  [{farm}] chosen={chosen} yellow={thresholds['yellow']:.3f} red={thresholds['red']:.3f} | TEST alerts: detection {t['event_detection_rate']} "
           f"precision {t['event_precision']} FA/turbine-year {t['false_alarms_per_turbine_year']} median lead {t['median_lead_time_hours']} h "
           f"red(anom/normal)={t['red_on_anomaly_events']}/{t['red_on_normal_events']}", flush=True)
+    return metrics
+
+
+def _finish_evidence(farm, fm, scored, parts, comparison, alert_design, norm, res_cols, raw_cols, n_healthy, quick, out_dir, t0) -> dict:
+    """Calibrate the evidence detector to the frozen false-alarm budgets, then evaluate validation and test events."""
+    design = alert_design["selected_design"]
+    budget, red_budget = float(alert_design["selected_budget_per_turbine_year"]), float(alert_design["red_budget_per_turbine_year"])
+    val_ev, test_ev = parts[parts.partition == "validation"], parts[parts.partition == "test"]
+    fd = ba.FarmData(farm, scored, ARTIFACTS / "normal_behavior" / f"farm_{farm}", parts)
+    sc = ba.scores_from_columns(fd, design)
+    y, r = ba.calibrate(sc, "p", budget, design), ba.calibrate(sc, "pr", red_budget, design)
+    hp = np.concatenate([s_["p"][s_["healthy"]] for s_ in sc["series"].values()])
+    thresholds = {"pointwise": comparison["evidence"]["pointwise_threshold"], "yellow": y["threshold"], "red": r["threshold"],
+                  "healthy_median": float(np.nanmedian(hp)), "exit_factor": design["exit_factor"], "exit_hold_rows": int(design["hold_rows"])}
+    config = {
+        "farm": farm, "chosen": "evidence", "design": design, "evidence_norm": fm.detector["evidence_norm"], "reliability": fm.detector["reliability"],
+        "selection_rule": "evidence detector with the design and false-alarm budget frozen by ml/training/benchmark_alerts.py (healthy timeline + validation events only)",
+        "false_alarm_budget_per_turbine_year": {"yellow": budget, "red": red_budget}, "healthy_calibration": {"yellow": y, "red": r},
+        "normalisation": norm, "raw_scaler": fm.detector["raw_scaler"], "thresholds": thresholds, "isolation_forest_params": {**IF_PARAMS},
+        "residual_features": res_cols, "raw_features": raw_cols, "persist_rows": int(design["persist_rows"]), "quick_mode": quick, "seed": SEED,
+        "risk_index_note": "display index from the persistent evidence score: healthy median -> 0, yellow threshold -> 0.35, red state -> >= 0.75. Not a probability.",
+        "red_rule": "red requires the 24 h persistent evidence of a RELIABLE BEARING channel to exceed the red threshold; unreliable channels can only contribute to yellow",
+    }
+    dump(config, out_dir / "config.json")
+    fm.detector = config
+    scored = fm.add_scores(scored)
+    scored = fm.add_risk(scored).sort_values(["series", "ts"]).reset_index(drop=True)
+    # parity: the serving engine's level must equal the calibration code path on every row
+    mismatch = 0
+    for sid, g in scored.groupby("series"):
+        s_ = sc["series"][sid]
+        lvl = np.where(evd.hysteresis(s_["pr"], r["threshold"], design["exit_factor"] * r["threshold"], int(design["hold_rows"])), 2,
+                       np.where(evd.hysteresis(s_["p"], y["threshold"], design["exit_factor"] * y["threshold"], int(design["hold_rows"])), 1, 0))
+        present = fd.series[sid]["asset_id"].notna().to_numpy()
+        mismatch += int((lvl[present] != g.sort_values("ts")["level"].to_numpy()).sum())
+    ops = {name: ba.evaluate_events(fd, sc, design, y["threshold"], r["threshold"], ev, healthy_median=thresholds["healthy_median"]) for name, ev in (("validation", val_ev), ("test", test_ev), ("all_events", parts))}
+    ty = {sid: ba.calibrate(sc, "p", budget, design, exclude=sid)["threshold"] for sid in fd.series}
+    tr_ = {sid: ba.calibrate(sc, "pr", red_budget, design, exclude=sid)["threshold"] for sid in fd.series}
+    loto = {name: ba.evaluate_events(fd, sc, design, ty, tr_, ev) for name, ev in (("validation", val_ev), ("test", test_ev), ("all_events", parts))}
+    metrics = {"farm": farm, "quick_mode": quick, "n_healthy_rows_iforest": n_healthy, "chosen_detector": "evidence", "design": design, "thresholds": thresholds,
+               "false_alarm_budget_per_turbine_year": {"yellow": budget, "red": red_budget},
+               "healthy_timeline": {"yellow": y, "red": r, "note": "alert onsets on fit-eligible normal-status rows scored with out-of-fold residuals"},
+               "channel_reliability": fm.detector["reliability"], "contested_normal_events": sorted(fd.contested),
+               "engine_parity_level_mismatch_rows": mismatch, "detector_comparison": comparison,
+               "operational_alerts": ops, "operational_alerts_leave_one_turbine_out_thresholds": loto,
+               "n_validation_events": int(len(val_ev)), "n_test_events": int(len(test_ev)),
+               "validation_event_ids": sorted(int(x) for x in val_ev.event_id), "test_event_ids": sorted(int(x) for x in test_ev.event_id),
+               "training_seconds": round(time.time() - t0, 1)}
+    dump(metrics, out_dir / "metrics.json")
+    scored.to_parquet(GOLD / f"care_farm_{farm}_scored.parquet", index=False)
+    t = ops["test"]
+    print(f"  [{farm}] evidence: yellow={thresholds['yellow']:.3f} red={thresholds['red']:.3f} healthy rate {y['rate']:.2f}/{r['rate']:.2f} per turbine-year | "
+          f"TEST: detected {t['anomaly_detected']}/{t['n_anomaly_events']} (bearing {t['bearing_detected']}/{t['n_bearing_events']}), normal windows alerted "
+          f"{t['normal_windows_with_alert']}/{t['n_normal_events_counted']}, FA/turbine-year {t['false_alarms_per_turbine_year']}, false red {t['false_critical_alerts_normal_windows']}, "
+          f"median lead {t['median_lead_time_hours']} h | parity mismatches {mismatch}", flush=True)
     return metrics
 
 

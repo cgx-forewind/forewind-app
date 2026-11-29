@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from ml.common import ARTIFACTS, FARMS, SILVER  # noqa: E402
+from ml.common import ARTIFACTS, FARMS, SERVED_FARMS, SILVER  # noqa: E402
 from ml.training.lib import dump, event_partitions  # noqa: E402
 
 MIN_LIFECYCLES = 20
@@ -22,7 +22,7 @@ MIN_LIFECYCLES = 20
 
 def main() -> int:
     n = 0
-    for farm in FARMS:
+    for farm in SERVED_FARMS:
         if (SILVER / f"care_farm_{farm}_events.parquet").exists():
             ev = event_partitions(farm, save=False)
             n += ev[(ev.label == "anomaly") & ev.bearing]["group"].nunique()

@@ -80,7 +80,8 @@ States: `proposed → awaiting_approval → approved → assigned → awaiting_r
 arrived → awaiting_safety_clearance → in_progress → completed`, plus `escalated`, `cancelled`.
 
 ## AI agent
-`POST /api/agent/chat` `{message, turbine_id?}` → `{text, llm: bool, toolsUsed[], report?, refs?}` ·
+`POST /api/agent/chat` `{message, turbine_id?}` → `{text, llm: bool, toolsUsed[], report?, refs?, llmError?}`
+(`llmError` only when a configured endpoint failed and the answer is the deterministic fallback) ·
 `GET /api/agent/activity` (S, E) · `GET /api/agent/incidents` (S, E) · `GET /api/agent/calls` ·
 `POST /api/agent/calls/{id}/respond` `{action: accept|decline|timeout}` (the technician being called).
 

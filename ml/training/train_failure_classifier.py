@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from ml.common import ARTIFACTS, FARMS, SILVER  # noqa: E402
+from ml.common import ARTIFACTS, FARMS, SERVED_FARMS, SILVER  # noqa: E402
 from ml.training.lib import dump, event_partitions  # noqa: E402
 
 MIN_INDEPENDENT_FAILURES = 30  # >= 10 each for train / probability calibration / test
@@ -42,7 +42,7 @@ def build_horizon_labels(ts: pd.Series, failure_ts: pd.Timestamp | None, observe
 
 def main() -> int:
     rows = []
-    for farm in FARMS:
+    for farm in SERVED_FARMS:
         if not (SILVER / f"care_farm_{farm}_events.parquet").exists():
             continue
         ev = event_partitions(farm, save=False)

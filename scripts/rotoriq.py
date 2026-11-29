@@ -78,8 +78,8 @@ def evaluate_models():
     for farm, r in m["farms"].items():
         print(f"\n== Farm {farm} — normal-behaviour models")
         for ch, c in r["normal_behavior"]["channels"].items():
-            v, t = c["validation"]["xgboost"], c["test_heldout_normal_events"]
-            print(f"  {ch:22s} val MAE {v['mae']:.3f} RMSE {v['rmse']:.3f} R2 {v['r2']:.3f} | LOTO MAE {c['leave_one_turbine_out_mean_mae']:.3f} | test MAE {t['mae'] if t['mae'] is None else round(t['mae'], 3)} (n={t['n']})")
+            v, t = c["validation"].get("model") or c["validation"]["xgboost"], c["test_heldout_normal_events"]
+            print(f"  {ch:22s} {c.get('selected_candidate', 'xgb_baseline'):20s} val MAE {v['mae']:.3f} RMSE {v['rmse']:.3f} R2 {v['r2']:.3f} | LOTO MAE {c['leave_one_turbine_out_mean_mae']:.3f} | test MAE {t['mae'] if t['mae'] is None else round(t['mae'], 3)} (n={t['n']})")
         ad = r["anomaly_detector"]
         print(f"== Farm {farm} — detectors (chosen: {ad['chosen_detector']})")
         for d, x in ad["detector_comparison"].items():

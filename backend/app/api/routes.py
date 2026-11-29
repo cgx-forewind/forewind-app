@@ -38,6 +38,8 @@ def _turbine(tid: str) -> str:
 
 def _tech_scope(user: User, turbine: str) -> None:
     if user.role == "technician":
+        if not user.tech_id:  # a technician identity that is not mapped to a roster entry owns no task
+            raise HTTPException(403, {"error": "Technicians can only access the turbine of their own task."})
         with db.session() as s:
             if not s.query(Task).filter_by(scenario_run=replay.run_id, turbine_id=turbine, tech_id=user.tech_id).first():
                 raise HTTPException(403, {"error": "Technicians can only access the turbine of their own task."})
@@ -60,6 +62,14 @@ def readiness(response: Response):
         response.status_code = 503
     return {"ready": ok, "models_loaded": bool(replay.models), "scenario_running": replay.frame is not None, "error": replay.load_error,
             "llm_configured": settings.llm_configured, "auth_mode": settings.auth_mode}
+
+
+@api.get("/assumptions", tags=["system"])
+def assumptions_register(user: User = U):
+    """Every assumed / simulated input behind kW, MWh, EUR and safety figures, with the env var that overrides it."""
+    from ..services import assumptions
+
+    return assumptions.register()
 
 
 @api.get("/models/status", tags=["system"])
@@ -347,6 +357,8 @@ def task_list(user: User = U, limit: int = Query(50, ge=1, le=200), offset: int 
     with db.session() as s:
         q = s.query(Task).filter_by(scenario_run=replay.run_id)
         if user.role == "technician":
+            if not user.tech_id:  # unmapped technician identity: no tasks (never the unassigned ones)
+                return _page([], limit, offset)
             q = q.filter_by(tech_id=user.tech_id)
         return _page([tasks.to_dict(s, t) for t in q.order_by(Task.created_at.desc()).all()], limit, offset)
 
@@ -531,14 +543,22 @@ def legacy_assistant(body: m.LegacyAssistant, user: User = U):
     return {"text": r["text"], "refs": r.get("refs"), "report": r.get("report"), "llm": r.get("llm"), "toolsUsed": r.get("toolsUsed")}
 
 
+def _focus_plan_id() -> str | None:
+    """The plan the single-incident UI is showing (snapshot focus). The UI's approve/reject must act on THAT plan, not on
+    whichever plan is newest: background turbines raise their own alerts/plans while the replay advances."""
+    with db.session() as s:
+        _, plan, _, _ = snapshot.focus(s)
+        return plan.id if plan is not None and plan.kind == "planned" else None
+
+
 @legacy.post("/plans/approve", status_code=204)
 def legacy_approve(body: m.LegacyApprove, user: User = U):
-    orch.approve_plan(None, body.windowId, user)
+    orch.approve_plan(_focus_plan_id(), body.windowId, user)
 
 
 @legacy.post("/plans/reject", status_code=204)
 def legacy_reject(body: m.LegacyReject, user: User = U):
-    orch.reject_plan(None, body.reason or "", user)
+    orch.reject_plan(_focus_plan_id(), body.reason or "", user)
 
 
 @legacy.post("/plans/recompute", status_code=204)

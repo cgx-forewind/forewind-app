@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from ml.common import ARTIFACTS, FARMS, GOLD, NBM_FEATURES, turbine_id  # noqa: E402
+from ml.common import ARTIFACTS, FARMS, SERVED_FARMS, GOLD, NBM_FEATURES, turbine_id  # noqa: E402
 from ml.training.lib import dump, event_partitions  # noqa: E402
 
 CONTEXT_BEFORE = pd.Timedelta(days=10)
@@ -25,7 +25,7 @@ CONTEXT_AFTER = pd.Timedelta(days=8)
 
 def _candidates() -> pd.DataFrame:
     rows = []
-    for farm in FARMS:
+    for farm in SERVED_FARMS:
         mp = ARTIFACTS / "anomaly_detector" / f"farm_{farm}" / "metrics.json"
         if not mp.exists():
             continue

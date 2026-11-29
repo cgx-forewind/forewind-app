@@ -117,7 +117,65 @@
   "rotor_rpm_dev",
   "operating_frac_24h"
  ],
- "algorithm": "xgboost.XGBRegressor (native JSON)",
+ "models": {
+  "rotor_bearing_1": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "rotor_bearing_1.json"
+   ]
+  },
+  "rotor_bearing_2": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "rotor_bearing_2.json"
+   ]
+  },
+  "gen_bearing_1": {
+   "kind": "xgb_quantile",
+   "selected_candidate": "xgb_quantile_median",
+   "files": [
+    "gen_bearing_1.json"
+   ]
+  },
+  "gen_bearing_2": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "gen_bearing_2.json"
+   ]
+  },
+  "gearbox_bearing": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "gearbox_bearing.json"
+   ]
+  },
+  "gearbox_oil": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "gearbox_oil.json"
+   ]
+  },
+  "transformer_cell": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "transformer_cell.json"
+   ]
+  },
+  "drivetrain_vibration": {
+   "kind": "xgb_quantile",
+   "selected_candidate": "xgb_quantile_median",
+   "files": [
+    "drivetrain_vibration.json"
+   ]
+  }
+ },
+ "algorithm": "per-channel gradient-boosted trees (see `models`); native non-executable model formats",
  "seed": 42,
  "quick_mode": false,
  "site": "CARE Wind Farm B",

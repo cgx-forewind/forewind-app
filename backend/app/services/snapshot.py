@@ -58,6 +58,11 @@ def assignment_dict(s, t: Task) -> dict:
 
 
 def build(user: User) -> dict:
+    with replay.lock:  # a scenario switch swaps the replay state under this lock; never build from a half-switched state
+        return _build(user)
+
+
+def _build(user: User) -> dict:
     base = {"site": {"name": settings.site_name}, "serverTime": now_ms(), "dataAgeMin": 0,
             "me": {"role": user.role, **({"techId": user.tech_id} if user.tech_id else {}), "demoAuth": user.demo},
             "fleet": [], "predictions": {}, "technicians": [], "events": [], "windows": [], "selectedWindowId": None, "approval": "none", "candidates": [],
@@ -126,7 +131,9 @@ def build(user: User) -> dict:
             out.update({"windows": plan.windows or [], "selectedWindowId": plan.selected_window_id, "candidates": plan.candidates or [], "selectionNote": plan.selection_note or "",
                         "approval": {"awaiting_approval": "pending", "approved": "approved", "rejected": "rejected"}.get(plan.status, "none") if plan.kind == "planned" else "none"})
         if user.role == "technician":
-            mine = assignment if assignment and assignment["techId"] == user.tech_id else None
+            # a task that was escalated / cancelled (nobody accepted, or it was superseded) is no longer this technician's
+            # task, even though the row still names the last technician it was offered to
+            mine = assignment if assignment and assignment["techId"] == user.tech_id and task.state not in {"escalated", "cancelled", "declined"} else None
             ringing_me = call_d and call_d["status"] == "ringing" and call is not None and call.queue[call.candidate_idx] == user.tech_id
             win = [w for w in out["windows"] if mine and w["id"] == mine["windowId"]]
             for w in win:

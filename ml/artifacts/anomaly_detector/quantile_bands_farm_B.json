@@ -1,0 +1,42 @@
+{
+ "rotor_bearing_1": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8062990389664364,
+  "median_width": 8.505725860595703,
+  "p90_width": 11.360984802246094
+ },
+ "rotor_bearing_2": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8044912594153967,
+  "median_width": 7.005546569824219,
+  "p90_width": 9.19793701171875
+ },
+ "gen_bearing_1": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8488346771603906,
+  "median_width": 22.580883026123047,
+  "p90_width": 43.24501419067383
+ },
+ "gen_bearing_2": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8600637791450767,
+  "median_width": 15.9542236328125,
+  "p90_width": 19.2485408782959
+ },
+ "gearbox_bearing": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8696977506090344,
+  "median_width": 3.076690673828125,
+  "p90_width": 5.79918098449707
+ },
+ "gearbox_oil": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8778453039581741,
+  "median_width": 3.8867130279541016,
+  "p90_width": 5.664350986480713
+ },
+ "transformer_cell": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8030351594540669,
+  "median_width": 33.70630645751953,
+  "p90_width": 46.84642791748047
+ },
+ "drivetrain_vibration": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8667415713718736,
+  "median_width": 0.24278225004673004,
+  "p90_width": 0.4274378716945648
+ }
+}

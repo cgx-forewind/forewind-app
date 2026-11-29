@@ -77,7 +77,38 @@ FARMS = {
         "status_mask": True,  # operator-logged operating modes, available in real time
         "power_unit": "see docs/DATASET_REPORT.md",
     },
+    # Wind Farm C is NOT served by the application. It was never used in phase 1 (no modelling, no thresholds, no
+    # evaluation), so in phase 2 it is the UNTOUCHED evaluation farm: the frozen procedure is run on it once.
+    # The channel list below was fixed from the official feature_description.csv before any Farm C data was read.
+    "C": {
+        "dir": "Wind Farm C",
+        "site": "CARE Wind Farm C",
+        "serve": False,
+        "inputs": {
+            "wind": "wind_speed_236_avg",    # Wind speed 1+2 [m/s]
+            "power": "power_6_avg",          # Active power HV grid [kW]
+            "rotor_rpm": "sensor_144_avg",   # Rotor speed 1 [1/min]
+            "gen_rpm": "sensor_8_avg",       # Generator angle speed [rad/s] (used as the generator-speed input)
+            "ambient": "sensor_7_avg",       # Ambient temperature [°C]
+        },
+        "gust": "wind_speed_236_max",
+        "channels": {
+            "rotor_bearing": {"cols": ["sensor_196_avg", "sensor_197_avg", "sensor_198_avg"], "label": "Rotor bearing temperature (mean of 3 sensors)", "unit": "°C", "component": "main bearing", "bearing": True},
+            "planetary_bearing": {"cols": [f"sensor_{i}_avg" for i in range(151, 167)], "label": "Gearbox planetary bearing temperature (mean of 16 sensors)", "unit": "°C", "component": "gearbox bearing", "bearing": True},
+            "axial_bearing": {"cols": ["sensor_168_avg", "sensor_169_avg"], "label": "Axial bearing temperature (mean of 2 sensors)", "unit": "°C", "component": "gearbox bearing", "bearing": True},
+            "gearbox_oil": {"cols": ["sensor_186_avg", "sensor_187_avg"], "label": "Gearbox oil temperature (mean of 2 sensors)", "unit": "°C", "component": "gearbox", "bearing": False},
+            "gen_stator": {"cols": [f"sensor_{i}_avg" for i in range(199, 205)], "label": "Generator stator winding temperature (mean of 6 sensors)", "unit": "°C", "component": "generator", "bearing": False},
+            "hydraulic_oil": {"cols": ["sensor_178_avg", "sensor_179_avg"], "label": "Hydraulic oil tank temperature (mean of 2 sensors)", "unit": "°C", "component": "hydraulic group", "bearing": False},
+            "transformer_oil": {"cols": ["sensor_191_avg", "sensor_192_avg"], "label": "Main transformer oil temperature (mean of 2 sensors)", "unit": "°C", "component": "transformer", "bearing": False},
+        },
+        "vibration": None,
+        "status_mask": True,
+        "power_unit": "see docs/DATASET_REPORT.md",
+    },
 }
+
+SERVED_FARMS = [f for f, c in FARMS.items() if c.get("serve", True)]
+
 
 INPUTS = ["wind", "power", "rotor_rpm", "gen_rpm", "ambient"]
 

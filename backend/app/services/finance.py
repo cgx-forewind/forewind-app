@@ -68,6 +68,7 @@ def summary(s) -> dict:
         "assumptions": {"reactiveFailureCost": settings.reactive_failure_cost, "plannedJobCost": settings.planned_job_cost, "emergencyJobCost": settings.emergency_job_cost},
         "source": ("SYNTHETIC demonstration ledger for past months + jobs created in this session" if seeded else "jobs created in this session only"),
         "labels": {"unit_costs": "simulated assumptions", "avoided_cost": "hypothetical (assumed unplanned-failure cost), not a measured saving",
-                   "lost_revenue": "optimiser estimate: power curve × wind forecast × price (rated power assumed; prices synthetic)"},
+                   "lost_revenue": f"optimiser estimate: power curve × wind × price (rated power assumed; price source: {settings.price_source})",
+                   "rated_power": __import__("backend.app.services.assumptions", fromlist=["rated_power_label"]).rated_power_label()},
         "synthetic": True,
     }

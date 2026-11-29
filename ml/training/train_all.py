@@ -34,7 +34,8 @@ def model_cards(farms: list[str], quick: bool) -> None:
         nb, ad = _j(ARTIFACTS / f"normal_behavior/farm_{farm}/metrics.json"), _j(ARTIFACTS / f"anomaly_detector/farm_{farm}/metrics.json")
         if nb:
             lines = [f"# Model card — normal-behaviour models, {FARMS[farm]['site']}", "",
-                     f"- **Algorithm**: XGBoost regressors (one per monitored channel), native JSON format. Seed {SEED}.",
+                     f"- **Algorithm**: one gradient-boosted tree model per monitored channel; family chosen per channel on healthy data ({nb.get('model_selection')}). Seed {SEED}.",
+                     "- **Families in use**: " + ", ".join(f"{ch}: {r.get('selected_candidate', 'xgb_baseline')}" for ch, r in nb["channels"].items()),
                      f"- **Training data**: CARE to Compare {FARMS[farm]['dir']} — official training parts minus every prediction window, normal status only ({nb['fit_rows']:,} rows).",
                      f"- **Mode**: {'QUICK (subsampled, not full validation)' if quick else 'full'}",
                      "- **Intended use**: expected healthy value of each channel given operating conditions; residual = measured − expected feeds the anomaly stage.",
@@ -42,8 +43,9 @@ def model_cards(farms: list[str], quick: bool) -> None:
                      "| channel | n train | n val | n test | val MAE | val RMSE | val R² | linear MAE | rolling-7d MAE | LOTO MAE | test MAE |", "|---|---|---|---|---|---|---|---|---|---|---|"]
             for ch, r in nb["channels"].items():
                 v, t = r["validation"], r["test_heldout_normal_events"]
+                vm = v.get("model") or v.get("xgboost")
                 f = lambda x: "n/a" if x is None else f"{x:.3f}"  # noqa: E731
-                lines.append(f"| {ch} | {r['n_train']:,} | {r['n_validation']:,} | {r['n_test']:,} | {f(v['xgboost']['mae'])} | {f(v['xgboost']['rmse'])} | {f(v['xgboost']['r2'])} | "
+                lines.append(f"| {ch} | {r['n_train']:,} | {r['n_validation']:,} | {r['n_test']:,} | {f(vm['mae'])} | {f(vm['rmse'])} | {f(vm['r2'])} | "
                              f"{f(v['linear_regression']['mae'])} | {f(v['rolling_7d_mean_baseline']['mae'])} | {f(r['leave_one_turbine_out_mean_mae'])} | {f(t['mae'])} |")
             lines += ["", "**Limitations**: SCADA 10-minute averages only; turbines anonymised; expectations are only valid in normal operating status; "
                       "the rolling-mean baseline uses the target's own past and therefore cannot be used for fault detection (it follows a fault).",
@@ -52,8 +54,9 @@ def model_cards(farms: list[str], quick: bool) -> None:
         if ad:
             t, v = ad["operational_alerts"]["test"], ad["operational_alerts"]["validation"]
             lines = [f"# Model card — anomaly detection + risk index, {FARMS[farm]['site']}", "",
-                     f"- **Chosen detector**: `{ad['chosen_detector']}` (selected on validation events by CARE score).",
-                     "- **Components**: Isolation Forest on residual features, Isolation Forest on raw sensors, residual-only rule, CUSUM; 12 h persistence + hysteresis.",
+                     f"- **Serving detector**: `{ad['chosen_detector']}`" + (f" - design {json.dumps(ad['design'])}; thresholds calibrated to "
+                                                                              f"{ad['false_alarm_budget_per_turbine_year']} alert onsets per turbine-year on the healthy timeline." if ad.get("design") else " (selected on validation events by CARE score)."),
+                     "- **Compared**: Isolation Forest on residual features, Isolation Forest on raw sensors, residual-only rule, CUSUM, evidence detector.",
                      f"- **Calibration events**: {ad['validation_event_ids']}  ·  **Test events (untouched)**: {ad['test_event_ids']}",
                      f"- **Thresholds**: point-wise {ad['thresholds']['pointwise']:.3f}, yellow {ad['thresholds']['yellow']:.3f}, red {ad['thresholds']['red']:.3f} (persistent score).", "",
                      "| detector | CARE val | CARE test | coverage | accuracy | reliability | earliness |", "|---|---|---|---|---|---|---|"]
@@ -62,6 +65,9 @@ def model_cards(farms: list[str], quick: bool) -> None:
             lines += ["", "| alert logic | events (anom/normal) | detection rate | precision | false alarms / turbine-year | median lead (h) | red on anomaly / normal |", "|---|---|---|---|---|---|---|"]
             for name, r in (("validation", v), ("test", t)):
                 lines.append(f"| {name} | {r['n_anomaly_events']}/{r['n_normal_events']} | {r['event_detection_rate']} | {r['event_precision']} | {r['false_alarms_per_turbine_year']} | {r['median_lead_time_hours']} | {r['red_on_anomaly_events']}/{r['red_on_normal_events']} |")
+            if ad.get("healthy_timeline"):
+                h = ad["healthy_timeline"]
+                lines += ["", f"Healthy timeline (out-of-fold, {h['yellow']['turbine_years']:.1f} turbine-years): {h['yellow']['rate']:.2f} alert onsets and {h['red']['rate']:.2f} critical onsets per turbine-year."]
             lines += ["", "**Important**: the risk index is an anomaly-based index, **not** a failure probability. Event counts are small; all rates carry wide uncertainty.",
                       "**Unsupported**: non-normal operating status (no evidence is produced), sensors outside the documented channel list."]
             (ARTIFACTS / f"anomaly_detector/farm_{farm}/MODEL_CARD.md").write_text("\n".join(lines), encoding="utf-8")
@@ -89,7 +95,7 @@ def write_manifest(farms: list[str], quick: bool, durations: dict) -> dict:
     manifest = {
         "version": f"rotoriq-{now:%Y%m%d}-{digest}", "created_at": now.isoformat(timespec="seconds"), "farms": farms, "quick_mode": quick, "seed": SEED,
         "training_data": data, "durations_seconds": durations,
-        "environment": {"python": platform.python_version(), **{m: __import__(m).__version__ for m in ("xgboost", "sklearn", "pandas", "numpy")}},
+        "environment": {"python": platform.python_version(), **{m: __import__(m).__version__ for m in ("xgboost", "lightgbm", "catboost", "sklearn", "pandas", "numpy")}},
         "models": {
             "normal_behavior": {"status": "trained", "farms": farms}, "anomaly_detector": {"status": "trained", "farms": farms},
             "failure_classifier": {"status": (_j(ARTIFACTS / "failure_classifier/status.json") or {}).get("status", "not_trained")},
@@ -133,23 +139,29 @@ def log_mlflow(farms: list[str], manifest: dict, quick: bool) -> str:
                 ad = _j(ARTIFACTS / f"anomaly_detector/farm_{farm}/metrics.json")
                 mlflow.log_metric(f"{farm}_nbm_training_seconds", nb["training_seconds"])
                 for ch, r in nb["channels"].items():
+                    vm = r["validation"].get("model") or r["validation"].get("xgboost")
                     for k in ("mae", "rmse", "r2"):
-                        if r["validation"]["xgboost"][k] is not None:
-                            mlflow.log_metric(f"{farm}_{ch}_val_{k}", r["validation"]["xgboost"][k])
+                        if vm[k] is not None:
+                            mlflow.log_metric(f"{farm}_{ch}_val_{k}", vm[k])
                         if r["test_heldout_normal_events"][k] is not None:
                             mlflow.log_metric(f"{farm}_{ch}_test_{k}", r["test_heldout_normal_events"][k])
-                    mlflow.log_params({f"{farm}_{ch}_max_depth": r["hyperparameters"]["max_depth"], f"{farm}_{ch}_n_estimators": r["hyperparameters"]["n_estimators"]})
+                    mlflow.log_params({f"{farm}_{ch}_model_kind": r.get("model_kind", "xgboost"), f"{farm}_{ch}_candidate": r.get("selected_candidate", "xgb_baseline")})
                 mlflow.log_param(f"{farm}_chosen_detector", ad["chosen_detector"])
                 for det, r in ad["detector_comparison"].items():
                     mlflow.log_metric(f"{farm}_{det}_care_val", r["validation"]["care"])
                     mlflow.log_metric(f"{farm}_{det}_care_test", r["test"]["care"])
+                if ad.get("healthy_timeline"):
+                    mlflow.log_metric(f"{farm}_healthy_alerts_per_turbine_year", ad["healthy_timeline"]["yellow"]["rate"])
+                    mlflow.log_metric(f"{farm}_healthy_critical_per_turbine_year", ad["healthy_timeline"]["red"]["rate"])
                 for k in ("event_detection_rate", "event_precision", "false_alarms_per_turbine_year", "median_lead_time_hours"):
                     v = ad["operational_alerts"]["test"][k]
                     if v is not None:
                         mlflow.log_metric(f"{farm}_test_{k}", v)
                 # registered-style model with signature for the first bearing channel of each farm
                 cfg = _j(ARTIFACTS / f"normal_behavior/farm_{farm}/config.json")
-                ch = next(c for c in cfg["channels"] if cfg["channel_meta"][c]["bearing"])
+                ch = next((c for c in cfg["channels"] if cfg["channel_meta"][c]["bearing"] and (cfg.get("models") or {}).get(c, {}).get("kind", "xgboost") == "xgboost"), None)
+                if ch is None:  # no plain-XGBoost bearing channel: the full artifact directory is still logged below
+                    continue
                 booster = xgb.Booster()
                 booster.load_model(str(ARTIFACTS / f"normal_behavior/farm_{farm}/{ch}.json"))
                 X = pd.DataFrame(np.zeros((2, len(cfg["features"])), dtype=np.float32), columns=cfg["features"])
@@ -168,6 +180,8 @@ def main() -> int:
     ap.add_argument("--skip-prepare", action="store_true")
     ap.add_argument("--no-mlflow", action="store_true")
     ap.add_argument("--skip-nbm", action="store_true", help="reuse the trained normal-behaviour models and scored Gold; redo detector calibration onwards")
+    ap.add_argument("--benchmark", action="store_true", help="re-run the model-family benchmark and the alert-design benchmark (slow); "
+                                                             "otherwise the stored model_selection.json / alert_design.json are reused")
     a = ap.parse_args()
     farms = a.farms or (["A"] if a.quick else ["A", "B"])
     dur, t = {}, time.time()
@@ -187,8 +201,22 @@ def main() -> int:
     if not a.skip_prepare or not all((SILVER / f"care_farm_{f}.parquet").exists() for f in farms):
         step("silver", lambda: ([preprocess.care_farm(f) for f in farms], preprocess.siemens()))
         step("gold", lambda: [build_features.build(f) for f in farms])
+    from ml.training import benchmark_alerts, benchmark_nbm
+
+    baseline_dir = ROOT / "ml" / "baselines" / "rotoriq-20261128-3054db734d"
+    if a.benchmark and not a.quick and not a.skip_nbm:
+        def _bench():
+            for f in farms:
+                dump(benchmark_nbm.benchmark_farm(f, baseline_dir), ARTIFACTS / "normal_behavior" / f"farm_{f}" / "model_selection.json")
+        step("model_benchmark", _bench)
     if not a.skip_nbm:
         step("normal_behavior", lambda: [train_normal_behavior.train_farm(f, a.quick) for f in farms])
+    design_file = ARTIFACTS / "anomaly_detector" / "alert_design.json"
+    if not a.quick and (a.benchmark or not design_file.exists()):
+        def _alerts():
+            sys.argv = [sys.argv[0], "--farms", *farms]
+            benchmark_alerts.main()
+        step("alert_benchmark", _alerts)
     step("anomaly_detector", lambda: [train_anomaly_detector.train_farm(f, a.quick) for f in farms])
     step("failure_classifier_gate", train_failure_classifier.main)
     step("rul_gate", train_rul.main)

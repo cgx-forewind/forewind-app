@@ -1,0 +1,37 @@
+{
+ "gen_bearing_de": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8480680479949959,
+  "median_width": 13.105250358581543,
+  "p90_width": 17.058744430541992
+ },
+ "gen_bearing_nde": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8507652384041045,
+  "median_width": 14.564033508300781,
+  "p90_width": 22.865427017211914
+ },
+ "gearbox_bearing_hss": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8430123486545605,
+  "median_width": 5.190471649169922,
+  "p90_width": 6.619572639465332
+ },
+ "gearbox_oil": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8482213567538445,
+  "median_width": 4.669666290283203,
+  "p90_width": 6.357725620269775
+ },
+ "hydraulic_oil": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8262699117472322,
+  "median_width": 14.335512161254883,
+  "p90_width": 18.34890365600586
+ },
+ "gen_stator": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.859767571316862,
+  "median_width": 8.970501899719238,
+  "p90_width": 18.842885971069336
+ },
+ "transformer": {
+  "out_of_fold_coverage_of_nominal_90pct_band": 0.8091872181700963,
+  "median_width": 24.918231964111328,
+  "p90_width": 29.760705947875977
+ }
+}

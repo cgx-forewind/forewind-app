@@ -49,6 +49,8 @@ Then set `ROTORIQ_USER_ROLES` in `app.yaml` (remove `ROTORIQ_DEFAULT_ROLE=senior
    `runs:/<run_id>/<name>` instead.
 5. Lakebase was not exercised (SQLite locally). The schema is plain SQLAlchemy; JSON columns map to `JSON`.
 6. The LLM tool-calling loop targets the OpenAI-compatible `/serving-endpoints/<name>/invocations` API and has not
-   been exercised against a live endpoint.
+   been exercised against a live endpoint (mock-transport tests only). `python scripts/check_llm.py` performs the live
+   check once credentials exist; see `docs/LLM_INTEGRATION.md`. OAuth M2M (`DATABRICKS_CLIENT_ID` /
+   `DATABRICKS_CLIENT_SECRET`, injected by Databricks Apps) is supported as an alternative to `DATABRICKS_TOKEN`.
 7. Dataset licences: CARE is CC BY-SA 4.0, Siemens and Greek are CC BY 4.0 — attribution is included in the docs and
    in API responses (`data_source`).

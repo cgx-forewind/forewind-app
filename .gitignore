@@ -38,6 +38,7 @@ e2e/playwright-report/
 
 # large model binaries (metadata, metrics, cards and manifests ARE tracked; rebuild binaries with train-models)
 ml/artifacts/normal_behavior/**/*.json
+!ml/artifacts/normal_behavior/**/model_selection.json
 !ml/artifacts/normal_behavior/**/config.json
 !ml/artifacts/normal_behavior/**/metrics.json
 !ml/artifacts/normal_behavior/**/residual_stats.json
@@ -51,3 +52,6 @@ ml/baselines/**/normal_behavior/**/*.json
 *.lgb.txt
 ml/artifacts_staging/
 catboost_info/
+
+logs/
+ml/artifacts_farmC_eval/

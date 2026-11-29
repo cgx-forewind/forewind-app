@@ -1,0 +1,2533 @@
+{
+ "purpose": "root-cause investigation of the missed Siemens gearbox-bearing failure; retrospective analysis, NOT a validation",
+ "documented_failure": "2012-11-09 13:00:00",
+ "seed": 42,
+ "periods": {
+  "pre_failure": [
+   "2012-11-01 00:00:00",
+   "2012-11-09 12:50:00",
+   1230
+  ],
+  "stop_after_failure": {
+   "first_non_operating_row": "2012-11-09 13:10:00",
+   "first_sustained_operating_row_after": "2012-11-09 18:50:00",
+   "hours_from_documented_failure_to_restart": 5.83
+  },
+  "post_restart_reference": [
+   "2012-11-11 13:10:00",
+   "2012-11-30 23:50:00",
+   2801
+  ],
+  "excluded_transition": "documented failure .. +48 h (never used for fitting or calibration)",
+  "reference_period_status": "ASSUMED healthy; the dataset description does not mention a repair, a replacement or the condition after the failure"
+ },
+ "sensor_compatibility": {
+  "raw_file": {
+   "file": "scada_offshore_wind_turbine_poland.csv",
+   "rows": 4320,
+   "columns": [
+    "UNIX-TS",
+    "Active Power",
+    "Reactive power",
+    "Wind speed",
+    "Rotor speed",
+    "Generator speed",
+    "Voltage",
+    "Current",
+    "Generator temperature 1",
+    "Generator temperature 2",
+    "Gearbox temperature",
+    "Active power delivered",
+    "Reactive power delivered"
+   ],
+   "dtypes": {
+    "UNIX-TS": "str",
+    "Active Power": "float64",
+    "Reactive power": "float64",
+    "Wind speed": "float64",
+    "Rotor speed": "float64",
+    "Generator speed": "float64",
+    "Voltage": "float64",
+    "Current": "float64",
+    "Generator temperature 1": "float64",
+    "Generator temperature 2": "float64",
+    "Gearbox temperature": "float64",
+    "Active power delivered": "int64",
+    "Reactive power delivered": "int64"
+   },
+   "time_range": [
+    "2012-11-01 00:00:00",
+    "2012-11-30 23:50:00"
+   ],
+   "is_sorted": true,
+   "duplicated_timestamps": 0,
+   "missing_values": 0,
+   "interval_counts_minutes": {
+    "10": 4319
+   },
+   "expected_rows_at_10min": 4320,
+   "gaps_gt_10min": 0
+  },
+  "documented": {
+   "source": "Mendeley Data 10.17632/3sys4562ny.2, dataset description (read 2026-11-29)",
+   "turbine": "2 MW Siemens wind turbine drivetrain, wind farm on the Baltic Sea coast, northern Poland",
+   "parameters": "12 ten-minute averages: wind speed, rotor speed, generator speed, active power, generated power, reactive power (+ delivered), generator voltage, generator current, gearbox bearing temperature, two generator temperatures",
+   "failure": "a gearbox bearing failure occurred and was recorded on 2012-11-09 13:00 (sample 1232)",
+   "units": "undocumented (not stated in description or file header)",
+   "turbine_model_type": "undocumented beyond '2 MW Siemens'",
+   "gearbox_type_stages_ratio": "undocumented",
+   "bearing_type_and_position_of_failed_bearing": "undocumented",
+   "location_of_the_gearbox_temperature_sensor": "undocumented ('gearbox bearing temperature'; file header says only 'Gearbox temperature'; shaft/stage/oil-vs-bearing not stated)",
+   "failure_mode_detection_repair_downtime": "undocumented",
+   "condition_after_the_failure": "undocumented (no statement of repair or replacement)",
+   "healthy_baseline_period": "undocumented (description only says the file contains normal operation and data preceding the fault)",
+   "vibration_oil_ambient_nacelle_channels": "none in the file, none documented"
+  },
+  "care_target": "CARE Farm A sensor_11_avg = 'gearbox bearing on high-speed shaft' temperature, \u00b0C, 1 \u00b0C resolution (official feature_description.csv)",
+  "siemens_target": "column 'Gearbox temperature' (description: gearbox bearing temperature); which bearing / shaft is undocumented, so equivalence with the CARE HSS-bearing channel cannot be established",
+  "siemens_target_resolution_note": {
+   "distinct_values": 4315,
+   "care_target_distinct_values": 52
+  },
+  "silver_matches_raw": true,
+  "scored_target_matches_raw": true,
+  "sample_index_note": {
+   "documented_sample": 1232,
+   "timestamp_of_row_1232_one_based": "2012-11-09 13:10:00",
+   "zero_based_row_of_2012-11-09_13:00": 1230
+  },
+  "inferred_from_data_not_documented": {
+   "rotor_speed_over_generator_speed_median_operating": 1.00328,
+   "rotor_speed_over_generator_speed_p01_p99": [
+    1.00305,
+    1.00349
+   ],
+   "rotor_speed_note": "'Rotor speed' is numerically ~ generator speed (ratio ~1), i.e. it is not a low-speed-shaft rpm; CARE Farm A rotor rpm tops out at 14.9 rpm with generator rpm up to 1684.3",
+   "active_power_over_active_power_delivered_median": 6.0,
+   "delivered_note": "ratio ~6 is consistent with 'delivered' being energy per 10 min (kWh) if Active Power is kW; an inference, not documented",
+   "max_active_power": 2516.1,
+   "p99.5_active_power": 2379.9,
+   "share_rows_above_2000": 0.0248,
+   "power_note": "documented rating is 2 MW but the Active Power column reaches the maximum above; external_validation.py normalises by the p99.5 value",
+   "siemens_generator_speed_max": 1157.0,
+   "care_generator_rpm_max": 1684.3
+  },
+  "channels_missing_vs_care_model": "no ambient temperature, no nacelle temperature, no gearbox oil temperature, no vibration, no status/alarm column"
+ },
+ "other_signals_matched_on_6h_mean_power": {
+  "method": "steady rows only (operating during the whole previous 6 h); pre-failure median minus reference-period median inside identical 6 h-mean-power bins (kW edges [0, 100, 200, 300, 400, 600, 800, 1000, 1300, 1700, 2600]); bins need >= 10 rows on both sides; 'sigmas' = reference-period robust sigma inside the bin",
+  "caveat": "no ambient temperature exists, so a seasonal ambient change between early and late November is confounded with any temperature difference",
+  "n_steady_rows": {
+   "pre_failure": 1136,
+   "reference": 1973,
+   "last_72h": 432,
+   "last_24h": 144
+  },
+  "channels": {
+   "y": {
+    "label": "Gearbox temperature (modelled target)",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 0.3236,
+     "min_bin_diff": -1.2572,
+     "max_bin_diff": 1.2383,
+     "weighted_mean_diff_in_ref_sigmas": 0.0991
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 0.321,
+     "min_bin_diff": -2.2939,
+     "max_bin_diff": 2.2062,
+     "weighted_mean_diff_in_ref_sigmas": 0.1866
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.8766,
+     "min_bin_diff": 0.2271,
+     "max_bin_diff": 2.2062,
+     "weighted_mean_diff_in_ref_sigmas": 0.5854
+    }
+   },
+   "gen_temp_1": {
+    "label": "Generator temperature 1",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 1.2748,
+     "min_bin_diff": 0.3048,
+     "max_bin_diff": 4.4594,
+     "weighted_mean_diff_in_ref_sigmas": 0.3213
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 1.4066,
+     "min_bin_diff": -4.038,
+     "max_bin_diff": 4.9588,
+     "weighted_mean_diff_in_ref_sigmas": 0.3694
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.9099,
+     "min_bin_diff": -4.038,
+     "max_bin_diff": 3.088,
+     "weighted_mean_diff_in_ref_sigmas": 0.2514
+    }
+   },
+   "gen_temp_2": {
+    "label": "Generator temperature 2",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 1.2563,
+     "min_bin_diff": 0.2785,
+     "max_bin_diff": 4.5239,
+     "weighted_mean_diff_in_ref_sigmas": 0.3213
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 1.3843,
+     "min_bin_diff": -4.1009,
+     "max_bin_diff": 4.7,
+     "weighted_mean_diff_in_ref_sigmas": 0.3862
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.8633,
+     "min_bin_diff": -4.1009,
+     "max_bin_diff": 3.0766,
+     "weighted_mean_diff_in_ref_sigmas": 0.271
+    }
+   },
+   "gen_temp_diff_1_minus_2": {
+    "label": "Generator temperature 1 - 2",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 0.0176,
+     "min_bin_diff": -0.0587,
+     "max_bin_diff": 0.0974,
+     "weighted_mean_diff_in_ref_sigmas": 0.145
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 0.0721,
+     "min_bin_diff": -0.1182,
+     "max_bin_diff": 0.3208,
+     "weighted_mean_diff_in_ref_sigmas": 0.3855
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.0775,
+     "min_bin_diff": 0.0681,
+     "max_bin_diff": 0.1002,
+     "weighted_mean_diff_in_ref_sigmas": 0.4178
+    }
+   },
+   "gearbox_minus_gen_temp_2": {
+    "label": "Gearbox temperature - Generator temperature 2",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": -1.0963,
+     "min_bin_diff": -3.7349,
+     "max_bin_diff": -0.0518,
+     "weighted_mean_diff_in_ref_sigmas": -0.3243
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": -1.1616,
+     "min_bin_diff": -3.7291,
+     "max_bin_diff": 5.6403,
+     "weighted_mean_diff_in_ref_sigmas": -0.4626
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": -0.0327,
+     "min_bin_diff": -2.8038,
+     "max_bin_diff": 5.6403,
+     "weighted_mean_diff_in_ref_sigmas": -0.2015
+    }
+   },
+   "gen_rpm": {
+    "label": "Generator speed",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 16.809,
+     "min_bin_diff": -39.5132,
+     "max_bin_diff": 49.5853,
+     "weighted_mean_diff_in_ref_sigmas": 0.1132
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 3.7946,
+     "min_bin_diff": -76.3253,
+     "max_bin_diff": 104.6348,
+     "weighted_mean_diff_in_ref_sigmas": 0.0802
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 13.6489,
+     "min_bin_diff": -2.6542,
+     "max_bin_diff": 79.1214,
+     "weighted_mean_diff_in_ref_sigmas": 0.2128
+    }
+   },
+   "rotor_over_gen_speed": {
+    "label": "Rotor speed / Generator speed",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 0.0,
+     "min_bin_diff": 0.0,
+     "max_bin_diff": 0.0,
+     "weighted_mean_diff_in_ref_sigmas": 0.0867
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 0.0,
+     "min_bin_diff": 0.0,
+     "max_bin_diff": 0.0,
+     "weighted_mean_diff_in_ref_sigmas": -0.1981
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.0,
+     "min_bin_diff": -0.0,
+     "max_bin_diff": -0.0,
+     "weighted_mean_diff_in_ref_sigmas": -0.4532
+    }
+   },
+   "wind": {
+    "label": "Wind speed (at equal power)",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 0.0941,
+     "min_bin_diff": -0.5046,
+     "max_bin_diff": 0.4933,
+     "weighted_mean_diff_in_ref_sigmas": 0.1029
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 0.1116,
+     "min_bin_diff": -0.7546,
+     "max_bin_diff": 1.2089,
+     "weighted_mean_diff_in_ref_sigmas": 0.1904
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.1324,
+     "min_bin_diff": 0.0129,
+     "max_bin_diff": 0.6562,
+     "weighted_mean_diff_in_ref_sigmas": 0.1564
+    }
+   },
+   "power_per_wind3": {
+    "label": "Active power / wind^3 (power-curve proxy)",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": -0.0285,
+     "min_bin_diff": -0.0659,
+     "max_bin_diff": 0.0203,
+     "weighted_mean_diff_in_ref_sigmas": -0.3243
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 0.0004,
+     "min_bin_diff": -0.0494,
+     "max_bin_diff": 0.0869,
+     "weighted_mean_diff_in_ref_sigmas": -0.0075
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.0179,
+     "min_bin_diff": -0.0025,
+     "max_bin_diff": 0.0869,
+     "weighted_mean_diff_in_ref_sigmas": 0.1939
+    }
+   },
+   "voltage": {
+    "label": "Voltage",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 941,
+     "weighted_mean_diff_pre_minus_ref": 1.1781,
+     "min_bin_diff": 0.3489,
+     "max_bin_diff": 3.3149,
+     "weighted_mean_diff_in_ref_sigmas": 0.2544
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 238,
+     "weighted_mean_diff_pre_minus_ref": 1.8981,
+     "min_bin_diff": 0.6071,
+     "max_bin_diff": 5.798,
+     "weighted_mean_diff_in_ref_sigmas": 0.4638
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 1.4335,
+     "min_bin_diff": 0.9066,
+     "max_bin_diff": 3.966,
+     "weighted_mean_diff_in_ref_sigmas": 0.3017
+    }
+   },
+   "current_per_kw": {
+    "label": "Current / Active power",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 933,
+     "weighted_mean_diff_pre_minus_ref": 0.0023,
+     "min_bin_diff": -0.0032,
+     "max_bin_diff": 0.0065,
+     "weighted_mean_diff_in_ref_sigmas": 0.1054
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 237,
+     "weighted_mean_diff_pre_minus_ref": 0.0056,
+     "min_bin_diff": 0.001,
+     "max_bin_diff": 0.01,
+     "weighted_mean_diff_in_ref_sigmas": 0.3752
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.0044,
+     "min_bin_diff": 0.0015,
+     "max_bin_diff": 0.0059,
+     "weighted_mean_diff_in_ref_sigmas": 0.3218
+    }
+   },
+   "reactive_per_kw": {
+    "label": "Reactive power / Active power",
+    "all_pre_failure_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 933,
+     "weighted_mean_diff_pre_minus_ref": 0.0258,
+     "min_bin_diff": 0.0035,
+     "max_bin_diff": 0.0483,
+     "weighted_mean_diff_in_ref_sigmas": 0.611
+    },
+    "last_72h_vs_reference": {
+     "n_bins": 6,
+     "n_pre_rows_covered": 237,
+     "weighted_mean_diff_pre_minus_ref": 0.0402,
+     "min_bin_diff": -0.0008,
+     "max_bin_diff": 0.0893,
+     "weighted_mean_diff_in_ref_sigmas": 1.135
+    },
+    "last_24h_vs_reference": {
+     "n_bins": 3,
+     "n_pre_rows_covered": 125,
+     "weighted_mean_diff_pre_minus_ref": 0.0457,
+     "min_bin_diff": 0.0312,
+     "max_bin_diff": 0.0893,
+     "weighted_mean_diff_in_ref_sigmas": 1.1345
+    }
+   }
+  },
+  "target_bins_all_pre_failure": [
+   {
+    "bin_kw_6h_mean": "[1000.0, 1300.0)",
+    "n_pre": 233,
+    "n_ref": 127,
+    "median_pre": 67.1127,
+    "median_ref": 67.4421,
+    "diff_pre_minus_ref": -0.3295,
+    "ref_robust_sigma": 1.1582,
+    "diff_in_ref_sigmas": -0.2845
+   },
+   {
+    "bin_kw_6h_mean": "[1300.0, 1700.0)",
+    "n_pre": 44,
+    "n_ref": 20,
+    "median_pre": 66.4629,
+    "median_ref": 65.8928,
+    "diff_pre_minus_ref": 0.5701,
+    "ref_robust_sigma": 0.9434,
+    "diff_in_ref_sigmas": 0.6044
+   },
+   {
+    "bin_kw_6h_mean": "[300.0, 400.0)",
+    "n_pre": 54,
+    "n_ref": 443,
+    "median_pre": 60.9164,
+    "median_ref": 59.6781,
+    "diff_pre_minus_ref": 1.2383,
+    "ref_robust_sigma": 1.0397,
+    "diff_in_ref_sigmas": 1.1911
+   },
+   {
+    "bin_kw_6h_mean": "[400.0, 600.0)",
+    "n_pre": 278,
+    "n_ref": 506,
+    "median_pre": 62.219,
+    "median_ref": 61.5322,
+    "diff_pre_minus_ref": 0.6868,
+    "ref_robust_sigma": 2.2565,
+    "diff_in_ref_sigmas": 0.3044
+   },
+   {
+    "bin_kw_6h_mean": "[600.0, 800.0)",
+    "n_pre": 217,
+    "n_ref": 380,
+    "median_pre": 64.5746,
+    "median_ref": 63.4547,
+    "diff_pre_minus_ref": 1.1199,
+    "ref_robust_sigma": 2.501,
+    "diff_in_ref_sigmas": 0.4478
+   },
+   {
+    "bin_kw_6h_mean": "[800.0, 1000.0)",
+    "n_pre": 115,
+    "n_ref": 104,
+    "median_pre": 64.5596,
+    "median_ref": 65.8168,
+    "diff_pre_minus_ref": -1.2572,
+    "ref_robust_sigma": 1.2778,
+    "diff_in_ref_sigmas": -0.9838
+   }
+  ]
+ },
+ "final_hours_raw": [
+  {
+   "ts": "2012-11-09 10:00:00",
+   "power_kw": 690.2,
+   "gen_rpm": 1012.5,
+   "gearbox_temp": 62.83,
+   "gen_temp_1": 47.42,
+   "gen_temp_2": 46.89,
+   "resid_transfer": 4.97
+  },
+  {
+   "ts": "2012-11-09 10:30:00",
+   "power_kw": 787.5,
+   "gen_rpm": 1044.1,
+   "gearbox_temp": 63.49,
+   "gen_temp_1": 47.24,
+   "gen_temp_2": 46.68,
+   "resid_transfer": 4.9
+  },
+  {
+   "ts": "2012-11-09 11:00:00",
+   "power_kw": 492.6,
+   "gen_rpm": 918.1,
+   "gearbox_temp": 64.58,
+   "gen_temp_1": 47.87,
+   "gen_temp_2": 47.3,
+   "resid_transfer": 6.29
+  },
+  {
+   "ts": "2012-11-09 11:30:00",
+   "power_kw": 607.2,
+   "gen_rpm": 971.5,
+   "gearbox_temp": 64.55,
+   "gen_temp_1": 47.55,
+   "gen_temp_2": 47.01,
+   "resid_transfer": 5.58
+  },
+  {
+   "ts": "2012-11-09 12:00:00",
+   "power_kw": 481.2,
+   "gen_rpm": 923.5,
+   "gearbox_temp": 63.87,
+   "gen_temp_1": 46.7,
+   "gen_temp_2": 46.23,
+   "resid_transfer": 6.47
+  },
+  {
+   "ts": "2012-11-09 12:30:00",
+   "power_kw": 579.0,
+   "gen_rpm": 965.5,
+   "gearbox_temp": 64.65,
+   "gen_temp_1": 47.23,
+   "gen_temp_2": 46.66,
+   "resid_transfer": 5.64
+  },
+  {
+   "ts": "2012-11-09 13:00:00",
+   "power_kw": 21.0,
+   "gen_rpm": 106.9,
+   "gearbox_temp": 60.87,
+   "gen_temp_1": 42.74,
+   "gen_temp_2": 47.75,
+   "resid_transfer": 5.97
+  },
+  {
+   "ts": "2012-11-09 13:30:00",
+   "power_kw": 0.0,
+   "gen_rpm": 0.0,
+   "gearbox_temp": 57.35,
+   "gen_temp_1": 47.68,
+   "gen_temp_2": 47.55,
+   "resid_transfer": 6.17
+  },
+  {
+   "ts": "2012-11-09 14:00:00",
+   "power_kw": 0.0,
+   "gen_rpm": 0.0,
+   "gearbox_temp": 52.09,
+   "gen_temp_1": 45.91,
+   "gen_temp_2": 46.11,
+   "resid_transfer": 7.82
+  }
+ ],
+ "target_extremes": {
+  "pre_failure_max": 70.55,
+  "pre_failure_max_ts": "2012-11-07 11:40:00",
+  "reference_max": 69.21,
+  "care_training_max": 72.0,
+  "care_training_p99": 68.0,
+  "last_6h_before_failure_mean": 62.6,
+  "last_6h_before_failure_max": 64.65,
+  "max_10min_rise_pre_failure": 2.37,
+  "max_10min_rise_reference_operating": 5.33
+ },
+ "turbine_and_bearing_differences": {
+  "care_farm_a": "onshore wind farm in Portugal (EDP open data), 5 turbines in the training population; turbine model not stated in this repository's dataset report; target = gearbox HSS bearing temperature; power normalised by rated power by the dataset authors",
+  "siemens": "2 MW Siemens wind turbine drivetrain, wind farm on the Baltic Sea coast, northern Poland",
+  "bearing_type": "undocumented in both datasets",
+  "failed_bearing_position": "undocumented (Siemens)",
+  "gearbox_design": "undocumented in both datasets",
+  "generator_speed_range_operating": {
+   "siemens_p05_p95": [
+    783.9,
+    1126.4
+   ],
+   "care_p05_p95": [
+    1107.0,
+    1680.8
+   ]
+  },
+  "ambient": {
+   "care_training_p01_p50_p99_degC": [
+    10.0,
+    20.0,
+    34.0
+   ],
+   "siemens": "no channel; November on the Baltic coast (value undocumented)"
+  }
+ },
+ "distribution_shift": {
+  "normalisation": {
+   "care_rated_p99.5": 0.9756,
+   "siemens_rated_p99.5_kw": 2379.93,
+   "scale": 0.0004099119361126195,
+   "siemens_power_at_documented_2000kw_after_scaling": 0.8198
+  },
+  "care_population": {
+   "rows": 338419,
+   "definition": "fit_eligible & is_normal & target not NaN (the transfer model's training population before sampling)",
+   "operating_share": 0.7076
+  },
+  "siemens_population": {
+   "rows": 4320,
+   "operating_share": 0.9042
+  },
+  "features": {
+   "wind": {
+    "care": {
+     "n": 338419,
+     "mean": 6.0579,
+     "min": 0.4,
+     "max": 26.6,
+     "p01": 1.0,
+     "p05": 1.6,
+     "p25": 3.2,
+     "p50": 5.3,
+     "p75": 8.2,
+     "p95": 13.0,
+     "p99": 16.6
+    },
+    "siemens": {
+     "n": 4320,
+     "mean": 6.5175,
+     "min": 0.0,
+     "max": 13.7518,
+     "p01": 0.9674,
+     "p05": 2.6145,
+     "p25": 5.1083,
+     "p50": 6.6001,
+     "p75": 7.9143,
+     "p95": 10.3453,
+     "p99": 12.2233
+    },
+    "ks_statistic": 0.2327,
+    "ks_siemens_pre_failure_vs_care": 0.4553,
+    "ks_siemens_reference_vs_care": 0.1653,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4626,
+    "siemens_share_outside_care_min_max": 0.0007,
+    "siemens_share_outside_care_p01_p99": 0.0104
+   },
+   "power": {
+    "care": {
+     "n": 338419,
+     "mean": 0.2628,
+     "min": -0.0157,
+     "max": 0.976,
+     "p01": -0.0085,
+     "p05": -0.0047,
+     "p25": -0.0018,
+     "p50": 0.109,
+     "p75": 0.4438,
+     "p95": 0.9658,
+     "p99": 0.9755
+    },
+    "siemens": {
+     "n": 4320,
+     "mean": 0.2313,
+     "min": -0.0015,
+     "max": 1.0314,
+     "p01": 0.0,
+     "p05": 0.0,
+     "p25": 0.0783,
+     "p50": 0.1821,
+     "p75": 0.3233,
+     "p95": 0.6785,
+     "p99": 0.9257
+    },
+    "ks_statistic": 0.2892,
+    "ks_siemens_pre_failure_vs_care": 0.4166,
+    "ks_siemens_reference_vs_care": 0.2882,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4638,
+    "siemens_share_outside_care_min_max": 0.0051,
+    "siemens_share_outside_care_p01_p99": 0.0051
+   },
+   "power_lag1": {
+    "care": {
+     "n": 338308,
+     "mean": 0.2628,
+     "min": -0.0157,
+     "max": 0.976,
+     "p01": -0.0085,
+     "p05": -0.0047,
+     "p25": -0.0018,
+     "p50": 0.1091,
+     "p75": 0.4439,
+     "p95": 0.9658,
+     "p99": 0.9755
+    },
+    "siemens": {
+     "n": 4319,
+     "mean": 0.2314,
+     "min": -0.0015,
+     "max": 1.0314,
+     "p01": 0.0,
+     "p05": 0.0,
+     "p25": 0.0784,
+     "p50": 0.1821,
+     "p75": 0.3234,
+     "p95": 0.6785,
+     "p99": 0.9257
+    },
+    "ks_statistic": 0.289,
+    "ks_siemens_pre_failure_vs_care": 0.4172,
+    "ks_siemens_reference_vs_care": 0.288,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4644,
+    "siemens_share_outside_care_min_max": 0.0051,
+    "siemens_share_outside_care_p01_p99": 0.0051
+   },
+   "power_lag6": {
+    "care": {
+     "n": 337965,
+     "mean": 0.263,
+     "min": -0.0157,
+     "max": 0.976,
+     "p01": -0.0085,
+     "p05": -0.0047,
+     "p25": -0.0018,
+     "p50": 0.1093,
+     "p75": 0.4442,
+     "p95": 0.9658,
+     "p99": 0.9755
+    },
+    "siemens": {
+     "n": 4314,
+     "mean": 0.2315,
+     "min": -0.0015,
+     "max": 1.0314,
+     "p01": 0.0,
+     "p05": 0.0,
+     "p25": 0.0782,
+     "p50": 0.1823,
+     "p75": 0.3236,
+     "p95": 0.6786,
+     "p99": 0.9259
+    },
+    "ks_statistic": 0.2887,
+    "ks_siemens_pre_failure_vs_care": 0.4165,
+    "ks_siemens_reference_vs_care": 0.2877,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4636,
+    "siemens_share_outside_care_min_max": 0.0051,
+    "siemens_share_outside_care_p01_p99": 0.0051
+   },
+   "power_mean_1h": {
+    "care": {
+     "n": 338283,
+     "mean": 0.2628,
+     "min": -0.0136,
+     "max": 0.9756,
+     "p01": -0.0061,
+     "p05": -0.0039,
+     "p25": 0.0007,
+     "p50": 0.1154,
+     "p75": 0.4468,
+     "p95": 0.9489,
+     "p99": 0.9753
+    },
+    "siemens": {
+     "n": 4318,
+     "mean": 0.2314,
+     "min": -0.0004,
+     "max": 0.9916,
+     "p01": 0.0,
+     "p05": 0.0,
+     "p25": 0.0833,
+     "p50": 0.1857,
+     "p75": 0.3205,
+     "p95": 0.6632,
+     "p99": 0.9159
+    },
+    "ks_statistic": 0.2413,
+    "ks_siemens_pre_failure_vs_care": 0.426,
+    "ks_siemens_reference_vs_care": 0.2413,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4818,
+    "siemens_share_outside_care_min_max": 0.0012,
+    "siemens_share_outside_care_p01_p99": 0.0012
+   },
+   "power_mean_6h": {
+    "care": {
+     "n": 337790,
+     "mean": 0.263,
+     "min": -0.0092,
+     "max": 0.9755,
+     "p01": -0.0039,
+     "p05": -0.0025,
+     "p25": 0.0194,
+     "p50": 0.1307,
+     "p75": 0.4481,
+     "p95": 0.8916,
+     "p99": 0.97
+    },
+    "siemens": {
+     "n": 4303,
+     "mean": 0.2318,
+     "min": -0.0001,
+     "max": 0.9402,
+     "p01": 0.0,
+     "p05": 0.0027,
+     "p25": 0.0985,
+     "p50": 0.1931,
+     "p75": 0.3098,
+     "p95": 0.56,
+     "p99": 0.8949
+    },
+    "ks_statistic": 0.2016,
+    "ks_siemens_pre_failure_vs_care": 0.474,
+    "ks_siemens_reference_vs_care": 0.2379,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.5176,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.0
+   },
+   "power_mean_24h": {
+    "care": {
+     "n": 337496,
+     "mean": 0.2629,
+     "min": -0.004,
+     "max": 0.9745,
+     "p01": -0.0007,
+     "p05": 0.0113,
+     "p25": 0.0535,
+     "p50": 0.1544,
+     "p75": 0.4309,
+     "p95": 0.7996,
+     "p99": 0.931
+    },
+    "siemens": {
+     "n": 4249,
+     "mean": 0.2334,
+     "min": 0.0001,
+     "max": 0.8461,
+     "p01": 0.005,
+     "p05": 0.0292,
+     "p25": 0.1261,
+     "p50": 0.2099,
+     "p75": 0.2844,
+     "p95": 0.628,
+     "p99": 0.8294
+    },
+    "ks_statistic": 0.2091,
+    "ks_siemens_pre_failure_vs_care": 0.5554,
+    "ks_siemens_reference_vs_care": 0.2726,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.6781,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.0
+   },
+   "wind_mean_1h": {
+    "care": {
+     "n": 338283,
+     "mean": 6.0587,
+     "min": 0.4,
+     "max": 25.4,
+     "p01": 1.1333,
+     "p05": 1.65,
+     "p25": 3.2167,
+     "p50": 5.35,
+     "p75": 8.2167,
+     "p95": 12.8333,
+     "p99": 16.4167
+    },
+    "siemens": {
+     "n": 4318,
+     "mean": 6.5184,
+     "min": 0.5149,
+     "max": 13.0433,
+     "p01": 1.0607,
+     "p05": 2.662,
+     "p25": 5.1684,
+     "p50": 6.61,
+     "p75": 7.8799,
+     "p95": 10.2696,
+     "p99": 12.0292
+    },
+    "ks_statistic": 0.2363,
+    "ks_siemens_pre_failure_vs_care": 0.4614,
+    "ks_siemens_reference_vs_care": 0.1666,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4801,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.0118
+   },
+   "wind_mean_6h": {
+    "care": {
+     "n": 337790,
+     "mean": 6.0608,
+     "min": 0.4,
+     "max": 23.4306,
+     "p01": 1.4639,
+     "p05": 1.9611,
+     "p25": 3.3722,
+     "p50": 5.2861,
+     "p75": 8.1417,
+     "p95": 12.5111,
+     "p99": 15.6809
+    },
+    "siemens": {
+     "n": 4303,
+     "mean": 6.5213,
+     "min": 0.9475,
+     "max": 12.3219,
+     "p01": 1.414,
+     "p05": 2.7495,
+     "p25": 5.2738,
+     "p50": 6.5869,
+     "p75": 7.7475,
+     "p95": 9.5637,
+     "p99": 11.9286
+    },
+    "ks_statistic": 0.2533,
+    "ks_siemens_pre_failure_vs_care": 0.5262,
+    "ks_siemens_reference_vs_care": 0.1832,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.5022,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.0112
+   },
+   "power_std_1h": {
+    "care": {
+     "n": 338283,
+     "mean": 0.0493,
+     "min": 0.0,
+     "max": 0.5654,
+     "p01": 0.0,
+     "p05": 0.0001,
+     "p25": 0.0037,
+     "p50": 0.0299,
+     "p75": 0.0713,
+     "p95": 0.1642,
+     "p99": 0.2783
+    },
+    "siemens": {
+     "n": 4318,
+     "mean": 0.0427,
+     "min": 0.0,
+     "max": 0.2414,
+     "p01": 0.0,
+     "p05": 0.0,
+     "p25": 0.0187,
+     "p50": 0.0347,
+     "p75": 0.06,
+     "p95": 0.1067,
+     "p99": 0.157
+    },
+    "ks_statistic": 0.1841,
+    "ks_siemens_pre_failure_vs_care": 0.3632,
+    "ks_siemens_reference_vs_care": 0.16,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.431,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.066
+   },
+   "power_std_6h": {
+    "care": {
+     "n": 337790,
+     "mean": 0.1017,
+     "min": 0.0,
+     "max": 0.4991,
+     "p01": 0.0001,
+     "p05": 0.0006,
+     "p25": 0.0282,
+     "p50": 0.0797,
+     "p75": 0.1543,
+     "p95": 0.2748,
+     "p99": 0.3929
+    },
+    "siemens": {
+     "n": 4303,
+     "mean": 0.075,
+     "min": 0.0,
+     "max": 0.2439,
+     "p01": 0.0,
+     "p05": 0.0075,
+     "p25": 0.0436,
+     "p50": 0.0692,
+     "p75": 0.1017,
+     "p95": 0.1556,
+     "p99": 0.1977
+    },
+    "ks_statistic": 0.2078,
+    "ks_siemens_pre_failure_vs_care": 0.3694,
+    "ks_siemens_reference_vs_care": 0.2949,
+    "ks_siemens_pre_failure_vs_siemens_reference": 0.4978,
+    "siemens_share_outside_care_min_max": 0.0,
+    "siemens_share_outside_care_p01_p99": 0.0223
+   }
+  },
+  "target": {
+   "care_all": {
+    "n": 338419,
+    "mean": 51.7257,
+    "min": 21.0,
+    "max": 72.0,
+    "p01": 28.0,
+    "p05": 34.0,
+    "p25": 44.0,
+    "p50": 53.0,
+    "p75": 60.0,
+    "p95": 65.0,
+    "p99": 68.0
+   },
+   "siemens_all": {
+    "n": 4320,
+    "mean": 59.856,
+    "min": 0.0,
+    "max": 70.5509,
+    "p01": 27.5763,
+    "p05": 38.184,
+    "p25": 58.3992,
+    "p50": 61.3398,
+    "p75": 65.1441,
+    "p95": 68.3366,
+    "p99": 69.8791
+   },
+   "ks_all": 0.454,
+   "care_operating": {
+    "n": 239470,
+    "mean": 56.7323,
+    "min": 24.0,
+    "max": 72.0,
+    "p01": 42.0,
+    "p05": 46.0,
+    "p25": 52.0,
+    "p50": 58.0,
+    "p75": 61.0,
+    "p95": 66.0,
+    "p99": 69.0
+   },
+   "siemens_operating": {
+    "n": 3906,
+    "mean": 61.9991,
+    "min": 24.1071,
+    "max": 70.5509,
+    "p01": 47.804,
+    "p05": 55.4514,
+    "p25": 59.4398,
+    "p50": 61.9581,
+    "p75": 65.4502,
+    "p95": 68.4376,
+    "p99": 69.9699
+   },
+   "ks_operating": 0.3898,
+   "siemens_operating_share_above_care_p99": 0.0768,
+   "siemens_operating_share_above_care_max": 0.0,
+   "siemens_operating_iqr": 6.0104,
+   "care_operating_iqr": 9.0
+  },
+  "siemens_rows_with_any_feature_outside_care_min_max": 0.0125,
+  "siemens_rows_with_any_feature_outside_care_p01_p99": 0.0788,
+  "siemens_pre_failure_rows_with_any_feature_outside_care_p01_p99": 0.0431,
+  "operating_rows_only": {
+   "wind": {
+    "care": {
+     "n": 239470,
+     "mean": 7.4478,
+     "min": 2.2,
+     "max": 24.6,
+     "p01": 3.2,
+     "p05": 3.6,
+     "p25": 4.9,
+     "p50": 6.8,
+     "p75": 9.3,
+     "p95": 13.6,
+     "p99": 17.0
+    },
+    "siemens": {
+     "n": 3906,
+     "mean": 6.9479,
+     "min": 2.3786,
+     "max": 13.7518,
+     "p01": 3.3394,
+     "p05": 3.9572,
+     "p25": 5.6561,
+     "p50": 6.8522,
+     "p75": 8.062,
+     "p95": 10.4642,
+     "p99": 12.2593
+    },
+    "ks_statistic": 0.1476
+   },
+   "power": {
+    "care": {
+     "n": 239470,
+     "mean": 0.3728,
+     "min": 0.0,
+     "max": 0.976,
+     "p01": 0.002,
+     "p05": 0.0127,
+     "p25": 0.0876,
+     "p50": 0.2561,
+     "p75": 0.6407,
+     "p95": 0.9735,
+     "p99": 0.9756
+    },
+    "siemens": {
+     "n": 3906,
+     "mean": 0.2558,
+     "min": 0.0002,
+     "max": 1.0314,
+     "p01": 0.0051,
+     "p05": 0.0262,
+     "p25": 0.1111,
+     "p50": 0.2047,
+     "p75": 0.3436,
+     "p95": 0.7013,
+     "p99": 0.9342
+    },
+    "ks_statistic": 0.2062
+   }
+  }
+ },
+ "sampling_and_availability": {
+  "interval_counts_minutes": {
+   "10": 4319
+  },
+  "gaps_gt_10min": 0,
+  "duplicated_timestamps": 0,
+  "missing_values": 0,
+  "rows": 4320,
+  "expected_rows_at_10min": 4320,
+  "care_sampling": "10 min (same)",
+  "days_of_data_before_failure": 8.54,
+  "pre_failure_rows_after_72h_calibration": 798,
+  "operating_share": {
+   "pre_failure": 0.9935,
+   "after_failure_all": 0.8686,
+   "reference_period": 0.8672
+  },
+  "standstill_rows": {
+   "pre_failure": 8,
+   "after_failure_all": 406
+  },
+  "standstill_runs": {
+   "pre_failure": 3,
+   "after_failure": 29,
+   "longest_run_rows_pre": 4,
+   "longest_run_rows_after": 97,
+   "longest_run_after_start": "2012-11-28 01:50:00"
+  },
+  "mean_power_kw": {
+   "pre_failure": 962.5,
+   "reference_period": 388.6
+  },
+  "mean_wind": {
+   "pre_failure": 8.19,
+   "reference_period": 5.75
+  },
+  "sensor_zero_or_negative_readings": {
+   "gearbox_temp_eq_0": 3,
+   "gen_temp_1_lt_0": 4,
+   "voltage_eq_0": 2,
+   "timestamps_gearbox_temp_eq_0": [
+    "2012-11-09 16:40:00",
+    "2012-11-09 17:40:00",
+    "2012-11-09 18:20:00"
+   ]
+  }
+ },
+ "temperature_load_relationship": {
+  "definition": "OLS of target temperature [\u00b0C] on normalised power (fraction of the p99.5 'rated' value), operating rows",
+  "care_vs_power_mean_6h": {
+   "n": 239142,
+   "slope": 15.7461,
+   "intercept": 51.1657,
+   "r2": 0.5736
+  },
+  "care_vs_power_instant": {
+   "n": 239470,
+   "slope": 15.4688,
+   "intercept": 50.9659,
+   "r2": 0.6571
+  },
+  "care_per_turbine_vs_power_mean_6h": {
+   "0_0": {
+    "n": 51710,
+    "slope": 13.8964,
+    "intercept": 50.7146,
+    "r2": 0.6041
+   },
+   "10_0": {
+    "n": 51542,
+    "slope": 19.2093,
+    "intercept": 49.6219,
+    "r2": 0.63
+   },
+   "11_0": {
+    "n": 45236,
+    "slope": 14.519,
+    "intercept": 50.7371,
+    "r2": 0.5827
+   },
+   "13_0": {
+    "n": 51008,
+    "slope": 17.4045,
+    "intercept": 53.2963,
+    "r2": 0.6369
+   },
+   "21_0": {
+    "n": 39646,
+    "slope": 14.1612,
+    "intercept": 51.1454,
+    "r2": 0.6243
+   }
+  },
+  "siemens_all_vs_power_mean_6h": {
+   "n": 3889,
+   "slope": 18.8586,
+   "intercept": 57.1984,
+   "r2": 0.5711
+  },
+  "siemens_all_vs_power_instant": {
+   "n": 3906,
+   "slope": 17.8663,
+   "intercept": 57.4282,
+   "r2": 0.6149
+  },
+  "siemens_pre_failure_vs_power_mean_6h": {
+   "n": 1205,
+   "slope": 11.3749,
+   "intercept": 60.3644,
+   "r2": 0.5653
+  },
+  "siemens_reference_vs_power_mean_6h": {
+   "n": 2429,
+   "slope": 29.104,
+   "intercept": 55.1363,
+   "r2": 0.5825
+  },
+  "siemens_steady_all_vs_power_mean_6h": {
+   "n": 3329,
+   "slope": 15.3894,
+   "intercept": 58.5766,
+   "r2": 0.6468
+  },
+  "common_load_range_0.1_to_0.5_steady_or_operating": {
+   "siemens_pre_failure_steady": {
+    "n": 818,
+    "slope": 16.5673,
+    "intercept": 58.8878,
+    "r2": 0.3907
+   },
+   "siemens_reference_steady": {
+    "n": 1638,
+    "slope": 24.2568,
+    "intercept": 56.6451,
+    "r2": 0.596
+   },
+   "care_operating": {
+    "n": 99571,
+    "slope": 19.7303,
+    "intercept": 51.6347,
+    "r2": 0.2496
+   }
+  },
+  "transfer_prediction_on_siemens_vs_power_mean_6h": {
+   "n": 3889,
+   "slope": 17.6569,
+   "intercept": 52.4352,
+   "r2": 0.615
+  },
+  "transfer_residual_on_siemens_vs_power_mean_6h": {
+   "n": 3889,
+   "slope": 1.2017,
+   "intercept": 4.7632,
+   "r2": 0.0165
+  },
+  "median_temperature_by_6h_mean_power_bin": [
+   {
+    "bin": "(-0.05, 0.05]",
+    "care_median": 49.0,
+    "care_n": 39982,
+    "siemens_steady_median": 56.76,
+    "siemens_steady_n": 85,
+    "siemens_transfer_pred_median": 49.88,
+    "siemens_transfer_resid_median": 6.49
+   },
+   {
+    "bin": "(0.05, 0.1]",
+    "care_median": 52.0,
+    "care_n": 25708,
+    "siemens_steady_median": 58.47,
+    "siemens_steady_n": 188,
+    "siemens_transfer_pred_median": 51.37,
+    "siemens_transfer_resid_median": 6.75
+   },
+   {
+    "bin": "(0.1, 0.2]",
+    "care_median": 54.0,
+    "care_n": 35299,
+    "siemens_steady_median": 60.03,
+    "siemens_steady_n": 1030,
+    "siemens_transfer_pred_median": 55.37,
+    "siemens_transfer_resid_median": 4.75
+   },
+   {
+    "bin": "(0.2, 0.3]",
+    "care_median": 57.0,
+    "care_n": 26159,
+    "siemens_steady_median": 63.08,
+    "siemens_steady_n": 888,
+    "siemens_transfer_pred_median": 58.66,
+    "siemens_transfer_resid_median": 4.98
+   },
+   {
+    "bin": "(0.3, 0.4]",
+    "care_median": 59.0,
+    "care_n": 20862,
+    "siemens_steady_median": 65.05,
+    "siemens_steady_n": 509,
+    "siemens_transfer_pred_median": 59.97,
+    "siemens_transfer_resid_median": 5.28
+   },
+   {
+    "bin": "(0.4, 0.6]",
+    "care_median": 61.0,
+    "care_n": 32192,
+    "siemens_steady_median": 67.15,
+    "siemens_steady_n": 421,
+    "siemens_transfer_pred_median": 61.36,
+    "siemens_transfer_resid_median": 5.72
+   },
+   {
+    "bin": "(0.6, 0.8]",
+    "care_median": 62.0,
+    "care_n": 29598,
+    "siemens_steady_median": 68.53,
+    "siemens_steady_n": 107,
+    "siemens_transfer_pred_median": 63.59,
+    "siemens_transfer_resid_median": 5.01
+   },
+   {
+    "bin": "(0.8, 1.2]",
+    "care_median": 63.0,
+    "care_n": 29342,
+    "siemens_steady_median": 69.38,
+    "siemens_steady_n": 101,
+    "siemens_transfer_pred_median": 63.88,
+    "siemens_transfer_resid_median": 5.16
+   }
+  ]
+ },
+ "zero_shot_error_of_transferred_farm_a_model": {
+  "raw": {
+   "first_72h_operating": {
+    "n": 428,
+    "mae": 5.544,
+    "rmse": 5.7443,
+    "bias_pred_minus_obs": -5.544
+   },
+   "pre_failure_operating": {
+    "n": 1222,
+    "mae": 5.3718,
+    "rmse": 5.4892,
+    "bias_pred_minus_obs": -5.3718
+   },
+   "pre_failure_after_72h_operating": {
+    "n": 794,
+    "mae": 5.279,
+    "rmse": 5.3466,
+    "bias_pred_minus_obs": -5.279
+   },
+   "reference_operating": {
+    "n": 2429,
+    "mae": 5.149,
+    "rmse": 5.3535,
+    "bias_pred_minus_obs": -4.9524
+   },
+   "reference_steady": {
+    "n": 1973,
+    "mae": 5.202,
+    "rmse": 5.351,
+    "bias_pred_minus_obs": -5.202
+   }
+  },
+  "after_first_72h_offset": {
+   "first_72h_operating": {
+    "n": 428,
+    "mae": 0.9255,
+    "rmse": 1.5038,
+    "bias_pred_minus_obs": 0.0274
+   },
+   "pre_failure_operating": {
+    "n": 1222,
+    "mae": 0.7871,
+    "rmse": 1.1465,
+    "bias_pred_minus_obs": 0.1996
+   },
+   "pre_failure_after_72h_operating": {
+    "n": 794,
+    "mae": 0.7126,
+    "rmse": 0.8966,
+    "bias_pred_minus_obs": 0.2924
+   },
+   "reference_operating": {
+    "n": 2429,
+    "mae": 1.2997,
+    "rmse": 2.1253,
+    "bias_pred_minus_obs": 0.619
+   },
+   "reference_steady": {
+    "n": 1973,
+    "mae": 1.0357,
+    "rmse": 1.3072,
+    "bias_pred_minus_obs": 0.3694
+   }
+  },
+  "after_reference_period_offset": {
+   "first_72h_operating": {
+    "n": 428,
+    "mae": 0.9702,
+    "rmse": 1.5455,
+    "bias_pred_minus_obs": -0.3574
+   },
+   "pre_failure_operating": {
+    "n": 1222,
+    "mae": 0.7779,
+    "rmse": 1.1441,
+    "bias_pred_minus_obs": -0.1852
+   },
+   "pre_failure_after_72h_operating": {
+    "n": 794,
+    "mae": 0.6743,
+    "rmse": 0.8526,
+    "bias_pred_minus_obs": -0.0923
+   },
+   "reference_operating": {
+    "n": 2429,
+    "mae": 1.253,
+    "rmse": 2.0466,
+    "bias_pred_minus_obs": 0.2343
+   },
+   "reference_steady": {
+    "n": 1973,
+    "mae": 0.9874,
+    "rmse": 1.254,
+    "bias_pred_minus_obs": -0.0153
+   }
+  },
+  "offset_first_72h": 5.5714,
+  "robust_sigma_first_72h": 1.1586,
+  "reproduces_external_validation_json": "compare offset/sigma with calibration.offset_c / robust_sigma_c in siemens.json",
+  "share_of_target_variance_explained_after_offset_pre_failure_operating": 0.8829
+ },
+ "calibration_and_pre_vs_reference": {
+  "offset_and_sigma_of_transfer_residual": {
+   "first_72h_operating": {
+    "offset": 5.5714,
+    "robust_sigma": 1.1586,
+    "n": 428
+   },
+   "whole_pre_failure_operating": {
+    "offset": 5.3553,
+    "robust_sigma": 0.9286,
+    "n": 1222
+   },
+   "reference_operating": {
+    "offset": 5.1867,
+    "robust_sigma": 1.3167,
+    "std": 2.0335,
+    "n": 2429
+   },
+   "reference_steady": {
+    "offset": 5.1932,
+    "robust_sigma": 1.2093,
+    "n": 1973
+   },
+   "last_72h_before_failure_operating": {
+    "offset": 5.2956
+   },
+   "last_24h_before_failure_operating": {
+    "offset": 5.5852
+   },
+   "last_6h_before_failure_operating": {
+    "offset": 5.4863
+   }
+  },
+  "offset_difference_pre_failure_minus_reference_operating": 0.1686,
+  "offset_difference_pre_failure_minus_reference_steady": 0.0943,
+  "offset_difference_first_72h_minus_reference_steady": 0.1971,
+  "daily_operating_median": [
+   {
+    "day": "2012-11-01",
+    "gearbox_temp": 66.4,
+    "transfer_residual": 5.65,
+    "mean_power_kw": 1086.2,
+    "n": 144
+   },
+   {
+    "day": "2012-11-02",
+    "gearbox_temp": 64.18,
+    "transfer_residual": 5.28,
+    "mean_power_kw": 685.7,
+    "n": 144
+   },
+   {
+    "day": "2012-11-03",
+    "gearbox_temp": 62.24,
+    "transfer_residual": 5.81,
+    "mean_power_kw": 603.8,
+    "n": 140
+   },
+   {
+    "day": "2012-11-04",
+    "gearbox_temp": 62.49,
+    "transfer_residual": 5.16,
+    "mean_power_kw": 656.9,
+    "n": 140
+   },
+   {
+    "day": "2012-11-05",
+    "gearbox_temp": 63.65,
+    "transfer_residual": 5.23,
+    "mean_power_kw": 572.1,
+    "n": 144
+   },
+   {
+    "day": "2012-11-06",
+    "gearbox_temp": 64.54,
+    "transfer_residual": 5.36,
+    "mean_power_kw": 944.0,
+    "n": 144
+   },
+   {
+    "day": "2012-11-07",
+    "gearbox_temp": 68.98,
+    "transfer_residual": 5.1,
+    "mean_power_kw": 2030.6,
+    "n": 144
+   },
+   {
+    "day": "2012-11-08",
+    "gearbox_temp": 67.73,
+    "transfer_residual": 5.56,
+    "mean_power_kw": 1399.1,
+    "n": 144
+   },
+   {
+    "day": "2012-11-09",
+    "gearbox_temp": 61.68,
+    "transfer_residual": 5.18,
+    "mean_power_kw": 447.8,
+    "n": 110
+   },
+   {
+    "day": "2012-11-10",
+    "gearbox_temp": 64.86,
+    "transfer_residual": 4.86,
+    "mean_power_kw": 772.8,
+    "n": 144
+   },
+   {
+    "day": "2012-11-11",
+    "gearbox_temp": 61.97,
+    "transfer_residual": 5.61,
+    "mean_power_kw": 472.2,
+    "n": 144
+   },
+   {
+    "day": "2012-11-12",
+    "gearbox_temp": 63.49,
+    "transfer_residual": 4.81,
+    "mean_power_kw": 656.2,
+    "n": 144
+   },
+   {
+    "day": "2012-11-13",
+    "gearbox_temp": 59.15,
+    "transfer_residual": 5.27,
+    "mean_power_kw": 321.5,
+    "n": 140
+   },
+   {
+    "day": "2012-11-14",
+    "gearbox_temp": 62.6,
+    "transfer_residual": 4.31,
+    "mean_power_kw": 615.5,
+    "n": 144
+   },
+   {
+    "day": "2012-11-15",
+    "gearbox_temp": 57.99,
+    "transfer_residual": 5.21,
+    "mean_power_kw": 230.4,
+    "n": 134
+   },
+   {
+    "day": "2012-11-16",
+    "gearbox_temp": 56.33,
+    "transfer_residual": 4.86,
+    "mean_power_kw": 172.7,
+    "n": 106
+   },
+   {
+    "day": "2012-11-17",
+    "gearbox_temp": 59.71,
+    "transfer_residual": 7.11,
+    "mean_power_kw": 236.7,
+    "n": 136
+   },
+   {
+    "day": "2012-11-18",
+    "gearbox_temp": 58.7,
+    "transfer_residual": 4.98,
+    "mean_power_kw": 248.2,
+    "n": 126
+   },
+   {
+    "day": "2012-11-19",
+    "gearbox_temp": 57.66,
+    "transfer_residual": 2.91,
+    "mean_power_kw": 285.6,
+    "n": 72
+   },
+   {
+    "day": "2012-11-20",
+    "gearbox_temp": 61.14,
+    "transfer_residual": 4.29,
+    "mean_power_kw": 481.6,
+    "n": 144
+   },
+   {
+    "day": "2012-11-21",
+    "gearbox_temp": 62.32,
+    "transfer_residual": 4.96,
+    "mean_power_kw": 578.8,
+    "n": 144
+   },
+   {
+    "day": "2012-11-22",
+    "gearbox_temp": 60.04,
+    "transfer_residual": 5.26,
+    "mean_power_kw": 421.1,
+    "n": 144
+   },
+   {
+    "day": "2012-11-23",
+    "gearbox_temp": 61.06,
+    "transfer_residual": 5.43,
+    "mean_power_kw": 498.6,
+    "n": 144
+   },
+   {
+    "day": "2012-11-24",
+    "gearbox_temp": 56.89,
+    "transfer_residual": 6.27,
+    "mean_power_kw": 119.8,
+    "n": 93
+   },
+   {
+    "day": "2012-11-25",
+    "gearbox_temp": 65.9,
+    "transfer_residual": 5.09,
+    "mean_power_kw": 956.1,
+    "n": 137
+   },
+   {
+    "day": "2012-11-26",
+    "gearbox_temp": 65.05,
+    "transfer_residual": 5.28,
+    "mean_power_kw": 748.5,
+    "n": 144
+   },
+   {
+    "day": "2012-11-27",
+    "gearbox_temp": 57.79,
+    "transfer_residual": 5.93,
+    "mean_power_kw": 192.4,
+    "n": 143
+   },
+   {
+    "day": "2012-11-28",
+    "gearbox_temp": 50.29,
+    "transfer_residual": 2.67,
+    "mean_power_kw": 22.3,
+    "n": 4
+   },
+   {
+    "day": "2012-11-29",
+    "gearbox_temp": 60.63,
+    "transfer_residual": 4.0,
+    "mean_power_kw": 599.5,
+    "n": 132
+   },
+   {
+    "day": "2012-11-30",
+    "gearbox_temp": 59.4,
+    "transfer_residual": 5.31,
+    "mean_power_kw": 468.7,
+    "n": 133
+   }
+  ],
+  "raw_target": {
+   "pre_failure_operating": {
+    "n": 1222,
+    "mean": 64.9143,
+    "min": 50.7133,
+    "max": 70.5509,
+    "p01": 55.5858,
+    "p05": 59.4498,
+    "p25": 62.3199,
+    "p50": 65.3583,
+    "p75": 67.6593,
+    "p95": 69.5699,
+    "p99": 70.3056
+   },
+   "reference_operating": {
+    "n": 2429,
+    "mean": 60.4043,
+    "min": 24.1071,
+    "max": 69.212,
+    "p01": 43.6519,
+    "p05": 54.1123,
+    "p25": 58.3442,
+    "p50": 60.2683,
+    "p75": 63.1407,
+    "p95": 67.1224,
+    "p99": 68.4442
+   },
+   "matched_on_6h_mean_power_pre_minus_reference": {
+    "n_bins": 6,
+    "n_pre_rows_covered": 941,
+    "weighted_mean_diff_pre_minus_ref": 0.3236,
+    "min_bin_diff": -1.2572,
+    "max_bin_diff": 1.2383,
+    "weighted_mean_diff_in_ref_sigmas": 0.0991
+   }
+  },
+  "transfer_residual_matched_on_6h_mean_power_pre_minus_reference": {
+   "n_bins": 6,
+   "n_pre_rows_covered": 941,
+   "weighted_mean_diff_pre_minus_ref": 0.1503,
+   "min_bin_diff": -0.2858,
+   "max_bin_diff": 0.6761,
+   "weighted_mean_diff_in_ref_sigmas": 0.0671
+  },
+  "pre_failure_residual_trend": {
+   "slope_degC_per_day": -0.0509,
+   "r2": 0.0124,
+   "note": "OLS on operating rows; p-values omitted (10-min residuals are strongly autocorrelated)",
+   "lag1_autocorrelation_of_residual": 0.8262
+  },
+  "detection_statistics_pre_failure": {
+   "published_first_72h_calibration_rows_after_72h": {
+    "n_evidence_rows": 794,
+    "mean_z": -0.2524,
+    "median_z": -0.2489,
+    "max_abs_24h_mean_z": 0.4534,
+    "min_24h_mean_z": -0.4534,
+    "max_24h_mean_z": -0.0053,
+    "max_cusum": 20.918,
+    "thresholds": {
+     "24h_mean_abs_z>=2": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     },
+     "24h_mean_abs_z>=3": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     },
+     "cusum>=50": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     },
+     "cusum>=100": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     }
+    }
+   },
+   "reference_period_calibration_all_pre_failure_rows": {
+    "n_evidence_rows": 1222,
+    "mean_z": 0.1406,
+    "median_z": 0.1281,
+    "max_abs_24h_mean_z": 1.7435,
+    "min_24h_mean_z": -0.1256,
+    "max_24h_mean_z": 1.7435,
+    "max_cusum": 51.3785,
+    "thresholds": {
+     "24h_mean_abs_z>=2": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     },
+     "24h_mean_abs_z>=3": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     },
+     "cusum>=50": {
+      "crossed": true,
+      "first_crossing": "2012-11-01 10:50:00",
+      "lead_time_hours_before_documented_failure": 194.17,
+      "sign_of_24h_mean_z_at_crossing": "positive (hotter than expected)"
+     },
+     "cusum>=100": {
+      "crossed": false,
+      "first_crossing": null,
+      "lead_time_hours_before_documented_failure": null,
+      "sign_of_24h_mean_z_at_crossing": null
+     }
+    }
+   },
+   "note": "24 h means and CUSUM are restarted at the first row of the evaluated period here (external_validation.py lets them run from row 0), so values can differ slightly from siemens.json"
+  },
+  "detectability": {
+   "sustained_24h_shift_needed_for_abs_z_2_first_72h_sigma_degC": 2.3173,
+   "sustained_24h_shift_needed_for_abs_z_3_first_72h_sigma_degC": 3.4759,
+   "observed_24h_mean_transfer_residual_minus_reference_offset_pre_failure_degC": {
+    "min": -0.1653,
+    "max": 2.2957,
+    "max_ts": "2012-11-01 05:50:00",
+    "last_value_before_failure": 0.1945
+   },
+   "observed_24h_mean_transfer_residual_minus_reference_offset_reference_period_degC": {
+    "min": -7.8681,
+    "max": 2.2254
+   }
+  },
+  "reference_period_placebo_with_reference_calibration": {
+   "n_windows": 11,
+   "window_rows": 1230,
+   "note": "windows overlap (start every 24 h) and are therefore not independent",
+   "max_abs_24h_mean_z": {
+    "min": 1.5573,
+    "median": 2.7492,
+    "max": 5.9756
+   },
+   "max_cusum": {
+    "min": 113.9398,
+    "median": 174.5541,
+    "max": 211.8183
+   },
+   "share_of_windows_crossing": {
+    "24h_mean_abs_z>=2": 0.9091,
+    "24h_mean_abs_z>=3": 0.1818,
+    "cusum>=50": 1.0,
+    "cusum>=100": 1.0
+   }
+  },
+  "post_period_extremes_under_first_72h_calibration": {
+   "comment": "where the published post-failure max |24 h mean z| comes from",
+   "rows": [
+    {
+     "day": "2012-11-29",
+     "min_24h_mean_z": -7.12,
+     "operating_share": 0.92
+    },
+    {
+     "day": "2012-11-20",
+     "min_24h_mean_z": -3.46,
+     "operating_share": 1.0
+    },
+    {
+     "day": "2012-11-19",
+     "min_24h_mean_z": -2.55,
+     "operating_share": 0.5
+    },
+    {
+     "day": "2012-11-30",
+     "min_24h_mean_z": -2.39,
+     "operating_share": 0.92
+    }
+   ]
+  }
+ },
+ "separately_calibrated_model": {
+  "framing": "RETROSPECTIVE, NON-CAUSAL, SINGLE EVENT. Fitted/calibrated on rows recorded AFTER the documented failure and applied backwards. Not an independent validation, not a detection result, could not have been produced in real time.",
+  "training_rows_rule": "rows > documented failure + 48 h, operating, complete features; no pre-failure row and no row of the stop/restart is used",
+  "reference_period_health": "assumed, not documented",
+  "same_features_as_transfer_model": {
+   "features": [
+    "wind",
+    "power",
+    "power_lag1",
+    "power_lag6",
+    "power_mean_1h",
+    "power_mean_6h",
+    "power_mean_24h",
+    "wind_mean_1h",
+    "wind_mean_6h",
+    "power_std_1h",
+    "power_std_6h"
+   ],
+   "n_train": 2429,
+   "pre_failure_operating_rows": 1151,
+   "pre_failure_operating_rows_inside_training_feature_range": 763,
+   "share_pre_failure_operating_rows_outside_training_feature_range": 0.3371,
+   "training_max_power_kw": 1917.5,
+   "pre_failure_max_power_kw": 2516.1,
+   "training_max_6h_mean_power_kw": 1323.2,
+   "pre_failure_max_6h_mean_power_kw": 2293.5,
+   "ridge": {
+    "in_sample_error_reference": {
+     "n": 2429,
+     "mae": 1.1797,
+     "rmse": 1.8721,
+     "bias_pred_minus_obs": 0.0
+    },
+    "out_of_fold_error_reference": {
+     "n": 2429,
+     "mae": 1.3649,
+     "rmse": 2.159,
+     "median_residual": 0.0321,
+     "robust_sigma": 1.3411,
+     "std": 2.1576
+    },
+    "pre_failure_residual_obs_minus_expected": {
+     "n": 1151,
+     "mean": -0.5438,
+     "median": -0.3549,
+     "mae": 0.9406,
+     "median_inside_training_feature_range": -0.1694,
+     "n_inside_training_feature_range": 763,
+     "median_last_72h": -0.9536,
+     "median_last_24h": -0.2982,
+     "median_last_6h": -0.0216,
+     "median_first_72h": -0.2529,
+     "daily_median": {
+      "2012-11-01": -0.1,
+      "2012-11-02": -0.23,
+      "2012-11-03": -0.46,
+      "2012-11-04": -0.16,
+      "2012-11-05": 0.07,
+      "2012-11-06": -0.47,
+      "2012-11-07": -2.32,
+      "2012-11-08": -0.46,
+      "2012-11-09": -0.27
+     }
+    },
+    "pre_failure_detection_statistics_all_rows": {
+     "n_evidence_rows": 1151,
+     "mean_z": -0.4294,
+     "median_z": -0.2886,
+     "max_abs_24h_mean_z": 1.8603,
+     "min_24h_mean_z": -1.8603,
+     "max_24h_mean_z": 0.1118,
+     "max_cusum": 235.0725,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": true,
+       "first_crossing": "2012-11-07 07:30:00",
+       "lead_time_hours_before_documented_failure": 53.5,
+       "sign_of_24h_mean_z_at_crossing": "negative (colder than expected)"
+      },
+      "cusum>=100": {
+       "crossed": true,
+       "first_crossing": "2012-11-07 12:20:00",
+       "lead_time_hours_before_documented_failure": 48.67,
+       "sign_of_24h_mean_z_at_crossing": "negative (colder than expected)"
+      }
+     }
+    },
+    "pre_failure_detection_statistics_rows_inside_training_feature_range_only": {
+     "n_evidence_rows": 763,
+     "mean_z": -0.1495,
+     "median_z": -0.1503,
+     "max_abs_24h_mean_z": 0.65,
+     "min_24h_mean_z": -0.65,
+     "max_24h_mean_z": 0.1118,
+     "max_cusum": 28.0468,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "reference_period_placebo_out_of_fold": {
+     "n_windows": 11,
+     "window_rows": 1230,
+     "note": "windows overlap (start every 24 h) and are therefore not independent",
+     "max_abs_24h_mean_z": {
+      "min": 1.0405,
+      "median": 3.2914,
+      "max": 4.6165
+     },
+     "max_cusum": {
+      "min": 64.4293,
+      "median": 458.1675,
+      "max": 503.4482
+     },
+     "share_of_windows_crossing": {
+      "24h_mean_abs_z>=2": 0.9091,
+      "24h_mean_abs_z>=3": 0.6364,
+      "cusum>=50": 1.0,
+      "cusum>=100": 0.9091
+     }
+    },
+    "reference_period_out_of_fold_whole": {
+     "n_evidence_rows": 2429,
+     "mean_z": 0.0424,
+     "median_z": 0.0,
+     "max_abs_24h_mean_z": 4.6165,
+     "min_24h_mean_z": -4.6165,
+     "max_24h_mean_z": 3.2914,
+     "max_cusum": 503.4482
+    }
+   },
+   "xgboost": {
+    "in_sample_error_reference": {
+     "n": 2429,
+     "mae": 0.3895,
+     "rmse": 0.5129,
+     "bias_pred_minus_obs": 0.0008
+    },
+    "out_of_fold_error_reference": {
+     "n": 2429,
+     "mae": 0.7882,
+     "rmse": 1.3028,
+     "median_residual": 0.0198,
+     "robust_sigma": 0.6804,
+     "std": 1.295
+    },
+    "pre_failure_residual_obs_minus_expected": {
+     "n": 1151,
+     "mean": 0.1612,
+     "median": 0.135,
+     "mae": 0.5518,
+     "median_inside_training_feature_range": 0.1836,
+     "n_inside_training_feature_range": 763,
+     "median_last_72h": 0.1044,
+     "median_last_24h": 0.0345,
+     "median_last_6h": 0.7691,
+     "median_first_72h": -0.0129,
+     "daily_median": {
+      "2012-11-01": -0.27,
+      "2012-11-02": 0.05,
+      "2012-11-03": 0.07,
+      "2012-11-04": 0.27,
+      "2012-11-05": 0.39,
+      "2012-11-06": 0.21,
+      "2012-11-07": 0.46,
+      "2012-11-08": -0.01,
+      "2012-11-09": -0.0
+     }
+    },
+    "pre_failure_detection_statistics_all_rows": {
+     "n_evidence_rows": 1151,
+     "mean_z": 0.2079,
+     "median_z": 0.1693,
+     "max_abs_24h_mean_z": 1.0568,
+     "min_24h_mean_z": -0.4944,
+     "max_24h_mean_z": 1.0568,
+     "max_cusum": 93.8616,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": true,
+       "first_crossing": "2012-11-07 12:00:00",
+       "lead_time_hours_before_documented_failure": 49.0,
+       "sign_of_24h_mean_z_at_crossing": "positive (hotter than expected)"
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "pre_failure_detection_statistics_rows_inside_training_feature_range_only": {
+     "n_evidence_rows": 763,
+     "mean_z": 0.1914,
+     "median_z": 0.2407,
+     "max_abs_24h_mean_z": 0.7754,
+     "min_24h_mean_z": -0.7157,
+     "max_24h_mean_z": 0.7754,
+     "max_cusum": 49.896,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "reference_period_placebo_out_of_fold": {
+     "n_windows": 11,
+     "window_rows": 1230,
+     "note": "windows overlap (start every 24 h) and are therefore not independent",
+     "max_abs_24h_mean_z": {
+      "min": 0.6452,
+      "median": 3.6878,
+      "max": 5.3245
+     },
+     "max_cusum": {
+      "min": 43.8094,
+      "median": 514.2774,
+      "max": 641.5525
+     },
+     "share_of_windows_crossing": {
+      "24h_mean_abs_z>=2": 0.8182,
+      "24h_mean_abs_z>=3": 0.8182,
+      "cusum>=50": 0.9091,
+      "cusum>=100": 0.8182
+     }
+    },
+    "reference_period_out_of_fold_whole": {
+     "n_evidence_rows": 2429,
+     "mean_z": 0.1836,
+     "median_z": 0.0,
+     "max_abs_24h_mean_z": 5.3245,
+     "min_24h_mean_z": -5.3245,
+     "max_24h_mean_z": 3.6878,
+     "max_cusum": 641.5525
+    }
+   }
+  },
+  "plus_generator_speed": {
+   "features": [
+    "wind",
+    "power",
+    "power_lag1",
+    "power_lag6",
+    "power_mean_1h",
+    "power_mean_6h",
+    "power_mean_24h",
+    "wind_mean_1h",
+    "wind_mean_6h",
+    "power_std_1h",
+    "power_std_6h",
+    "gen_rpm",
+    "gen_rpm_mean_1h",
+    "gen_rpm_mean_6h"
+   ],
+   "n_train": 2429,
+   "pre_failure_operating_rows": 1151,
+   "pre_failure_operating_rows_inside_training_feature_range": 761,
+   "share_pre_failure_operating_rows_outside_training_feature_range": 0.3388,
+   "training_max_power_kw": 1917.5,
+   "pre_failure_max_power_kw": 2516.1,
+   "training_max_6h_mean_power_kw": 1323.2,
+   "pre_failure_max_6h_mean_power_kw": 2293.5,
+   "ridge": {
+    "in_sample_error_reference": {
+     "n": 2429,
+     "mae": 0.8076,
+     "rmse": 1.1766,
+     "bias_pred_minus_obs": -0.0
+    },
+    "out_of_fold_error_reference": {
+     "n": 2429,
+     "mae": 0.9682,
+     "rmse": 1.4803,
+     "median_residual": -0.1086,
+     "robust_sigma": 0.9359,
+     "std": 1.4774
+    },
+    "pre_failure_residual_obs_minus_expected": {
+     "n": 1151,
+     "mean": 0.0298,
+     "median": -0.018,
+     "mae": 0.549,
+     "median_inside_training_feature_range": -0.0383,
+     "n_inside_training_feature_range": 761,
+     "median_last_72h": 0.0772,
+     "median_last_24h": -0.0109,
+     "median_last_6h": 0.1683,
+     "median_first_72h": -0.0995,
+     "daily_median": {
+      "2012-11-01": -0.44,
+      "2012-11-02": -0.09,
+      "2012-11-03": 0.07,
+      "2012-11-04": -0.02,
+      "2012-11-05": 0.23,
+      "2012-11-06": -0.52,
+      "2012-11-07": 0.39,
+      "2012-11-08": 0.15,
+      "2012-11-09": -0.33
+     }
+    },
+    "pre_failure_detection_statistics_all_rows": {
+     "n_evidence_rows": 1151,
+     "mean_z": 0.1479,
+     "median_z": 0.0968,
+     "max_abs_24h_mean_z": 0.7674,
+     "min_24h_mean_z": -0.3502,
+     "max_24h_mean_z": 0.7674,
+     "max_cusum": 50.2978,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": true,
+       "first_crossing": "2012-11-08 05:20:00",
+       "lead_time_hours_before_documented_failure": 31.67,
+       "sign_of_24h_mean_z_at_crossing": "positive (hotter than expected)"
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "pre_failure_detection_statistics_rows_inside_training_feature_range_only": {
+     "n_evidence_rows": 761,
+     "mean_z": 0.109,
+     "median_z": 0.0751,
+     "max_abs_24h_mean_z": 0.3929,
+     "min_24h_mean_z": -0.3002,
+     "max_24h_mean_z": 0.3929,
+     "max_cusum": 26.0466,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "reference_period_placebo_out_of_fold": {
+     "n_windows": 11,
+     "window_rows": 1230,
+     "note": "windows overlap (start every 24 h) and are therefore not independent",
+     "max_abs_24h_mean_z": {
+      "min": 1.2268,
+      "median": 3.5397,
+      "max": 4.6307
+     },
+     "max_cusum": {
+      "min": 86.0622,
+      "median": 478.1149,
+      "max": 641.1319
+     },
+     "share_of_windows_crossing": {
+      "24h_mean_abs_z>=2": 0.8182,
+      "24h_mean_abs_z>=3": 0.6364,
+      "cusum>=50": 1.0,
+      "cusum>=100": 0.8182
+     }
+    },
+    "reference_period_out_of_fold_whole": {
+     "n_evidence_rows": 2429,
+     "mean_z": 0.2188,
+     "median_z": 0.0,
+     "max_abs_24h_mean_z": 4.5441,
+     "min_24h_mean_z": -4.5441,
+     "max_24h_mean_z": 3.5397,
+     "max_cusum": 641.1319
+    }
+   },
+   "xgboost": {
+    "in_sample_error_reference": {
+     "n": 2429,
+     "mae": 0.3724,
+     "rmse": 0.4907,
+     "bias_pred_minus_obs": 0.0006
+    },
+    "out_of_fold_error_reference": {
+     "n": 2429,
+     "mae": 0.7476,
+     "rmse": 1.2279,
+     "median_residual": 0.0038,
+     "robust_sigma": 0.6474,
+     "std": 1.2197
+    },
+    "pre_failure_residual_obs_minus_expected": {
+     "n": 1151,
+     "mean": 0.152,
+     "median": 0.1213,
+     "mae": 0.5362,
+     "median_inside_training_feature_range": 0.1311,
+     "n_inside_training_feature_range": 761,
+     "median_last_72h": 0.1285,
+     "median_last_24h": 0.0694,
+     "median_last_6h": 0.575,
+     "median_first_72h": -0.0641,
+     "daily_median": {
+      "2012-11-01": -0.34,
+      "2012-11-02": -0.06,
+      "2012-11-03": 0.06,
+      "2012-11-04": 0.18,
+      "2012-11-05": 0.24,
+      "2012-11-06": 0.12,
+      "2012-11-07": 0.57,
+      "2012-11-08": 0.02,
+      "2012-11-09": -0.03
+     }
+    },
+    "pre_failure_detection_statistics_all_rows": {
+     "n_evidence_rows": 1151,
+     "mean_z": 0.2289,
+     "median_z": 0.1814,
+     "max_abs_24h_mean_z": 1.2021,
+     "min_24h_mean_z": -0.5108,
+     "max_24h_mean_z": 1.2021,
+     "max_cusum": 111.3706,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": true,
+       "first_crossing": "2012-11-07 11:50:00",
+       "lead_time_hours_before_documented_failure": 49.17,
+       "sign_of_24h_mean_z_at_crossing": "positive (hotter than expected)"
+      },
+      "cusum>=100": {
+       "crossed": true,
+       "first_crossing": "2012-11-08 01:00:00",
+       "lead_time_hours_before_documented_failure": 36.0,
+       "sign_of_24h_mean_z_at_crossing": "positive (hotter than expected)"
+      }
+     }
+    },
+    "pre_failure_detection_statistics_rows_inside_training_feature_range_only": {
+     "n_evidence_rows": 761,
+     "mean_z": 0.1704,
+     "median_z": 0.1966,
+     "max_abs_24h_mean_z": 0.7051,
+     "min_24h_mean_z": -0.7051,
+     "max_24h_mean_z": 0.6489,
+     "max_cusum": 28.1216,
+     "thresholds": {
+      "24h_mean_abs_z>=2": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "24h_mean_abs_z>=3": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=50": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      },
+      "cusum>=100": {
+       "crossed": false,
+       "first_crossing": null,
+       "lead_time_hours_before_documented_failure": null,
+       "sign_of_24h_mean_z_at_crossing": null
+      }
+     }
+    },
+    "reference_period_placebo_out_of_fold": {
+     "n_windows": 11,
+     "window_rows": 1230,
+     "note": "windows overlap (start every 24 h) and are therefore not independent",
+     "max_abs_24h_mean_z": {
+      "min": 0.7157,
+      "median": 3.8147,
+      "max": 5.7713
+     },
+     "max_cusum": {
+      "min": 34.2006,
+      "median": 510.2752,
+      "max": 652.1806
+     },
+     "share_of_windows_crossing": {
+      "24h_mean_abs_z>=2": 0.8182,
+      "24h_mean_abs_z>=3": 0.7273,
+      "cusum>=50": 0.9091,
+      "cusum>=100": 0.8182
+     }
+    },
+    "reference_period_out_of_fold_whole": {
+     "n_evidence_rows": 2429,
+     "mean_z": 0.2169,
+     "median_z": 0.0,
+     "max_abs_24h_mean_z": 5.7713,
+     "min_24h_mean_z": -5.7713,
+     "max_24h_mean_z": 3.8147,
+     "max_cusum": 652.1806
+    }
+   }
+  }
+ },
+ "limitations": [
+  "one turbine, one documented failure, 30 days of data: nothing here is a statistical validation",
+  "the reference period lies AFTER the failure; its health status is assumed (no repair is documented) and the analysis is non-causal",
+  "no ambient temperature: seasonal ambient change between early and late November is confounded with any pre/post temperature difference",
+  "sensor location, bearing position/type, gearbox design and units are undocumented",
+  "10-minute residuals are strongly autocorrelated; placebo windows overlap; no significance level is claimed",
+  "tree models cannot extrapolate: pre-failure rows above the reference-period power range are reported separately",
+  "transfer-model predictions are read from data/processed/gold/siemens_scored.parquet as written by external_validation.py"
+ ]
+}

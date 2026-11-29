@@ -81,21 +81,25 @@ class Replay:
 
     # ------------------------------------------------------------------ scenario control
     def start(self, scenario_id: str) -> dict:
+        sc = next((s for s in self.scenarios() if s["id"] == scenario_id), None)
+        if sc is None:
+            raise KeyError(f"unknown scenario '{scenario_id}'")
+        if not sc.get("available"):
+            raise ValueError(sc.get("reason", "scenario not available"))
+        if sc["farm"] not in self.models:
+            raise RuntimeError(f"models for farm {sc['farm']} are not loaded: {self.load_error}")
+        # score OUTSIDE the lock (seconds), then swap the whole scenario state in one step under the lock, so a reader
+        # holding the lock (the polled snapshot) never sees turbines of one farm with the frame of another
+        gold = pd.read_parquet(settings.artifacts_dir / "replay" / sc["file"])
+        t0 = time.time()
+        scored = self.models[sc["farm"]].score_frame(gold)  # <- trained-model inference
+        seconds = round(time.time() - t0, 3)
+        scored = scored.sort_values(["asset_id", "ts"]).reset_index(drop=True)
+        by_turbine = {tid(sc["farm"], a): d.reset_index(drop=True) for a, d in scored.groupby("asset_id")}
         with self.lock:
-            sc = next((s for s in self.scenarios() if s["id"] == scenario_id), None)
-            if sc is None:
-                raise KeyError(f"unknown scenario '{scenario_id}'")
-            if not sc.get("available"):
-                raise ValueError(sc.get("reason", "scenario not available"))
-            if sc["farm"] not in self.models:
-                raise RuntimeError(f"models for farm {sc['farm']} are not loaded: {self.load_error}")
-            gold = pd.read_parquet(settings.artifacts_dir / "replay" / sc["file"])
-            t0 = time.time()
-            scored = self.models[sc["farm"]].score_frame(gold)  # <- trained-model inference
-            self.inference_seconds = round(time.time() - t0, 3)
-            scored = scored.sort_values(["asset_id", "ts"]).reset_index(drop=True)
+            self.inference_seconds = seconds
             self.frame = scored
-            self.by_turbine = {tid(sc["farm"], a): d.reset_index(drop=True) for a, d in scored.groupby("asset_id")}
+            self.by_turbine = by_turbine
             self.scenario = sc
             self.start_ts = pd.Timestamp(sc["source_window"][0])
             self.end_ts = pd.Timestamp(sc["source_window"][1])

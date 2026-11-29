@@ -79,7 +79,8 @@ app.yaml, databricks.yml, package.json    Databricks Apps / bundle configuration
 
 Copy `.env.example` to `.env`. Important keys: `ROTORIQ_AUTH_MODE` (`demo` | `databricks`), `ROTORIQ_USER_ROLES`,
 `DATABASE_URL` (SQLite by default; Lakebase on Databricks), `DATABRICKS_HOST` / `DATABRICKS_TOKEN` / `LLM_ENDPOINT`
-(assistant LLM; without them the assistant prints labelled deterministic tool output), `MAINT_*` (simulated safety
+(assistant LLM; without them the assistant prints labelled deterministic tool output — live check:
+`python scripts/check_llm.py`, details in `docs/LLM_INTEGRATION.md`), `MAINT_*` (simulated safety
 policy), `ROTORIQ_RATED_KW`, `FIN_*`.
 
 ## Documentation

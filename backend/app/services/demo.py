@@ -90,7 +90,10 @@ def simulate(action: str) -> dict:
         if call:
             tech = call.queue[call.candidate_idx]
     if action == "approve":
-        return orch.approve_plan(None, None, SENIOR)
+        from . import snapshot  # local import: snapshot → orchestrator, avoid an import cycle at module load
+        with db.session() as s:
+            _, fp, _, _ = snapshot.focus(s)  # the plan the UI shows (focus turbine), not merely the newest plan of the run
+        return orch.approve_plan(fp.id if fp is not None and fp.kind == "planned" else None, None, SENIOR)
     if action.startswith("call_"):
         if not cid:
             raise TransitionError("No ringing call to answer.")

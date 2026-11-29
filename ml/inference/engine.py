@@ -8,6 +8,10 @@ Pipeline per wind farm:
         -> detectors: residual-only (rolling |z|), CUSUM change detection, Isolation Forest (raw sensors),
            Isolation Forest on residual features ("combined")
         -> persistent score (12 h rolling median) -> risk index + green/yellow/red with hysteresis
+    Phase 2 adds the "evidence" detector (ml/inference/evidence.py): per-channel normalised evidence, thresholds
+    calibrated to a false-alarm budget on healthy data, and a red level reachable only through reliable bearing
+    channels. Each channel's normal-behaviour model may be XGBoost, an XGBoost quantile model, LightGBM, CatBoost
+    or a set of operating-regime XGBoost models (selected per channel by ml/training/benchmark_nbm.py).
 
 The risk index is an anomaly-based index calibrated on validation events. It is NOT a failure probability.
 """
@@ -23,7 +27,9 @@ import pandas as pd
 
 STEP = "10min"
 PERSIST_ROWS = 72  # 12 h of 10-minute samples
-DETECTORS = ("residual", "cusum", "iforest_raw", "combined")
+DETECTORS = ("residual", "cusum", "iforest_raw", "combined", "evidence")
+LEGACY_DETECTORS = DETECTORS[:4]
+REGIMES = (("idle", -9.0, 0.05), ("partial", 0.05, 0.6), ("high", 0.6, 9.0))  # fraction of observed rated power
 
 
 class ArtifactError(RuntimeError):
@@ -85,6 +91,89 @@ def cusum_forgetting(z: np.ndarray, k: float = 1.0, lam: float = 0.995) -> np.nd
     return out
 
 
+class ChannelModel:
+    """One channel's normal-behaviour model behind a uniform predict / TreeSHAP interface."""
+
+    def __init__(self, kind: str, model, features: list):
+        self.kind, self.model, self.features = kind, model, features
+
+    def _dm(self, X):
+        import xgboost as xgb
+
+        return xgb.DMatrix(X, feature_names=self.features, missing=np.nan)
+
+    def _one(self, model, X, contrib=False):
+        if self.kind in ("xgboost", "xgb_quantile", "regime"):
+            out = model.predict(self._dm(X), pred_contribs=contrib)
+            return out[:, 1] if (self.kind == "xgb_quantile" and not contrib and out.ndim > 1) else out  # column 1 = median
+        if self.kind == "lightgbm":
+            return model.predict(X, pred_contrib=contrib)
+        if self.kind == "catboost":
+            if contrib:
+                from catboost import Pool
+
+                return model.get_feature_importance(Pool(X), type="ShapValues")
+            return model.predict(X)
+        raise ArtifactError(f"unknown model kind: {self.kind}")
+
+    def predict(self, X: np.ndarray, load: np.ndarray | None = None, contrib: bool = False) -> np.ndarray:
+        if self.kind != "regime":
+            return np.asarray(self._one(self.model, X, contrib), dtype=np.float64)
+        out = np.full((len(X), X.shape[1] + 1) if contrib else len(X), np.nan, dtype=np.float64)
+        load = np.zeros(len(X)) if load is None else np.nan_to_num(load, nan=0.0)
+        for name, lo, hi in REGIMES:
+            m = (load >= lo) & (load < hi)
+            if m.any():
+                out[m] = self._one(self.model[name], X[m], contrib)
+        return out
+
+    def save(self, directory: Path, ch: str) -> list:
+        """Write the model in its library's native, non-executable format. Returns the file names."""
+        def booster(m):
+            b = m.get_booster() if hasattr(m, "get_booster") else m
+            b.feature_names = self.features
+            return b
+
+        if self.kind in ("xgboost", "xgb_quantile"):
+            booster(self.model).save_model(str(directory / f"{ch}.json"))
+            return [f"{ch}.json"]
+        if self.kind == "regime":
+            for name, m in self.model.items():
+                booster(m).save_model(str(directory / f"{ch}__{name}.json"))
+            return [f"{ch}__{name}.json" for name in self.model]
+        if self.kind == "lightgbm":
+            (self.model.booster_ if hasattr(self.model, "booster_") else self.model).save_model(str(directory / f"{ch}.lgb.txt"))
+            return [f"{ch}.lgb.txt"]
+        self.model.save_model(str(directory / f"{ch}.cbm"), format="cbm")
+        return [f"{ch}.cbm"]
+
+    @classmethod
+    def load(cls, kind: str, ch: str, features: list, checked) -> "ChannelModel":
+        """`checked(name)` returns the path only after the SHA-256 check against the model manifest."""
+        import xgboost as xgb
+
+        def booster(name):
+            b = xgb.Booster()
+            b.load_model(str(checked(name)))
+            return b
+
+        if kind in ("xgboost", "xgb_quantile"):
+            return cls(kind, booster(f"{ch}.json"), features)
+        if kind == "regime":
+            return cls(kind, {name: booster(f"{ch}__{name}.json") for name, _, _ in REGIMES}, features)
+        if kind == "lightgbm":
+            import lightgbm as lgb
+
+            return cls(kind, lgb.Booster(model_file=str(checked(f"{ch}.lgb.txt"))), features)
+        if kind == "catboost":
+            from catboost import CatBoostRegressor
+
+            m = CatBoostRegressor()
+            m.load_model(str(checked(f"{ch}.cbm")), format="cbm")
+            return cls(kind, m, features)
+        raise ArtifactError(f"unknown model kind in config: {kind}")
+
+
 @dataclass
 class FarmModels:
     farm: str
@@ -101,15 +190,22 @@ class FarmModels:
     use_status_mask: bool = True
 
     # ---------------------------------------------------------------- normal-behaviour model
-    def predict_expected(self, df: pd.DataFrame) -> pd.DataFrame:
-        import xgboost as xgb
+    def rated(self, asset) -> float:
+        c = self.curves.get(str(int(asset))) or {}
+        return float(c.get("rated_power_p99.5") or 1.0)
 
+    def _load(self, df: pd.DataFrame) -> np.ndarray:
+        """Load as a fraction of the turbine's observed rated power (only used by regime models / regime scaling)."""
+        rated = df["asset_id"].map(self.rated).to_numpy(dtype=np.float64)
+        return np.nan_to_num(df["power"].to_numpy(dtype=np.float64) / np.maximum(rated, 1e-9), nan=0.0)
+
+    def predict_expected(self, df: pd.DataFrame) -> pd.DataFrame:
         missing = [c for c in self.features if c not in df.columns]
         if missing:
             raise ValueError(f"feature schema mismatch — missing columns: {missing}")
         X = df[self.features].to_numpy(dtype=np.float32)
-        dm = xgb.DMatrix(X, feature_names=self.features, missing=np.nan)
-        return pd.DataFrame({f"pred_{ch}": self.boosters[ch].predict(dm) for ch in self.channels}, index=df.index)
+        load = self._load(df) if any(m.kind == "regime" for m in self.boosters.values()) else None
+        return pd.DataFrame({f"pred_{ch}": self.boosters[ch].predict(X, load) for ch in self.channels}, index=df.index)
 
     def _stats(self, asset: int, ch: str) -> tuple[float, float]:
         s = self.resid_stats.get("assets", {}).get(str(int(asset)), {}).get(ch) or self.resid_stats["pooled"][ch]
@@ -164,7 +260,8 @@ class FarmModels:
             with np.errstate(all="ignore"):
                 new["s_residual"] = np.nanmax(np.vstack(zabs), axis=0) if zabs else np.nan
             new["s_cusum"] = cusum_forgetting(np.vstack(cus).T)
-            return g.assign(**new)
+            g = g.assign(**new)
+            return self._evidence(g) if self.detector.get("design") else g
 
         import warnings
         with warnings.catch_warnings():
@@ -173,6 +270,35 @@ class FarmModels:
         any_z = out[[f"z_{c}" for c in chans]].notna().any(axis=1)
         out.loc[~any_z, "s_cusum"] = np.nan  # no evidence on rows without a valid residual
         return out
+
+    # ---------------------------------------------------------------- phase-2 evidence detector
+    def reliable(self, ch: str) -> bool:
+        r = (self.detector.get("reliability") or {}).get(ch)
+        return True if r is None else bool(r.get("reliable"))
+
+    def evidence_statistics(self, g: pd.DataFrame, design: dict) -> dict:
+        """Per-channel causal statistic T_c on a regular-grid frame of ONE turbine (see ml/inference/evidence.py)."""
+        from ml.inference import evidence as evd
+
+        asset = g["asset_id"].dropna().iloc[0]
+        out = {}
+        for ch in self.channels:
+            st = self.resid_stats.get("assets", {}).get(str(int(asset)), {}).get(ch) or self.resid_stats["pooled"][ch]
+            out[ch] = evd.statistic(evd.scaled_residual(g, ch, design, st, self.rated(asset)), design)
+        return out
+
+    def _evidence(self, g: pd.DataFrame) -> pd.DataFrame:
+        from ml.inference import evidence as evd
+
+        design, norm = self.detector["design"], self.detector.get("evidence_norm")
+        T = self.evidence_statistics(g, design)
+        if norm is None:  # training time, before the normalisers exist: expose the raw statistics only
+            return g.assign(**{f"t_{ch}": T[ch] for ch in self.channels})
+        asset = str(int(g["asset_id"].dropna().iloc[0]))
+        E = {ch: T[ch] / max(float(norm.get("assets", {}).get(asset, {}).get(ch) or norm["pooled"][ch]), 1e-6) for ch in self.channels}
+        score, red, lead = evd.aggregate(E, design, {c: self.reliable(c) for c in self.channels}, {c: bool(self.channel_meta[c]["bearing"]) for c in self.channels})
+        names = np.array(self.channels + [""], dtype=object)
+        return g.assign(**{f"ev_{ch}": E[ch].astype("float32") for ch in self.channels}, s_evidence=score, s_evidence_red=red, lead_channel=names[lead])
 
     def _if_norm(self, model, X: np.ndarray, key: str) -> np.ndarray:
         q = self.detector["normalisation"][key]
@@ -203,6 +329,8 @@ class FarmModels:
 
     def add_risk(self, df: pd.DataFrame) -> pd.DataFrame:
         """Adds persistent score, risk_index (0..1), level (green/yellow/red with hysteresis) and criticality."""
+        if self.detector.get("chosen") == "evidence":
+            return self._add_risk_evidence(df)
         th = self.detector["thresholds"]
         ty, tr, tp, base = th["yellow"], th["red"], th["pointwise"], th.get("healthy_median", 0.0)
         hold = int(th.get("exit_hold_rows", 36))
@@ -244,6 +372,32 @@ class FarmModels:
 
         return per_asset_grid(df, fn)
 
+    def _add_risk_evidence(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Yellow: persistent turbine evidence over a threshold calibrated to a healthy false-alarm budget.
+        Red: persistent evidence of RELIABLE BEARING channels only over its own (stricter) threshold."""
+        from ml.inference import evidence as evd
+
+        th, design = self.detector["thresholds"], self.detector["design"]
+        ty, tr, tp = float(th["yellow"]), float(th["red"]), float(th["pointwise"])
+        ef, hold = float(design["exit_factor"]), int(design["hold_rows"])
+
+        def fn(g: pd.DataFrame) -> pd.DataFrame:
+            sv = g["score"].to_numpy(dtype=np.float64)
+            p = evd.persistent(sv, int(design["persist_rows"]))
+            pr = evd.persistent(g["s_evidence_red"].to_numpy(dtype=np.float64), int(design.get("red_persist_rows", 144)))
+            yellow = evd.hysteresis(p, ty, ef * ty, hold)
+            red = evd.hysteresis(pr, tr, ef * tr, hold) if np.isfinite(tr) else np.zeros(len(g), bool)
+            level = np.where(red, 2, np.where(yellow, 1, 0)).astype(np.int8)
+            step = np.where(np.isnan(sv), 0, np.where(sv >= tp, 1, -1))
+            crit = np.zeros(len(g), dtype=np.int32)
+            c = 0
+            for i in range(len(g)):  # CARE criticality counter (floor 0)
+                c = max(c + step[i], 0)
+                crit[i] = c
+            return g.assign(persistent=p, persistent_red=pr, risk_index=evd.risk_index(p, pr, level, th), level=level, criticality=crit)
+
+        return per_asset_grid(df, fn)
+
     def score_frame(self, gold: pd.DataFrame) -> pd.DataFrame:
         """Full inference: gold features -> expectations, residuals, detector scores, risk index and alert level."""
         out = self.add_residuals(gold)
@@ -257,11 +411,12 @@ class FarmModels:
     def shap_expected(self, row: pd.Series, ch: str, top: int = 6) -> list[dict]:
         """SHAP (TreeExplainer) attribution of the EXPECTED value of channel `ch` to the operating-condition features.
         These explain what the healthy-behaviour model expects — they are not causal failure mechanisms."""
-        import xgboost as xgb
-
         X = row[self.features].to_numpy(dtype=np.float32).reshape(1, -1)
-        dm = xgb.DMatrix(X, feature_names=self.features, missing=np.nan)
-        contrib = self.boosters[ch].predict(dm, pred_contribs=True)[0]  # exact TreeSHAP values, last = base value
+        pw = row.get("power")
+        load = np.array([(0.0 if pw is None or pw != pw else float(pw)) / max(self.rated(row["asset_id"]), 1e-9)])
+        contrib = np.asarray(self.boosters[ch].predict(X, load, contrib=True))
+        contrib = contrib.reshape(-1, len(self.features) + 1)  # exact TreeSHAP values, last = base value
+        contrib = contrib[1] if (self.boosters[ch].kind == "xgb_quantile" and len(contrib) > 1) else contrib[0]
         order = np.argsort(-np.abs(contrib[:-1]))[:top]
         return [{"feature": self.features[i], "value": None if np.isnan(X[0, i]) else float(X[0, i]), "shap": float(contrib[i])} for i in order] + [
             {"feature": "(base value)", "value": None, "shap": float(contrib[-1])}]
@@ -276,6 +431,7 @@ class FarmModels:
                 "component": self.channel_meta[ch]["component"], "bearing": bool(self.channel_meta[ch]["bearing"]),
                 "measured": _f(row.get(ch)), "expected": _f(row.get(f"pred_{ch}")), "residual": _f(row.get(f"resid_{ch}")),
                 "z": _f(zi), "z_mean_24h": _f(z), "sigma": self._stats(row["asset_id"], ch)[1],
+                "evidence": _f(row.get(f"ev_{ch}")), "reliable": self.reliable(ch),
             })
         tot = sum(abs(r["z_mean_24h"]) for r in rows if r["z_mean_24h"] is not None) or 1.0
         for r in rows:
@@ -301,8 +457,6 @@ def load_manifest(artifacts: Path) -> dict:
 
 def load_farm(artifacts: Path, farm: str, manifest: dict | None = None, verify: bool = True, with_detector: bool = True) -> FarmModels:
     """Load one farm's models. With verify=True every file must match the SHA-256 recorded by the training pipeline."""
-    import xgboost as xgb
-
     artifacts = Path(artifacts)
 
     def checked(rel: str) -> Path:
@@ -320,11 +474,8 @@ def load_farm(artifacts: Path, farm: str, manifest: dict | None = None, verify: 
     if verify and manifest is None:
         manifest = load_manifest(artifacts)
     cfg = json.loads(checked(f"normal_behavior/farm_{farm}/config.json").read_text(encoding="utf-8"))
-    boosters = {}
-    for ch in cfg["channels"]:
-        b = xgb.Booster()
-        b.load_model(str(checked(f"normal_behavior/farm_{farm}/{ch}.json")))
-        boosters[ch] = b
+    kinds = {ch: (cfg.get("models") or {}).get(ch, {}).get("kind", "xgboost") for ch in cfg["channels"]}  # phase-1 configs: XGBoost
+    boosters = {ch: ChannelModel.load(kinds[ch], ch, cfg["features"], lambda name: checked(f"normal_behavior/farm_{farm}/{name}")) for ch in cfg["channels"]}
     stats = json.loads(checked(f"normal_behavior/farm_{farm}/residual_stats.json").read_text(encoding="utf-8"))
     curves = json.loads(checked(f"preprocessing/curves_farm_{farm}.json").read_text(encoding="utf-8"))
     fm = FarmModels(farm=farm, channels=cfg["channels"], channel_meta=cfg["channel_meta"], features=cfg["features"], boosters=boosters,

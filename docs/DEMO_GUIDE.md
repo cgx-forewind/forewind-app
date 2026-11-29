@@ -51,8 +51,11 @@ All three sensor replays are **held-out test events**: never used for fitting or
 7. Switch to **Executive**: dashboard and *Financial* show the job as realised (simulated cost assumptions).
    *Reports → Generate* returns a report built from the recorded workflow.
 
-`Auto: yellow` in the Demo panel chains the same steps automatically (the manual steps and the API script
-`/api/demo/script/completed` are the paths covered by the automated tests).
+`Auto: yellow` in the Demo panel chains the same steps automatically; **Stop auto-run** ends the chain after the
+step in flight, and a failed step ends it too. The Auto runs, the manual steps and the API scripts are covered by
+`e2e/tests/auto.spec.ts` and `backend/tests/test_workflows_auto.py`. In the Auto runs and in Demo steps 6/8/9 the
+technician's answers — including the confirmation of the on-site safety checklist — are played by the simulated
+technician through the same validated API; the engine itself never grants clearance.
 
 ## Walkthrough B — red alert and emergency dispatch (≈ 2 min)
 

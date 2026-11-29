@@ -108,7 +108,62 @@
   "rotor_rpm_dev",
   "operating_frac_24h"
  ],
- "algorithm": "xgboost.XGBRegressor (native JSON)",
+ "models": {
+  "gen_bearing_de": {
+   "kind": "xgb_quantile",
+   "selected_candidate": "xgb_quantile_median",
+   "files": [
+    "gen_bearing_de.json"
+   ]
+  },
+  "gen_bearing_nde": {
+   "kind": "xgb_quantile",
+   "selected_candidate": "xgb_quantile_median",
+   "files": [
+    "gen_bearing_nde.json"
+   ]
+  },
+  "gearbox_bearing_hss": {
+   "kind": "regime",
+   "selected_candidate": "regime_xgb",
+   "files": [
+    "gearbox_bearing_hss__idle.json",
+    "gearbox_bearing_hss__partial.json",
+    "gearbox_bearing_hss__high.json"
+   ]
+  },
+  "gearbox_oil": {
+   "kind": "xgboost",
+   "selected_candidate": "xgb_baseline",
+   "files": [
+    "gearbox_oil.json"
+   ]
+  },
+  "hydraulic_oil": {
+   "kind": "xgb_quantile",
+   "selected_candidate": "xgb_quantile_median",
+   "files": [
+    "hydraulic_oil.json"
+   ]
+  },
+  "gen_stator": {
+   "kind": "lightgbm",
+   "selected_candidate": "lightgbm",
+   "files": [
+    "gen_stator.lgb.txt"
+   ]
+  },
+  "transformer": {
+   "kind": "regime",
+   "selected_candidate": "regime_xgb",
+   "files": [
+    "transformer__idle.json",
+    "transformer__partial.json",
+    "transformer__high.json"
+   ]
+  }
+ },
+ "algorithm": "per-channel gradient-boosted trees (see `models`); native non-executable model formats",
  "seed": 42,
  "quick_mode": false,
  "site": "CARE Wind Farm A",

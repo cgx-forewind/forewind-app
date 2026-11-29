@@ -10,6 +10,20 @@ variables:
   schema: { default: rotoriq, description: Schema for Bronze/Silver/Gold tables and the registered models }
   volume: { default: raw, description: UC Volume that holds the downloaded datasets }
 
+# The bundle sync honours .gitignore, which excludes model binaries and the frontend build. The app needs both.
+sync:
+  include:
+    - ml/artifacts/**
+    - Frontend/cgx-connect/dist/**
+  exclude:
+    - data/**
+    - ml/baselines/**
+    - ml/artifacts_farmC_eval/**
+    - ml/artifacts_staging/**
+    - logs/**
+    - "**/node_modules/**"
+    - .venv/**
+
 targets:
   dev:
     mode: development

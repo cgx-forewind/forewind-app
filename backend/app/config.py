@@ -60,8 +60,13 @@ class Settings:
     # --- LLM (Databricks Foundation Model / AI Gateway endpoint, OpenAI-compatible chat API). No other provider is supported.
     databricks_host: str = field(default_factory=lambda: _s("DATABRICKS_HOST"))
     databricks_token: str = field(default_factory=lambda: _s("DATABRICKS_TOKEN"))
+    # OAuth M2M (service principal). Databricks Apps injects these for the app's own service principal. Used only when
+    # DATABRICKS_TOKEN is empty.
+    databricks_client_id: str = field(default_factory=lambda: _s("DATABRICKS_CLIENT_ID"))
+    databricks_client_secret: str = field(default_factory=lambda: _s("DATABRICKS_CLIENT_SECRET"))
     llm_endpoint: str = field(default_factory=lambda: _s("LLM_ENDPOINT"))
-    llm_timeout_s: float = field(default_factory=lambda: _f("LLM_TIMEOUT_S", 45))
+    llm_timeout_s: float = field(default_factory=lambda: _f("LLM_TIMEOUT_S", 45))  # per HTTP request
+    llm_total_timeout_s: float = field(default_factory=lambda: _f("LLM_TOTAL_TIMEOUT_S", 90))  # whole tool-calling loop of one chat turn
 
     # --- maintenance optimiser (SIMULATED POLICY — not SKF-approved limits)
     wind_limit_ms: float = field(default_factory=lambda: _f("MAINT_WIND_LIMIT_MS", 12.0))
@@ -90,6 +95,9 @@ class Settings:
 
     # Rated power ASSUMPTIONS per CARE farm (power is published normalised). Format "A=2000,B=5000".
     rated_kw_raw: str = field(default_factory=lambda: _s("ROTORIQ_RATED_KW", "A=2000,B=5000"))
+    # Phase 2: automatic emergency dispatch only on reliable evidence (see services/fleet.dispatch_eligibility)
+    auto_dispatch_enabled: bool = field(default_factory=lambda: _s("AUTO_DISPATCH_ENABLED", "1") == "1")
+    reliable_min_r2: float = field(default_factory=lambda: _f("RELIABLE_MIN_R2", 0.70))  # documentation of the training-time rule
     seed_demo_ledger: bool = field(default_factory=lambda: _s("ROTORIQ_SEED_DEMO_LEDGER", "1") == "1")
 
     site_name: str = field(default_factory=lambda: _s("SITE_NAME", "RotorIQ — no scenario running"))
@@ -100,7 +108,7 @@ class Settings:
 
     @property
     def llm_configured(self) -> bool:
-        return bool(self.databricks_host and self.llm_endpoint and (self.databricks_token or os.environ.get("DATABRICKS_CLIENT_ID")))
+        return bool(self.databricks_host and self.llm_endpoint and (self.databricks_token or (self.databricks_client_id and self.databricks_client_secret)))
 
 
 settings = Settings()

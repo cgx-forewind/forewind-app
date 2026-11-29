@@ -71,13 +71,13 @@ interface State {
   reset: () => void;
   startNormal: () => void;
   simulateDegradation: () => void;
-  triggerYellow: () => Promise<void>;
-  showWindows: () => Promise<void>;
+  triggerYellow: () => Promise<unknown>; // live mode resolves to false when the step failed (see liveCmd)
+  showWindows: () => Promise<unknown>;
   selectWindow: (id: string) => void;
-  approvePlan: () => Promise<void>;
+  approvePlan: () => Promise<unknown>;
   rejectPlan: (reason?: string) => void;
   simulateDispatch: () => void;
-  triggerRed: () => Promise<void>;
+  triggerRed: () => Promise<unknown>;
   simulateEmergencyCalls: (mode: "accept" | "decline_then_accept" | "no_response") => void;
   callRespond: (a: "accept" | "decline" | "timeout") => void;
   completeMaintenance: () => void;
@@ -159,23 +159,28 @@ export const useStore = create<State>((set, get) => {
   const notice = (n: Omit<Notice, "id" | "ts" | "read">) =>
     set((s) => ({ notices: [{ id: uid("n"), ts: Date.now(), read: false, ...n }, ...s.notices].slice(0, 40) }));
   const toast = (t: Omit<Toast, "id">) => get().toast(t);
-  /** Live mode: send a command to the backend, then re-read the authoritative snapshot. */
-  const liveCmd = async (fn: () => Promise<unknown>, ok?: Omit<Toast, "id">) => {
+  /** Live mode: send a command to the backend, then re-read the authoritative snapshot.
+   *  Resolves to false when the command failed (or `fn` itself resolved to false), so the demo auto-run can stop. */
+  const liveCmd = async (fn: () => Promise<unknown>, ok?: Omit<Toast, "id">): Promise<boolean> => {
     try {
-      await fn();
+      const r = await fn();
       if (ok) toast(ok);
       await get().refresh();
+      return r !== false;
     } catch (e) {
       toast({ tone: "critical", title: "Action failed", body: (e as Error).message });
+      await get().refresh(); // a rejected command usually means the view was stale: re-read the authoritative state
+      return false;
     }
   };
   const nCheck = () => get().safetyChecklist.length || 4;
   /** Live replay helpers: advance the REAL sensor replay until the trained model raises the requested level. */
   const untilLevel = (level: "yellow" | "red") => liveCmd(async () => {
+    await get().refresh(); // decide on the CURRENT replay (it may have been reset / switched elsewhere since the last poll)
     if (get().dataMode?.scenarioId !== level) await api.demoStart(level);
     const r = await api.demoAdvance({ until: level });
-    if (r.reached === false) toast({ tone: "warning", title: `Model did not reach ${level}`, body: r.note ?? "Nothing was forced." });
-    else toast({ tone: level === "red" ? "critical" : "warning", title: `${level === "red" ? "Red" : "Yellow"} alert raised by the model`, body: "Replay advanced through real sensor data until the calibrated threshold was crossed." });
+    if (r.reached === false) { toast({ tone: "warning", title: `Model did not reach ${level}`, body: r.note ?? "Nothing was forced." }); return false; }
+    toast({ tone: level === "red" ? "critical" : "warning", title: `${level === "red" ? "Red" : "Yellow"} alert raised by the model`, body: "Replay advanced through real sensor data until the calibrated threshold was crossed." });
   });
   const sim = (...actions: string[]) => liveCmd(async () => { for (const a of actions) await api.demoAdvance({ simulate: a }); });
 
@@ -202,8 +207,12 @@ export const useStore = create<State>((set, get) => {
     // ------------------------------------------------------------------ live data
     refresh: async () => {
       try {
+        const asked = get().role;
         const sn = await api.getSnapshot();
+        if (get().role !== asked) return; // the role was switched while this request was in flight: its data is scoped to the old role
         set((prev) => ({
+          // the safety checklist is confirmed per task: a new assignment always starts with every item unticked
+          clearanceItems: (sn.assignment?.id ?? null) !== (prev.assignment?.id ?? null) ? Array(8).fill(false) : prev.clearanceItems,
           site: sn.site.name, meRole: sn.me.role, meTechId: sn.me.techId, demoAuth: !!sn.me.demoAuth, dataMode: sn.dataMode ?? null,
           fleet: sn.fleet, prediction: sn.predictions, technicians: sn.technicians, events: sn.events, windows: sn.windows,
           selectedWindowId: prev.selectedWindowId && sn.windows.some((w) => w.id === prev.selectedWindowId) ? prev.selectedWindowId : sn.selectedWindowId,
@@ -520,7 +529,7 @@ export const useStore = create<State>((set, get) => {
         const order = ["offered", "accepted", "travelling", "arrived", "cleared", "in_progress"];
         const steps = ["tech_accept", "tech_travel", "tech_arrive", "tech_clear", "tech_start", "tech_complete"];
         const i = order.indexOf(get().assignment?.status ?? "");
-        if (i < 0) { toast({ tone: "warning", title: "No maintenance in progress", body: "Approve a plan or wait for an alert first." }); return; }
+        if (i < 0) { toast({ tone: "warning", title: "No maintenance in progress", body: "Approve a plan or wait for an alert first." }); return false; }
         return sim(...steps.slice(i));
       }
       const s = get();

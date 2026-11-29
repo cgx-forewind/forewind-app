@@ -53,10 +53,44 @@ def primary_channel(row: pd.Series) -> dict:
     bearing channel of the farm (always a sensor whose meaning is documented in the official metadata)."""
     fm = replay.fm()
     devs = fm.channel_deviations(row)
-    if int(row.get("level", 0)) >= 1 and devs and devs[0]["z_mean_24h"] is not None:
+    level = int(row.get("level", 0))
+    if level >= 1 and fm.detector.get("chosen") == "evidence":
+        # evidence detector: a RED level is driven by the strongest reliable bearing channel; a yellow by the leading channel
+        if level >= 2:
+            rb = [d for d in devs if d["reliable"] and d["bearing"] and d["evidence"] is not None]
+            if rb:
+                return max(rb, key=lambda d: d["evidence"])
+        lead = row.get("lead_channel")
+        hit = next((d for d in devs if d["channel"] == lead), None)
+        if hit is not None:
+            return hit
+    if level >= 1 and devs and devs[0]["z_mean_24h"] is not None:
         return devs[0]
     first = next(c for c in fm.channels if fm.channel_meta[c]["bearing"])
     return next(d for d in devs if d["channel"] == first)
+
+
+def dispatch_eligibility(row: pd.Series, pc: dict | None = None) -> dict:
+    """May the engine start the AUTOMATIC emergency sequence for this row? Only when the critical level rests on a
+    bearing channel whose normal-behaviour model is reliable and whose current reading is available. Anything else
+    is routed to a human (senior approval), whatever the level says."""
+    fm = replay.fm()
+    pc = pc or primary_channel(row)
+    reasons = []
+    if int(row.get("level", 0)) < 2:
+        reasons.append("risk level is not critical")
+    if not pc.get("bearing"):
+        reasons.append(f"leading channel '{pc['label']}' is not a bearing channel")
+    if not pc.get("reliable", True):
+        r = (fm.detector.get("reliability") or {}).get(pc["channel"], {})
+        reasons.append(f"normal-behaviour model of '{pc['label']}' is not reliable (healthy-data R² {r.get('oof_r2', float('nan')):.2f} < {settings.reliable_min_r2:g})")
+    if pc.get("measured") is None or pc.get("expected") is None:
+        reasons.append("current reading of the leading channel is missing")
+    if not settings.auto_dispatch_enabled:
+        reasons.append("automatic dispatch is disabled by configuration (AUTO_DISPATCH_ENABLED=0)")
+    return {"eligible": not reasons, "reasons": reasons, "leading_channel": pc["channel"], "leading_channel_label": pc["label"],
+            "leading_channel_reliable": bool(pc.get("reliable", True)), "leading_channel_is_bearing": bool(pc.get("bearing")),
+            "rule": "automatic emergency dispatch requires a critical level driven by a reliable bearing channel with a current reading"}
 
 
 def degradation_trend(turbine: str, channel: str) -> float | None:
@@ -97,6 +131,9 @@ def prediction_contract(turbine: str) -> dict:
             "anomaly_score": _f(row.get("score")), "anomaly_score_persistent_12h": _f(row.get("persistent")), "detector": fm.detector["chosen"],
             "thresholds": {"pointwise": th["pointwise"], "yellow": th["yellow"], "red": th["red"]},
             "risk_index": _f(row.get("risk_index")), "risk_level": level,
+            "evidence": {"leading_channel": pc["channel"], "leading_channel_reliable": bool(pc.get("reliable", True)), "normalised_evidence": pc.get("evidence"),
+                         "channel_reliability": {c: fm.reliable(c) for c in fm.channels}},
+            "automatic_dispatch": dispatch_eligibility(row, pc),
             "operating_status": {"status_type_id": int(row["status_type_id"]), "normal": bool(row["is_normal"])},
             "data_freshness_minutes": data_age_min(turbine),
             "degradation_trend_sigma_per_day": trend, "degradation_trend_label": "experimental — not a time-to-failure estimate",
@@ -161,7 +198,10 @@ def ui_prediction(turbine: str) -> dict | None:
         "turbineId": turbine, "risk": level, "riskScore": p["risk_index"] or 0.0, "anomaly": anomaly01(p["anomaly_score"]),
         "rulDays": None, "rulLo": None, "rulHi": None, "failureDate": None, "confidence": None, "failureProbability": None,
         "contributions": [{"sensor": c["feature"], "share": c["share"],
-                           "note": "no evidence" if c["z_mean_24h"] is None else f"{c['observed']:.1f} vs {c['expected']:.1f} {c['unit']} expected ({c['z_mean_24h']:+.1f}σ, 24 h)"}
+                           # a channel can have a 24 h deviation while its CURRENT reading is missing in the source row (sensor gap)
+                           "note": "no evidence" if c["z_mean_24h"] is None
+                           else f"current reading unavailable ({c['z_mean_24h']:+.1f}σ, 24 h)" if c["observed"] is None or c["expected"] is None
+                           else f"{c['observed']:.1f} vs {c['expected']:.1f} {c['unit']} expected ({c['z_mean_24h']:+.1f}σ, 24 h)"}
                           for c in p["contributing_features"][:6]],
         "dataAgeMin": round(p["data_freshness_minutes"] or 0), "recommended": [a.format(component=comp) for a in ACTIONS[level]], "explanation": lines,
         "simulated": False, "dataMode": "historical_replay", "modelVersion": p["model_version"], "sourceTimestamp": p["source_timestamp"],

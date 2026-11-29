@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Phone, PhoneOff, PhoneIncoming, ShieldAlert, Mic, MicOff, Volume2 } from "lucide-react";
 import type { CallState } from "@/types";
 import { useStore } from "@/store/useStore";
@@ -63,22 +63,32 @@ export function IncomingCallOverlay() {
   const call = useStore((s) => s.call);
   const candidates = useStore((s) => s.candidates);
   const respond = useStore((s) => s.callRespond);
-  const [secs, setSecs] = useState(25);
   const ringing = call?.status === "ringing";
   const attemptKey = call?.candidateIdx ?? -1;
+  // The countdown belongs to ONE ringing attempt (ringKey) and "timeout" is sent once per attempt. Otherwise the count
+  // keeps running below zero until the refreshed snapshot arrives and a second "timeout" would be applied to the NEXT
+  // candidate, who would be skipped without ever being rung.
+  const ringKey = `${call?.startedAt ?? 0}:${attemptKey}`;
+  const [cd, setCd] = useState({ key: "", secs: 25 });
+  const secs = cd.key === ringKey ? cd.secs : 25;
   useEffect(() => {
     if (!ringing) return;
-    setSecs(25);
-    const t = setInterval(() => setSecs((s) => s - 1), 1000);
+    setCd({ key: ringKey, secs: 25 });
+    const t = setInterval(() => setCd((c) => (c.key === ringKey ? { key: c.key, secs: c.secs - 1 } : c)), 1000);
     return () => clearInterval(t);
-  }, [ringing, attemptKey]);
+  }, [ringing, ringKey]);
+  const timedOut = useRef("");
   useEffect(() => {
-    if (ringing && secs <= 0) respond("timeout");
-  }, [secs, ringing, respond]);
+    if (!ringing || secs > 0 || timedOut.current === ringKey) return;
+    timedOut.current = ringKey;
+    respond("timeout");
+  }, [secs, ringing, respond, ringKey]);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => { if (ringing) setDismissed(false); }, [ringing, attemptKey]);
   if (!call || dismissed || (call.status !== "ringing" && call.status !== "connected")) return null;
-  const cur = candidates.filter((c) => c.qualified)[call.candidateIdx];
+  // the technician's own snapshot only carries their own candidate entry → look the callee up by id first
+  const calleeId = call.attempts[call.attempts.length - 1]?.techId;
+  const cur = candidates.find((c) => c.tech.id === calleeId) ?? candidates.filter((c) => c.qualified)[call.candidateIdx];
   return (
     <div role="dialog" aria-modal="true" aria-label="Incoming emergency call (simulated)" className="fixed inset-0 z-[80] flex flex-col items-center bg-gradient-to-b from-[#1b0f3a] via-[#2a1250] to-navy px-5 pb-8 pt-12 text-white animate-fadeIn">
       <SimTag label="Simulated call — no real telephony" className="border-white/30 text-white/70" />

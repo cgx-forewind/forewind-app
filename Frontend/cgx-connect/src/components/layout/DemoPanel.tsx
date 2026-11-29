@@ -15,6 +15,7 @@ export function DemoPanel() {
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = useState<null | "yellow" | "red">(null);
   const stop = useRef(false);
+  const runId = useRef(0); // identifies the current auto-run so a stopped run can never resume or clear a newer one
   const s = useStore();
   const dm = s.dataMode;
   const adv = async (hours: number) => { try { await api.demoAdvance({ hours }); await s.refresh(); } catch (e) { s.toast({ tone: "critical", title: "Replay", body: (e as Error).message }); } };
@@ -22,13 +23,17 @@ export function DemoPanel() {
 
   const run = async (kind: "yellow" | "red") => {
     stop.current = false;
+    const id = ++runId.current;
     setAuto(kind);
     const st = useStore.getState();
+    const live = () => !stop.current && runId.current === id;
+    // every step is awaited (live mode: the backend call + snapshot refresh); a failed step ends the run instead of
+    // firing the following steps against a state that was never reached
     const step = async (fn: () => unknown | Promise<unknown>, ms: number) => {
-      if (stop.current) return false;
-      await fn();
+      if (!live()) return false;
+      if ((await fn()) === false) return false;
       await sleep(ms);
-      return !stop.current;
+      return live();
     };
     if (kind === "yellow") {
       go(roleHome.senior); st.setRole("senior");
@@ -38,19 +43,19 @@ export function DemoPanel() {
         (await step(() => st.showWindows(), 3200)) &&
         (await step(() => { go("#/senior/optimization"); }, 3000)) &&
         (await step(() => st.approvePlan(), 2500)) &&
-        (await step(() => { st.setRole("technician"); go("#/tech/task"); st.simulateDispatch(); }, 3200)) &&
-        (await step(() => { st.setRole("senior"); go("#/senior/engine"); st.completeMaintenance(); }, 2800)) &&
+        (await step(() => { st.setRole("technician"); go("#/tech/task"); return st.simulateDispatch(); }, 3200)) &&
+        (await step(() => { st.setRole("senior"); go("#/senior/engine"); return st.completeMaintenance(); }, 2800)) &&
         (await step(() => { st.setRole("executive"); go("#/exec/financial"); }, 0));
     } else {
       st.setRole("senior"); go("#/senior/engine");
       (await step(() => st.startNormal(), 1200)) &&
         (await step(() => st.triggerRed(), 2500)) &&
-        (await step(() => { st.setRole("technician"); go("#/tech/home"); st.simulateEmergencyCalls("decline_then_accept"); }, 7500)) &&
+        (await step(() => { st.setRole("technician"); go("#/tech/home"); return st.simulateEmergencyCalls("decline_then_accept"); }, 7500)) &&
         (await step(() => { st.setRole("senior"); go("#/senior/engine"); }, 3000)) &&
         (await step(() => st.completeMaintenance(), 2500)) &&
         (await step(() => { st.setRole("executive"); go("#/exec/dashboard"); }, 0));
     }
-    setAuto(null);
+    if (runId.current === id) setAuto(null);
   };
 
   const Step = ({ n, icon, label, onClick, tone = "default" }: { n: number; icon: React.ReactNode; label: string; onClick: () => void; tone?: "default" | "warn" | "crit" }) => (

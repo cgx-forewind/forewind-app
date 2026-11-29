@@ -42,7 +42,7 @@
 | Optimiser | `backend/app/intelligence/maintenance_optimizer.py` | `Σ kW × h × €/kWh`, hard constraints, never grants clearance |
 | Dispatch | `technician_dispatch.py` | qualification / access / availability gates, ETA estimate labelled as estimate |
 | Workflow | `orchestrator.py`, `services/tasks.py` | approval gate, bounded emergency calls, escalation, audit |
-| Agent | `llm_agent.py` | 16 tools, pydantic-validated, role allow-list per tool |
+| Agent | `llm_agent.py` | 18 tools, pydantic-validated, role allow-list per tool; see `docs/LLM_INTEGRATION.md` |
 
 ## Runtime data flow (one replay step)
 
