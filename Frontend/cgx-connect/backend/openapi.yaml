@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Team CGX Engine API
+  version: 1.0.0
+  description: |
+    Contract between the React frontend and your backend. The frontend polls GET /snapshot
+    (every VITE_POLL_MS) and re-reads it after each command. Types match src/contracts.ts and src/types.ts.
+    The UI never decides safety: windows are "constraints met · clearance pending" until a human confirms.
+servers:
+  - url: /api/engine
+    description: Proxied by server.mjs to BACKEND_URL
+security:
+  - bearer: []
+  - databricksForwarded: []
+paths:
+  /snapshot:
+    get:
+      summary: Everything the screens need, scoped to the signed-in user
+      description: |
+        Role comes from your identity provider (never from the client). For technicians, `assignment`, `call`,
+        `notices` and `upcomingTasks` MUST be filtered to that technician only.
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Snapshot" } } } }
+        "401": { description: Not signed in }
+  /turbines/{id}/telemetry:
+    get:
+      summary: Sensor history plus model expectation/residual for charts
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: hours, in: query, schema: { type: integer, default: 96 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TelemetryPoint" } } } } }
+  /reports:
+    get:
+      summary: Maintenance history, incidents, prediction-vs-observed, KPIs, 14-day trend
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ReportsPayload" } } } }
+  /assistant:
+    post:
+      summary: Role-aware chat. Call your LLM / Databricks Model Serving endpoint here (backend/model.mjs → chat()).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [role, message], properties: { role: { type: string, enum: [senior, executive, technician] }, message: { type: string }, turbineId: { type: string, nullable: true } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string }, refs: { type: array, items: { type: object, properties: { label: { type: string }, to: { type: string } } } }, report: { type: object, nullable: true } } } } } }
+  /plans/approve:
+    post:
+      summary: Senior engineer approves a maintenance window → backend creates job + starts technician selection
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [windowId], properties: { windowId: { type: string } } } } } }
+      responses: { "204": { description: Done }, "409": { description: Window not eligible / plan not pending } }
+  /plans/reject:
+    post:
+      summary: Reject the pending plan
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses: { "204": { description: Done } }
+  /assignments/{id}/accept:
+    post: { summary: Technician accepts, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "204": { description: Done } } }
+  /assignments/{id}/decline:
+    post:
+      summary: Technician declines → backend offers the next qualified candidate (or escalates)
+      parameters: [{ $ref: "#/components/parameters/id" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses: { "204": { description: Done } }
+  /assignments/{id}/advance:
+    post:
+      summary: Move status forward. Server MUST reject in_progress unless every safety checklist item is confirmed.
+      parameters: [{ $ref: "#/components/parameters/id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { $ref: "#/components/schemas/AssignStatus" }, clearance: { type: array, items: { type: boolean } } } } } } }
+      responses: { "204": { description: Done }, "409": { description: Clearance incomplete / invalid transition } }
+  /assignments/{id}/complete:
+    post:
+      summary: Technician submits completion notes → job completed, finance + model feedback updated
+      parameters: [{ $ref: "#/components/parameters/id" }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { notes: { type: string }, findings: { type: string } } } } } }
+      responses: { "204": { description: Done } }
+  /calls/respond:
+    post:
+      summary: Technician answers / declines the emergency call
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [action], properties: { action: { type: string, enum: [accept, decline] } } } } } }
+      responses: { "204": { description: Done } }
+  /notices/{id}/read:
+    post: { summary: Mark notification read, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "204": { description: Done } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+    databricksForwarded: { type: apiKey, in: header, name: X-Forwarded-Access-Token, description: "Databricks Apps forwards the user identity (X-Forwarded-Email / -Access-Token)." }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string } }
+  schemas:
+    AssignStatus: { type: string, enum: [offered, accepted, travelling, arrived, cleared, in_progress, completed, declined] }
+    Snapshot:
+      type: object
+      description: "Field-by-field types live in src/contracts.ts (Snapshot) and src/types.ts. A worked example is backend/sample/snapshot.sample.json."
+      required: [site, serverTime, dataAgeMin, me, fleet, predictions, technicians, events, windows, selectedWindowId, approval, candidates, selectionNote, assignment, call, notices, jobs, finance, scenario, upcomingTasks, safetyChecklist, activity]
+      properties:
+        site: { type: object, properties: { name: { type: string } } }
+        serverTime: { type: integer, description: epoch ms }
+        dataAgeMin: { type: number }
+        me: { type: object, properties: { role: { type: string, enum: [senior, executive, technician] }, techId: { type: string }, name: { type: string } } }
+        fleet: { type: array, items: { type: object, description: TurbineView } }
+        predictions: { type: object, additionalProperties: { type: object, description: Prediction } }
+        technicians: { type: array, items: { type: object, description: Technician } }
+        events: { type: array, items: { type: object, description: EngineEvent } }
+        windows: { type: array, items: { type: object, description: MaintWindow } }
+        selectedWindowId: { type: string, nullable: true }
+        approval: { type: string, enum: [none, pending, approved, rejected] }
+        candidates: { type: array, items: { type: object, description: Candidate } }
+        selectionNote: { type: string }
+        assignment: { type: object, nullable: true, description: Assignment }
+        call: { type: object, nullable: true, description: CallState }
+        notices: { type: array, items: { type: object, description: Notice } }
+        jobs: { type: array, items: { type: object, description: Job } }
+        finance: { type: object, description: "FinanceSummary — see src/engine/finance.ts" }
+        scenario: { type: object, properties: { kind: { type: string, enum: [none, yellow, red] }, turbineId: { type: string, nullable: true }, phase: { type: string } } }
+        upcomingTasks: { type: array, items: { type: object } }
+        safetyChecklist: { type: array, items: { type: string } }
+        activity: { type: array, items: { type: object } }
+    TelemetryPoint: { type: object, description: "See src/types.ts TelemetryPoint (temp, expected, residual, vibration, rpm, power, ambient, wind, anomaly, risk, riskLo, riskHi)" }
+    ReportsPayload: { type: object, description: "See src/contracts.ts ReportsPayload" }

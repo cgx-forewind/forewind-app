@@ -1,0 +1,182 @@
+{
+ "dataset": "siemens",
+ "name": "SCADA dataset of a 2 MW Siemens wind turbine drivetrain (gearbox bearing failure, Poland)",
+ "official_title": "SCADA dataset of a 2 MW SIEMENS wind turbine drivetrain located at a wind farm on the Baltic Sea coast in northern Poland",
+ "official_source": "https://data.mendeley.com/datasets/3sys4562ny/2",
+ "paper": null,
+ "doi": "10.17632/3sys4562ny.2",
+ "version": "2",
+ "record_id": "3sys4562ny",
+ "license": "CC BY 4.0",
+ "publication_date": "2026-09-01T13:47:20.643Z",
+ "downloaded_at": "2026-11-28T22:56:05+00:00",
+ "number_of_files": 1,
+ "files": [
+  {
+   "name": "scada_offshore_wind_turbine_poland.csv.zip",
+   "bytes": 220089,
+   "checksum_algo": "sha256",
+   "checksum": "2f236d1ba5e8a69a342c1e00b3aab464c4d8c1d53d869bfb9114161438b15276",
+   "checksum_verified": true,
+   "url": "https://data.mendeley.com/public-files/datasets/3sys4562ny/files/6ec258e5-57c4-4fa6-adba-78cbabd71bad/file_downloaded",
+   "extracted_files": 2
+  }
+ ],
+ "raw_path": "data/raw/siemens",
+ "inspection": {
+  "file": "scada_offshore_wind_turbine_poland.csv",
+  "rows": 4320,
+  "columns": [
+   "UNIX-TS",
+   "Active Power",
+   "Reactive power",
+   "Wind speed",
+   "Rotor speed",
+   "Generator speed",
+   "Voltage",
+   "Current",
+   "Generator temperature 1",
+   "Generator temperature 2",
+   "Gearbox temperature",
+   "Active power delivered",
+   "Reactive power delivered"
+  ],
+  "timestamp_column": "UNIX-TS",
+  "time_range": [
+   "2012-11-01 00:00:00",
+   "2012-11-30 23:50:00"
+  ],
+  "sampling_interval": "0 days 00:10:00",
+  "missing_values": 0,
+  "duplicated_timestamps": 0,
+  "describe": {
+   "Active Power": {
+    "count": 4320.0,
+    "mean": 564.313,
+    "std": 508.757,
+    "min": -3.561,
+    "25%": 190.959,
+    "50%": 444.297,
+    "75%": 788.818,
+    "max": 2516.133
+   },
+   "Reactive power": {
+    "count": 4320.0,
+    "mean": 120.948,
+    "std": 178.679,
+    "min": -61.487,
+    "25%": 0.0,
+    "50%": 58.643,
+    "75%": 159.837,
+    "max": 918.954
+   },
+   "Wind speed": {
+    "count": 4320.0,
+    "mean": 6.517,
+    "std": 2.277,
+    "min": 0.0,
+    "25%": 5.108,
+    "50%": 6.6,
+    "75%": 7.914,
+    "max": 13.752
+   },
+   "Rotor speed": {
+    "count": 4320.0,
+    "mean": 856.598,
+    "std": 294.333,
+    "min": 0.0,
+    "25%": 825.107,
+    "50%": 899.564,
+    "75%": 1046.454,
+    "max": 1160.825
+   },
+   "Generator speed": {
+    "count": 4320.0,
+    "mean": 853.721,
+    "std": 293.605,
+    "min": 0.0,
+    "25%": 822.418,
+    "50%": 896.646,
+    "75%": 1043.001,
+    "max": 1157.023
+   },
+   "Voltage": {
+    "count": 4320.0,
+    "mean": 664.732,
+    "std": 15.63,
+    "min": 0.0,
+    "25%": 661.168,
+    "50%": 664.318,
+    "75%": 667.93,
+    "max": 688.04
+   },
+   "Current": {
+    "count": 4320.0,
+    "mean": 498.228,
+    "std": 456.354,
+    "min": 0.0,
+    "25%": 163.08,
+    "50%": 387.337,
+    "75%": 697.583,
+    "max": 2243.886
+   },
+   "Generator temperature 1": {
+    "count": 4320.0,
+    "mean": 52.454,
+    "std": 9.889,
+    "min": -16.442,
+    "25%": 48.71,
+    "50%": 51.593,
+    "75%": 55.298,
+    "max": 98.962
+   },
+   "Generator temperature 2": {
+    "count": 4320.0,
+    "mean": 52.066,
+    "std": 9.17,
+    "min": 0.0,
+    "25%": 48.243,
+    "50%": 51.137,
+    "75%": 54.858,
+    "max": 96.455
+   },
+   "Gearbox temperature": {
+    "count": 4320.0,
+    "mean": 59.856,
+    "std": 8.535,
+    "min": 0.0,
+    "25%": 58.399,
+    "50%": 61.34,
+    "75%": 65.144,
+    "max": 70.551
+   },
+   "Active power delivered": {
+    "count": 4320.0,
+    "mean": 94.051,
+    "std": 84.798,
+    "min": 0.0,
+    "25%": 32.0,
+    "50%": 74.0,
+    "75%": 132.0,
+    "max": 420.0
+   },
+   "Reactive power delivered": {
+    "count": 4320.0,
+    "mean": 20.467,
+    "std": 29.556,
+    "min": 0.0,
+    "25%": 0.0,
+    "50%": 10.0,
+    "75%": 27.0,
+    "max": 153.0
+   }
+  },
+  "documented_failure": {
+   "component": "gearbox bearing",
+   "timestamp": "2012-11-09 13:00",
+   "sample_index": 1232,
+   "source": "dataset description (Mendeley Data 10.17632/3sys4562ny.2)"
+  },
+  "note": "Column named 'UNIX-TS' actually holds dd/mm/yyyy HH:MM strings. No ambient temperature, no status column, single turbine."
+ }
+}

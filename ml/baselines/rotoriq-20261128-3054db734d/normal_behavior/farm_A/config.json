@@ -1,0 +1,116 @@
+{
+ "farm": "A",
+ "channels": [
+  "gen_bearing_de",
+  "gen_bearing_nde",
+  "gearbox_bearing_hss",
+  "gearbox_oil",
+  "hydraulic_oil",
+  "gen_stator",
+  "transformer"
+ ],
+ "channel_meta": {
+  "gen_bearing_de": {
+   "cols": [
+    "sensor_13_avg"
+   ],
+   "label": "Generator bearing 2 (drive end) temperature",
+   "unit": "\u00b0C",
+   "component": "generator bearing",
+   "bearing": true
+  },
+  "gen_bearing_nde": {
+   "cols": [
+    "sensor_14_avg"
+   ],
+   "label": "Generator bearing 1 (non-drive end) temperature",
+   "unit": "\u00b0C",
+   "component": "generator bearing",
+   "bearing": true
+  },
+  "gearbox_bearing_hss": {
+   "cols": [
+    "sensor_11_avg"
+   ],
+   "label": "Gearbox high-speed-shaft bearing temperature",
+   "unit": "\u00b0C",
+   "component": "gearbox bearing",
+   "bearing": true
+  },
+  "gearbox_oil": {
+   "cols": [
+    "sensor_12_avg"
+   ],
+   "label": "Gearbox oil temperature",
+   "unit": "\u00b0C",
+   "component": "gearbox",
+   "bearing": false
+  },
+  "hydraulic_oil": {
+   "cols": [
+    "sensor_41_avg"
+   ],
+   "label": "Hydraulic group oil temperature",
+   "unit": "\u00b0C",
+   "component": "hydraulic group",
+   "bearing": false
+  },
+  "gen_stator": {
+   "cols": [
+    "sensor_15_avg",
+    "sensor_16_avg",
+    "sensor_17_avg"
+   ],
+   "label": "Generator stator winding temperature (mean of 3 phases)",
+   "unit": "\u00b0C",
+   "component": "generator",
+   "bearing": false
+  },
+  "transformer": {
+   "cols": [
+    "sensor_38_avg",
+    "sensor_39_avg",
+    "sensor_40_avg"
+   ],
+   "label": "HV transformer temperature (mean of 3 phases)",
+   "unit": "\u00b0C",
+   "component": "transformer",
+   "bearing": false
+  }
+ },
+ "features": [
+  "wind",
+  "power",
+  "rotor_rpm",
+  "gen_rpm",
+  "ambient",
+  "power_lag1",
+  "power_lag6",
+  "rotor_rpm_lag1",
+  "ambient_lag6",
+  "power_mean_1h",
+  "power_mean_6h",
+  "power_mean_24h",
+  "power_mean_72h",
+  "wind_mean_1h",
+  "wind_mean_6h",
+  "rotor_rpm_mean_1h",
+  "rotor_rpm_mean_6h",
+  "rotor_rpm_mean_24h",
+  "ambient_mean_6h",
+  "ambient_mean_24h",
+  "ambient_mean_72h",
+  "power_std_1h",
+  "power_std_6h",
+  "power_min_6h",
+  "power_max_6h",
+  "power_dev",
+  "rotor_rpm_dev",
+  "operating_frac_24h"
+ ],
+ "algorithm": "xgboost.XGBRegressor (native JSON)",
+ "seed": 42,
+ "quick_mode": false,
+ "site": "CARE Wind Farm A",
+ "status_mask": false
+}

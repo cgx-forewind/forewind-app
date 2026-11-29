@@ -1,0 +1,98 @@
+{
+ "model": "failure_classifier",
+ "algorithm_planned": "xgboost.XGBClassifier + isotonic calibration on a separate calibration split",
+ "status": "not_trained",
+ "readiness": "unavailable",
+ "independent_documented_bearing_failures": 7,
+ "care_bearing_failure_groups": [
+  {
+   "farm": "A",
+   "group": 0,
+   "asset_id": 0,
+   "event_ids": [
+    0
+   ],
+   "descriptions": [
+    "Generator bearing failure"
+   ],
+   "partition": "validation"
+  },
+  {
+   "farm": "A",
+   "group": 11,
+   "asset_id": 10,
+   "event_ids": [
+    40
+   ],
+   "descriptions": [
+    "Generator bearing failure"
+   ],
+   "partition": "test"
+  },
+  {
+   "farm": "A",
+   "group": 18,
+   "asset_id": 21,
+   "event_ids": [
+    51
+   ],
+   "descriptions": [
+    "Gearbox bearings damaged"
+   ],
+   "partition": "validation"
+  },
+  {
+   "farm": "B",
+   "group": 8,
+   "asset_id": 6,
+   "event_ids": [
+    53
+   ],
+   "descriptions": [
+    "Rotor Bearing 2 - Damage"
+   ],
+   "partition": "test"
+  },
+  {
+   "farm": "B",
+   "group": 10,
+   "asset_id": 12,
+   "event_ids": [
+    77
+   ],
+   "descriptions": [
+    "Turbine is in standstill since 01.08 due to rotorbearing damage."
+   ],
+   "partition": "validation"
+  },
+  {
+   "farm": "B",
+   "group": 14,
+   "asset_id": 7,
+   "event_ids": [
+    27
+   ],
+   "descriptions": [
+    "Turbine is stopped due to a main bearing damage"
+   ],
+   "partition": "validation"
+  }
+ ],
+ "siemens_gearbox_bearing_failure": 1,
+ "per_partition_care": {
+  "validation": 4,
+  "test": 2
+ },
+ "requirement": {
+  "min_independent_failures": 30,
+  "min_per_partition": 10,
+  "horizon_days": 7,
+  "also_required": [
+   "failure timestamps confirmed by maintenance records (CARE event_end marks the end of the labelled anomaly, not a verified failure time)",
+   "comparable sensor definitions across the failures",
+   "censoring information (maintenance interventions, observation end)"
+  ]
+ },
+ "reason": "Only 7 independent documented bearing-failure episodes exist across the available real datasets (minimum 30). A classifier trained on this would be uncalibratable and misleading, so none is trained. failure_probability and failure_horizon_days are returned as null.",
+ "fallback": "anomaly-based risk index with green / yellow / red levels calibrated on validation events (see anomaly_detector)."
+}

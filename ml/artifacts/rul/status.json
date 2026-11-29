@@ -1,0 +1,22 @@
+{
+ "model": "rul",
+ "algorithm_planned": "xgboost.XGBRegressor (quantile objectives for the uncertainty band)",
+ "status": "not_trained",
+ "readiness": "unavailable",
+ "run_to_failure_bearing_lifecycles_available": 6,
+ "requirement": {
+  "min_independent_lifecycles": 20,
+  "also_required": [
+   "verified failure timestamps",
+   "the full degradation period before the failure (CARE prediction windows cover days to weeks only)",
+   "lifecycle-level train/validation/test split"
+  ]
+ },
+ "reason": "6 bearing episodes with short prediction windows and unverified failure timestamps cannot support a validated turbine RUL model (minimum 20 independent lifecycles). remaining_useful_life_days is returned as null.",
+ "experimental_output": {
+  "name": "degradation_trend",
+  "definition": "least-squares slope of the 24 h mean standardised residual of the most deviating bearing channel over the last 72 h, in sigma per day",
+  "label": "experimental \u2014 a trend indicator, not a time-to-failure estimate; never used as a deadline or safety margin by the optimiser"
+ },
+ "laboratory_data_policy": "XJTU-SY accelerated-life durations are not mapped to wind-turbine days-to-failure."
+}

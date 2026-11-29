@@ -1,0 +1,117 @@
+"""Central configuration. Everything is overridable through environment variables (see .env.example).
+
+All operational thresholds below are DEMONSTRATION values. They are not SKF-approved safety limits and are
+labelled "simulated policy" wherever they are surfaced by the API.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_dotenv() -> None:
+    """Minimal .env reader (no dependency). Real environment variables always win."""
+    f = ROOT / ".env"
+    if not f.exists():
+        return
+    for line in f.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, _, v = line.partition("=")
+        v = v.split(" #", 1)[0].strip().strip('"').strip("'")
+        os.environ.setdefault(k.strip(), v)
+
+
+_load_dotenv()
+
+
+def _f(name: str, default: float) -> float:
+    return float(os.environ.get(name, default))
+
+
+def _i(name: str, default: int) -> int:
+    return int(os.environ.get(name, default))
+
+
+def _s(name: str, default: str = "") -> str:
+    return os.environ.get(name, default)
+
+
+@dataclass(frozen=True)
+class Settings:
+    # --- paths
+    artifacts_dir: Path = field(default_factory=lambda: Path(_s("ROTORIQ_ARTIFACTS_DIR", str(ROOT / "ml" / "artifacts"))))
+    frontend_dist: Path = field(default_factory=lambda: Path(_s("ROTORIQ_FRONTEND_DIST", str(ROOT / "Frontend" / "cgx-connect" / "dist"))))
+    # SQLite is for local development only. On Databricks set DATABASE_URL to the Lakebase (Postgres) connection string.
+    database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'rotoriq.sqlite').as_posix()}"))
+
+    # --- auth
+    # demo        : role comes from the X-Demo-Role header (role switcher). NOT authentication. Local/hackathon demo only.
+    # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through ROTORIQ_USER_ROLES.
+    auth_mode: str = field(default_factory=lambda: _s("ROTORIQ_AUTH_MODE", "demo"))
+    user_roles: str = field(default_factory=lambda: _s("ROTORIQ_USER_ROLES", ""))  # "a@x.com=senior,b@x.com=executive,c@x.com=technician:T-01"
+    default_role: str = field(default_factory=lambda: _s("ROTORIQ_DEFAULT_ROLE", ""))  # databricks mode: role for unmapped users ("" = 403)
+    cors_origins: str = field(default_factory=lambda: _s("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"))
+
+    # --- LLM (Databricks Foundation Model / AI Gateway endpoint, OpenAI-compatible chat API). No other provider is supported.
+    databricks_host: str = field(default_factory=lambda: _s("DATABRICKS_HOST"))
+    databricks_token: str = field(default_factory=lambda: _s("DATABRICKS_TOKEN"))
+    llm_endpoint: str = field(default_factory=lambda: _s("LLM_ENDPOINT"))
+    llm_timeout_s: float = field(default_factory=lambda: _f("LLM_TIMEOUT_S", 45))
+
+    # --- maintenance optimiser (SIMULATED POLICY — not SKF-approved limits)
+    wind_limit_ms: float = field(default_factory=lambda: _f("MAINT_WIND_LIMIT_MS", 12.0))
+    gust_limit_ms: float = field(default_factory=lambda: _f("MAINT_GUST_LIMIT_MS", 17.0))
+    # The CARE 10-min 'maximum wind' channel shows implausible gust factors (median max/mean ~2, spikes > 40 m/s at
+    # 5 m/s mean), so by default it is NOT used as a hard constraint (set MAINT_USE_GUST_CHANNEL=1 to enforce it).
+    use_gust_channel: bool = field(default_factory=lambda: _s("MAINT_USE_GUST_CHANNEL", "0") == "1")
+    maint_duration_h: int = field(default_factory=lambda: _i("MAINT_DURATION_H", 8))
+    min_lead_h: float = field(default_factory=lambda: _f("MAINT_MIN_LEAD_H", 6))
+    daylight_start_h: int = field(default_factory=lambda: _i("MAINT_DAYLIGHT_START_H", 7))
+    daylight_end_h: int = field(default_factory=lambda: _i("MAINT_DAYLIGHT_END_H", 19))
+    planning_horizon_d: int = field(default_factory=lambda: _i("MAINT_PLANNING_HORIZON_D", 7))
+    yellow_service_by_d: float = field(default_factory=lambda: _f("MAINT_YELLOW_SERVICE_BY_D", 7))
+    safety_margin_h: float = field(default_factory=lambda: _f("MAINT_SAFETY_MARGIN_H", 24))
+    weather_source: str = field(default_factory=lambda: _s("WEATHER_SOURCE", "hindcast"))  # hindcast | synthetic
+    price_source: str = field(default_factory=lambda: _s("PRICE_SOURCE", "synthetic"))  # synthetic | csv:<path>
+    missing_forecast_policy: str = field(default_factory=lambda: _s("MISSING_FORECAST_POLICY", "synthetic"))  # ineligible | synthetic
+
+    # --- finance assumptions (SIMULATED — not SKF or customer data)
+    planned_job_cost: float = field(default_factory=lambda: _f("FIN_PLANNED_JOB_COST", 41800))
+    emergency_job_cost: float = field(default_factory=lambda: _f("FIN_EMERGENCY_JOB_COST", 58600))
+    reactive_failure_cost: float = field(default_factory=lambda: _f("FIN_REACTIVE_FAILURE_COST", 236000))
+
+    # --- emergency dispatch
+    max_call_attempts: int = field(default_factory=lambda: _i("EMERGENCY_MAX_ATTEMPTS", 3))
+
+    # Rated power ASSUMPTIONS per CARE farm (power is published normalised). Format "A=2000,B=5000".
+    rated_kw_raw: str = field(default_factory=lambda: _s("ROTORIQ_RATED_KW", "A=2000,B=5000"))
+    seed_demo_ledger: bool = field(default_factory=lambda: _s("ROTORIQ_SEED_DEMO_LEDGER", "1") == "1")
+
+    site_name: str = field(default_factory=lambda: _s("SITE_NAME", "RotorIQ — no scenario running"))
+
+    @property
+    def rated_kw(self) -> dict:
+        return {k.strip(): float(v) for k, v in (x.split("=") for x in self.rated_kw_raw.split(",") if "=" in x)}
+
+    @property
+    def llm_configured(self) -> bool:
+        return bool(self.databricks_host and self.llm_endpoint and (self.databricks_token or os.environ.get("DATABRICKS_CLIENT_ID")))
+
+
+settings = Settings()
+
+SAFETY_CHECKLIST = [
+    "Permit-to-work issued and signed by the control room",
+    "Turbine locked out / tagged out and rotor lock engaged",
+    f"Wind at nacelle height confirmed ≤ {settings.wind_limit_ms:g} m/s (simulated site rule)",
+    "Fall-protection and rescue plan briefed to the crew",
+]
+
+REQUIRED_SKILL = "Drivetrain bearing replacement"
+REQUIRED_CERTS = ["GWO Basic Safety", "GWO Working at Heights", "Bearing installation (sim.)"]
+REQUIRED_EQUIPMENT = ["Hydraulic bearing puller", "Torque kit", "Fall-arrest set"]

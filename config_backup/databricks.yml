@@ -1,0 +1,49 @@
+# Databricks Asset Bundle — prepared, NOT deployed (no workspace credentials were available when this was written).
+#   databricks bundle validate -t dev && databricks bundle deploy -t dev
+#   databricks bundle run rotoriq_training -t dev        # Bronze -> Silver -> Gold -> train -> register
+#   databricks bundle run rotoriq_app -t dev             # start the app
+bundle:
+  name: rotoriq
+
+variables:
+  catalog: { default: main, description: Unity Catalog catalog }
+  schema: { default: rotoriq, description: Schema for Bronze/Silver/Gold tables and the registered models }
+  volume: { default: raw, description: UC Volume that holds the downloaded datasets }
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+resources:
+  jobs:
+    rotoriq_training:
+      name: rotoriq-training
+      tasks:
+        - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ./ml/notebooks/01_bronze_ingest.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}", volume: "${var.volume}" }
+          environment_key: ml
+        - task_key: silver_gold
+          depends_on: [{ task_key: bronze_ingest }]
+          notebook_task:
+            notebook_path: ./ml/notebooks/02_silver_gold.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}", volume: "${var.volume}" }
+          environment_key: ml
+        - task_key: train_register
+          depends_on: [{ task_key: silver_gold }]
+          notebook_task:
+            notebook_path: ./ml/notebooks/03_train_register.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}", volume: "${var.volume}" }
+          environment_key: ml
+      environments:
+        - environment_key: ml
+          spec:
+            client: "2"
+            dependencies: ["-r ../requirements.txt"]
+  apps:
+    rotoriq_app:
+      name: rotoriq
+      description: RotorIQ predictive-maintenance engine + web app (Team CGX)
+      source_code_path: .

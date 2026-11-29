@@ -1,0 +1,271 @@
+{
+ "version": "rotoriq-20261128-3054db734d",
+ "created_at": "2026-11-28T23:46:04+00:00",
+ "farms": [
+  "A",
+  "B"
+ ],
+ "quick_mode": false,
+ "seed": 42,
+ "training_data": {
+  "care": {
+   "doi": "10.5281/zenodo.15846963",
+   "version": "zenodo record 15846963",
+   "license": "cc-by-sa-4.0",
+   "downloaded_at": "2026-11-28T22:56:04+00:00",
+   "checksums": [
+    {
+     "CARE_To_Compare.zip": "2547b58c21ac8c242d13232860cf500c"
+    }
+   ]
+  },
+  "siemens": {
+   "doi": "10.17632/3sys4562ny.2",
+   "version": "2",
+   "license": "CC BY 4.0",
+   "downloaded_at": "2026-11-28T22:56:05+00:00",
+   "checksums": [
+    {
+     "scada_offshore_wind_turbine_poland.csv.zip": "2f236d1ba5e8a69a342c1e00b3aab464c4d8c1d53d869bfb9114161438b15276"
+    }
+   ]
+  },
+  "greek": {
+   "doi": "10.5281/zenodo.14546480",
+   "version": "zenodo record 14546480",
+   "license": "cc-by-4.0",
+   "downloaded_at": "2026-11-28T22:56:36+00:00",
+   "checksums": [
+    {
+     "SCADA__monitoring_dataset_2020.xlsx": "a586c4d972bc4804a8de29c75870905e"
+    }
+   ]
+  }
+ },
+ "durations_seconds": {
+  "anomaly_detector": 44.3,
+  "failure_classifier_gate": 0.1,
+  "rul_gate": 0.1,
+  "external_validation": 6.1,
+  "replay_pack": 1.4
+ },
+ "environment": {
+  "python": "3.11.9",
+  "xgboost": "3.2.0",
+  "sklearn": "1.9.1",
+  "pandas": "3.1.1",
+  "numpy": "2.4.6"
+ },
+ "models": {
+  "normal_behavior": {
+   "status": "trained",
+   "farms": [
+    "A",
+    "B"
+   ]
+  },
+  "anomaly_detector": {
+   "status": "trained",
+   "farms": [
+    "A",
+    "B"
+   ]
+  },
+  "failure_classifier": {
+   "status": "not_trained"
+  },
+  "rul": {
+   "status": "not_trained"
+  }
+ },
+ "files": {
+  "anomaly_detector/farm_A/config.json": {
+   "sha256": "5c417e5b4b1ee2ef5ac5fd4eade9a2f33b211db6b33f2bd39da88208a07def28",
+   "bytes": 2433
+  },
+  "anomaly_detector/farm_A/iforest_raw.joblib": {
+   "sha256": "47f6aed3842885acdf21eaf279b77bf5af7e26fced23ad5127b78959614a64cb",
+   "bytes": 2754845
+  },
+  "anomaly_detector/farm_A/iforest_residual.joblib": {
+   "sha256": "96a5b97fffa92d47f272c9010bd973baafc4395965a3c6ea6fa15327857c397e",
+   "bytes": 2013165
+  },
+  "anomaly_detector/farm_A/metrics.json": {
+   "sha256": "3028f52fe4b31431e19fc0159ad4ee286b1d746a37a142b2f9388ede195ee35a",
+   "bytes": 31816
+  },
+  "anomaly_detector/farm_A/MODEL_CARD.md": {
+   "sha256": "6980cdc4bbaae14b28745165a705375eb8d98495b1e6cab747275b70aa397c59",
+   "bytes": 1514
+  },
+  "anomaly_detector/farm_B/config.json": {
+   "sha256": "e6c1c95a3c0c2e185d592f902fb574eac966e8f28cf94f6d54073e498195e0ea",
+   "bytes": 2711
+  },
+  "anomaly_detector/farm_B/iforest_raw.joblib": {
+   "sha256": "481ba6a6c146bb3ba33b0d53b91e7acb0fb3c37270640b4288a67a5039c3b79c",
+   "bytes": 2258029
+  },
+  "anomaly_detector/farm_B/iforest_residual.joblib": {
+   "sha256": "999f0d8dea766f680858dd85e7eaaf6b65c6ee98188355861fbade9bda10b172",
+   "bytes": 1705901
+  },
+  "anomaly_detector/farm_B/metrics.json": {
+   "sha256": "8df6fbac1dc5a136d71b60a6b8f083b7dfe9afcff9e267191d181884392e37c5",
+   "bytes": 22180
+  },
+  "anomaly_detector/farm_B/MODEL_CARD.md": {
+   "sha256": "c9ef2a8b74531f91fd30eb0e9efbc19eabac04d67917cf5d0ea005816ed5d4a3",
+   "bytes": 1457
+  },
+  "evaluation_metrics.json": {
+   "sha256": "479d450a37e791ca8e3ec64e919ad1a5a69acfa12587d052efd8f79fcad20cbe",
+   "bytes": 143020
+  },
+  "external_validation/siemens.json": {
+   "sha256": "efd135df3486afd855bb98677242a5ebb713a51f56dfb9019644265215e7fad8",
+   "bytes": 2221
+  },
+  "failure_classifier/MODEL_CARD.md": {
+   "sha256": "7b44676fd0f73c3d69c3e7f6cacd4214c9a05c7c267759895a36a373586fb6cb",
+   "bytes": 855
+  },
+  "failure_classifier/status.json": {
+   "sha256": "e42649b3c4241aae6955b1865b2c175d3a3c975ff7e7a9b61ed631fb75e68168",
+   "bytes": 2395
+  },
+  "normal_behavior/farm_A/config.json": {
+   "sha256": "ebee5f361762cd71234d4a54e7b0c60627a384a4fa4ea3b57cf6a92a75566706",
+   "bytes": 2437
+  },
+  "normal_behavior/farm_A/gearbox_bearing_hss.json": {
+   "sha256": "8234b8e9584a509f602350f1888024e46faf111f1fd226211c24c113013add7c",
+   "bytes": 5372730
+  },
+  "normal_behavior/farm_A/gearbox_oil.json": {
+   "sha256": "4e0449a80f522f7a2197227f0fd9163bb80d127c2b773aab3e7ee73cc10dbb60",
+   "bytes": 5294895
+  },
+  "normal_behavior/farm_A/gen_bearing_de.json": {
+   "sha256": "2199dcfaf51fd8d36282cb246ce50aab24da7796889730247f6748ab74d022d8",
+   "bytes": 984447
+  },
+  "normal_behavior/farm_A/gen_bearing_nde.json": {
+   "sha256": "b8080c75b13988251b07329b5142d3b98531a97db486cfbe728a5fd1a2b5ce09",
+   "bytes": 282589
+  },
+  "normal_behavior/farm_A/gen_stator.json": {
+   "sha256": "a98b7841b7c6008cc55595b3d80c0cfddb31019793cade42b85614da88a6cc5d",
+   "bytes": 593479
+  },
+  "normal_behavior/farm_A/hydraulic_oil.json": {
+   "sha256": "c8079bcb4a1b1fdfb2167182d58c372ffb26fc3c82bc7866056554762c59b17a",
+   "bytes": 5512735
+  },
+  "normal_behavior/farm_A/metrics.json": {
+   "sha256": "bf251f249fef940184fecd176854e42d208a5d9676d3385f2f5200ae180bb5a1",
+   "bytes": 28236
+  },
+  "normal_behavior/farm_A/MODEL_CARD.md": {
+   "sha256": "866e980bc1529f327428becf0c74476ac58766b2222742f649f5cf9c6bab175b",
+   "bytes": 1826
+  },
+  "normal_behavior/farm_A/residual_stats.json": {
+   "sha256": "e1a0285211e527e8bcdfbd313e1512f6814bf60d6978f1889cf35852e096097b",
+   "bytes": 6375
+  },
+  "normal_behavior/farm_A/transformer.json": {
+   "sha256": "661ba8597f275e61bfbecbcfd7a920627ca4fd6e28b236cafaaa9254c7115750",
+   "bytes": 5459269
+  },
+  "normal_behavior/farm_B/config.json": {
+   "sha256": "638066fb6cc9de57eb1c8f4e5166ab28c7377fc430c01a4b07e8cf40d4ef782f",
+   "bytes": 2587
+  },
+  "normal_behavior/farm_B/drivetrain_vibration.json": {
+   "sha256": "dd06b9ff7085cb9417993152b706ea8fff166292ce1d66e8cef571513d5db93b",
+   "bytes": 3018260
+  },
+  "normal_behavior/farm_B/gearbox_bearing.json": {
+   "sha256": "b8e860bb9e46ea68d31d6e1c723b050c3d3824ee8a2afb4865f7585bf0a9dc45",
+   "bytes": 5349303
+  },
+  "normal_behavior/farm_B/gearbox_oil.json": {
+   "sha256": "30d8ce389f7d8e0fff2550d22390d90b9ce7e5330d6c616db0a9afbe91426224",
+   "bytes": 5320709
+  },
+  "normal_behavior/farm_B/gen_bearing_1.json": {
+   "sha256": "a6a406fc66aed04d9ea70c6e0b98b6b8b12e33921cb6768f115454b5ed919faa",
+   "bytes": 233572
+  },
+  "normal_behavior/farm_B/gen_bearing_2.json": {
+   "sha256": "7c0997cf13c86a0263e7cb696fd03f1210a940dc84bb6eb17f777bcd8e20697c",
+   "bytes": 2825026
+  },
+  "normal_behavior/farm_B/metrics.json": {
+   "sha256": "8e61dead0575b19268c419c8cfea2367dd8f09dc7aaf41f1a76ac071bcd50993",
+   "bytes": 39666
+  },
+  "normal_behavior/farm_B/MODEL_CARD.md": {
+   "sha256": "2d4d8364c83e6e3e58ebbc0b23d67d9ebc4f349887abd7192f910d2e63ae1af5",
+   "bytes": 1933
+  },
+  "normal_behavior/farm_B/residual_stats.json": {
+   "sha256": "154d0d6b2ec9328a79a7d70cdb06365d338ab413c8a884bba910cada5cbffe04",
+   "bytes": 12279
+  },
+  "normal_behavior/farm_B/rotor_bearing_1.json": {
+   "sha256": "c692bfb52cbccd8d042bb0fdeae75334e3c48c4a22b4235f8ebf29e8d363dc3e",
+   "bytes": 1530614
+  },
+  "normal_behavior/farm_B/rotor_bearing_2.json": {
+   "sha256": "4c6cc14faa94820ccabf78ec2a2f3c26f030c673a17cf3d608dc9f8067c23813",
+   "bytes": 1533148
+  },
+  "normal_behavior/farm_B/transformer_cell.json": {
+   "sha256": "303b48622b0990ea4a2cc13ef0deda637f35dfd00b70556558579a7fcee5d2a5",
+   "bytes": 1449744
+  },
+  "preprocessing/curves_farm_A.json": {
+   "sha256": "8319d6ec39a559eb4b5c04c2f12c3f0bd9dd35563b48a77e6ee015fe6c0596fa",
+   "bytes": 6161
+  },
+  "preprocessing/curves_farm_B.json": {
+   "sha256": "936954ec8bcf9ba3ace7f16c16b99ca08f4943a3b7076d69a0dddb35b14acd61",
+   "bytes": 11288
+  },
+  "preprocessing/feature_schema_farm_A.json": {
+   "sha256": "065ec5160e614d76149073e3ff8c8b8342d716ed26a9811be639e87cfe523c72",
+   "bytes": 2014
+  },
+  "preprocessing/feature_schema_farm_B.json": {
+   "sha256": "b44ba62e67dfa63e0470723b2cca89dda24c014b440f53d46ac7bd6dfd53e622",
+   "bytes": 2143
+  },
+  "replay/catalog.json": {
+   "sha256": "9f1a0804e74cb963bbab711755fce83365c68b7adba7b39806871d3821b8261b",
+   "bytes": 23382
+  },
+  "replay/farm_A_event_40.parquet": {
+   "sha256": "8fe8a08dbac311f387a116dadadb61bdf34d8094359f62b3749b65d0bfbe483d",
+   "bytes": 3118146
+  },
+  "replay/farm_B_event_21.parquet": {
+   "sha256": "dcd733298895df137e0cb070b2676601edbd18f9ba0281df5bb34977f74e0fb6",
+   "bytes": 4378870
+  },
+  "replay/farm_B_event_53.parquet": {
+   "sha256": "c5a43a2a1c9e809f5e64325acaa8088d64245d0cdb2fb7913af854f8ef8954c4",
+   "bytes": 6426218
+  },
+  "rul/MODEL_CARD.md": {
+   "sha256": "ffe448856bf40ccf688810dc078faa8fafbecd782adb3041d1533c6464d7a323",
+   "bytes": 662
+  },
+  "rul/status.json": {
+   "sha256": "4d18da2d6e40f16be357ccce6052626cd98301c648b87aaf4f0f7333ec782505",
+   "bytes": 1206
+  }
+ }
+}

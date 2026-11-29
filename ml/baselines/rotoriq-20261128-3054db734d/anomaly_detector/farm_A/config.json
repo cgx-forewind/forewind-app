@@ -1,0 +1,114 @@
+{
+ "farm": "A",
+ "chosen": "combined",
+ "selection_rule": "highest CARE score on validation events (ties -> combined)",
+ "normalisation": {
+  "combined": {
+   "q50": 0.4125505699657571,
+   "q999": 0.6145949031467141
+  },
+  "iforest_raw": {
+   "q50": 0.46536196806726404,
+   "q999": 0.6361755072785212
+  }
+ },
+ "raw_scaler": {
+  "mean": [
+   6.0595135011738535,
+   0.26272213168574177,
+   9.399253014107495,
+   1070.2894141110992,
+   20.16182,
+   43.567745,
+   46.945535,
+   51.73139,
+   47.72564,
+   38.27617,
+   64.60327165453911,
+   68.29446002433777
+  ],
+  "scale": [
+   3.627001229376837,
+   0.32473154213161687,
+   5.510676989559416,
+   609.3145174657742,
+   5.643238812852154,
+   13.188980652094079,
+   15.950293370207438,
+   9.948746086205434,
+   6.812019275074311,
+   8.386312666950895,
+   27.212963804997916,
+   15.441543922013517
+  ],
+  "columns": [
+   "wind",
+   "power",
+   "rotor_rpm",
+   "gen_rpm",
+   "ambient",
+   "gen_bearing_de",
+   "gen_bearing_nde",
+   "gearbox_bearing_hss",
+   "gearbox_oil",
+   "hydraulic_oil",
+   "gen_stator",
+   "transformer"
+  ]
+ },
+ "thresholds": {
+  "pointwise": 0.08695044538893365,
+  "yellow": 0.3239547112045262,
+  "red": 0.7269678732171283,
+  "healthy_median": 0.0,
+  "exit_factor": 0.8,
+  "exit_hold_rows": 36
+ },
+ "isolation_forest_params": {
+  "n_estimators": 200,
+  "contamination": "auto",
+  "random_state": 42,
+  "n_jobs": 8
+ },
+ "residual_features": [
+  "z_gen_bearing_de",
+  "zm6_gen_bearing_de",
+  "zm24_gen_bearing_de",
+  "z_gen_bearing_nde",
+  "zm6_gen_bearing_nde",
+  "zm24_gen_bearing_nde",
+  "z_gearbox_bearing_hss",
+  "zm6_gearbox_bearing_hss",
+  "zm24_gearbox_bearing_hss",
+  "z_gearbox_oil",
+  "zm6_gearbox_oil",
+  "zm24_gearbox_oil",
+  "z_hydraulic_oil",
+  "zm6_hydraulic_oil",
+  "zm24_hydraulic_oil",
+  "z_gen_stator",
+  "zm6_gen_stator",
+  "zm24_gen_stator",
+  "z_transformer",
+  "zm6_transformer",
+  "zm24_transformer"
+ ],
+ "raw_features": [
+  "wind",
+  "power",
+  "rotor_rpm",
+  "gen_rpm",
+  "ambient",
+  "gen_bearing_de",
+  "gen_bearing_nde",
+  "gearbox_bearing_hss",
+  "gearbox_oil",
+  "hydraulic_oil",
+  "gen_stator",
+  "transformer"
+ ],
+ "persist_rows": 72,
+ "quick_mode": false,
+ "seed": 42,
+ "risk_index_note": "piecewise-linear map of the 12 h persistent detector score: healthy median -> 0, yellow -> 0.35, red -> 0.75. Not a probability."
+}

@@ -1,0 +1,121 @@
+{
+ "farm": "B",
+ "chosen": "cusum",
+ "selection_rule": "highest CARE score on validation events (ties -> combined)",
+ "normalisation": {
+  "combined": {
+   "q50": 0.3901596871748989,
+   "q999": 0.6348803326787626
+  },
+  "iforest_raw": {
+   "q50": 0.42153937150553805,
+   "q999": 0.6615453165607253
+  }
+ },
+ "raw_scaler": {
+  "mean": [
+   8.674377350899428,
+   0.3850359147853515,
+   7.582747941838149,
+   876.4733792871308,
+   12.5661290014139,
+   43.93006854901552,
+   49.28847395014048,
+   56.76861469659328,
+   51.52304764900207,
+   58.871399241285324,
+   56.06006269865036,
+   65.22156515142441,
+   0.4047051494260132
+  ],
+  "scale": [
+   4.535738409252586,
+   0.32006636115608733,
+   3.0075761537197634,
+   345.85332490996035,
+   5.18809689525294,
+   5.831913218396383,
+   6.503275692332573,
+   12.244685123390601,
+   7.783670166403791,
+   5.8384825501586235,
+   5.513709654747546,
+   16.562032193789047,
+   0.25805111218974264
+  ],
+  "columns": [
+   "wind",
+   "power",
+   "rotor_rpm",
+   "gen_rpm",
+   "ambient",
+   "rotor_bearing_1",
+   "rotor_bearing_2",
+   "gen_bearing_1",
+   "gen_bearing_2",
+   "gearbox_bearing",
+   "gearbox_oil",
+   "transformer_cell",
+   "drivetrain_vibration"
+  ]
+ },
+ "thresholds": {
+  "pointwise": 278.6318719929545,
+  "yellow": 516.0959652743658,
+  "red": 1353.4366797200478,
+  "healthy_median": 76.10931665768472,
+  "exit_factor": 0.8,
+  "exit_hold_rows": 36
+ },
+ "isolation_forest_params": {
+  "n_estimators": 200,
+  "contamination": "auto",
+  "random_state": 42,
+  "n_jobs": 8
+ },
+ "residual_features": [
+  "z_rotor_bearing_1",
+  "zm6_rotor_bearing_1",
+  "zm24_rotor_bearing_1",
+  "z_rotor_bearing_2",
+  "zm6_rotor_bearing_2",
+  "zm24_rotor_bearing_2",
+  "z_gen_bearing_1",
+  "zm6_gen_bearing_1",
+  "zm24_gen_bearing_1",
+  "z_gen_bearing_2",
+  "zm6_gen_bearing_2",
+  "zm24_gen_bearing_2",
+  "z_gearbox_bearing",
+  "zm6_gearbox_bearing",
+  "zm24_gearbox_bearing",
+  "z_gearbox_oil",
+  "zm6_gearbox_oil",
+  "zm24_gearbox_oil",
+  "z_transformer_cell",
+  "zm6_transformer_cell",
+  "zm24_transformer_cell",
+  "z_drivetrain_vibration",
+  "zm6_drivetrain_vibration",
+  "zm24_drivetrain_vibration"
+ ],
+ "raw_features": [
+  "wind",
+  "power",
+  "rotor_rpm",
+  "gen_rpm",
+  "ambient",
+  "rotor_bearing_1",
+  "rotor_bearing_2",
+  "gen_bearing_1",
+  "gen_bearing_2",
+  "gearbox_bearing",
+  "gearbox_oil",
+  "transformer_cell",
+  "drivetrain_vibration"
+ ],
+ "persist_rows": 72,
+ "quick_mode": false,
+ "seed": 42,
+ "risk_index_note": "piecewise-linear map of the 12 h persistent detector score: healthy median -> 0, yellow -> 0.35, red -> 0.75. Not a probability."
+}

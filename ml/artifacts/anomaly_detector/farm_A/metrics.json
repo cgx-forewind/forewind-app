@@ -1,0 +1,1204 @@
+{
+ "farm": "A",
+ "quick_mode": false,
+ "n_healthy_rows_iforest": 200000,
+ "chosen_detector": "combined",
+ "thresholds": {
+  "pointwise": 0.08695044538893365,
+  "yellow": 0.3239547112045262,
+  "red": 0.7269678732171283,
+  "healthy_median": 0.0,
+  "exit_factor": 0.8,
+  "exit_hold_rows": 36
+ },
+ "level_calibration": {
+  "yellow": 0.3239547112045262,
+  "red": 0.7269678732171283,
+  "healthy_median": 0.0,
+  "validation_event_counts_at_yellow": {
+   "tp": 5,
+   "fp": 2,
+   "fn": 2,
+   "f05": 0.7142857142857143
+  },
+  "validation_peaks": [
+   {
+    "event_id": 0,
+    "label": "anomaly",
+    "peak": 0.8486460813757166
+   },
+   {
+    "event_id": 3,
+    "label": "normal",
+    "peak": 0.2123093073693993
+   },
+   {
+    "event_id": 10,
+    "label": "anomaly",
+    "peak": 0.15841401755105727
+   },
+   {
+    "event_id": 13,
+    "label": "normal",
+    "peak": 0.6608798847428439
+   },
+   {
+    "event_id": 17,
+    "label": "normal",
+    "peak": 0.07399839234550257
+   },
+   {
+    "event_id": 24,
+    "label": "normal",
+    "peak": 0.6179152701824997
+   },
+   {
+    "event_id": 25,
+    "label": "normal",
+    "peak": 0.2371756698539273
+   },
+   {
+    "event_id": 26,
+    "label": "anomaly",
+    "peak": 0.3381492056895885
+   },
+   {
+    "event_id": 42,
+    "label": "anomaly",
+    "peak": 0.23026453760931465
+   },
+   {
+    "event_id": 45,
+    "label": "anomaly",
+    "peak": 0.5720937194037667
+   },
+   {
+    "event_id": 51,
+    "label": "anomaly",
+    "peak": 0.33056603184135325
+   },
+   {
+    "event_id": 72,
+    "label": "anomaly",
+    "peak": 0.33056603184135325
+   }
+  ],
+  "exit_factor": 0.8,
+  "exit_hold_rows": 36
+ },
+ "detector_comparison": {
+  "residual": {
+   "pointwise_threshold": 0.5276916058958829,
+   "validation": {
+    "care": 0.6497605641494488,
+    "coverage": 0.6993574123648034,
+    "accuracy": 0.6939990468361328,
+    "reliability": 0.6363636363636364,
+    "earliness": 0.5250836783465386,
+    "event_tp": 7,
+    "event_fp": 5,
+    "event_fn": 0,
+    "n_anomaly_events": 7,
+    "n_normal_events": 5,
+    "tau": 0.5276916058958829
+   },
+   "test": {
+    "care": 0.3742581745431264,
+    "coverage": 0.7630335488374154,
+    "accuracy": 0.3742581745431264,
+    "reliability": 0.5555555555555556,
+    "earliness": 0.7139539915879292,
+    "event_tp": 5,
+    "event_fp": 5,
+    "event_fn": 0,
+    "n_anomaly_events": 5,
+    "n_normal_events": 5,
+    "tau": 0.5276916058958829
+   },
+   "test_per_event": {
+    "14": {
+     "label": "normal",
+     "accuracy": 0.1714886901630721,
+     "detected": true,
+     "max_criticality": 1249
+    },
+    "22": {
+     "label": "anomaly",
+     "coverage_f05": 0.9213932690044716,
+     "weighted_score": 0.714045134809825,
+     "detected": true,
+     "max_criticality": 780,
+     "first_detection": "2023-08-14 05:30:00",
+     "lead_time_hours": 124.5
+    },
+    "38": {
+     "label": "normal",
+     "accuracy": 0.24213836477987416,
+     "detected": true,
+     "max_criticality": 1327
+    },
+    "40": {
+     "label": "anomaly",
+     "coverage_f05": 0.907342273027039,
+     "weighted_score": 0.677584403987368,
+     "detected": true,
+     "max_criticality": 2173,
+     "first_detection": "2022-12-25 17:10:00",
+     "lead_time_hours": 739.8333333333334
+    },
+    "68": {
+     "label": "anomaly",
+     "coverage_f05": 0.7166168071797662,
+     "weighted_score": 0.5279953690585526,
+     "detected": true,
+     "max_criticality": 806,
+     "first_detection": "2023-07-29 01:10:00",
+     "lead_time_hours": 324.0
+    },
+    "69": {
+     "label": "normal",
+     "accuracy": 0.4647126880061705,
+     "detected": true,
+     "max_criticality": 423
+    },
+    "71": {
+     "label": "normal",
+     "accuracy": 0.6096365863617803,
+     "detected": true,
+     "max_criticality": 295
+    },
+    "73": {
+     "label": "anomaly",
+     "coverage_f05": 0.5389531870789428,
+     "weighted_score": 0.7676407641708368,
+     "detected": true,
+     "max_criticality": 809,
+     "first_detection": "2023-06-08 16:10:00",
+     "lead_time_hours": 211.5
+    },
+    "84": {
+     "label": "anomaly",
+     "coverage_f05": 0.7308622078968574,
+     "weighted_score": 0.8825042859130636,
+     "detected": true,
+     "max_criticality": 1163,
+     "first_detection": "2023-09-04 03:20:00",
+     "lead_time_hours": 204.16666666666666
+    },
+    "92": {
+     "label": "normal",
+     "accuracy": 0.38331454340473503,
+     "detected": true,
+     "max_criticality": 866
+    }
+   },
+   "validation_per_event": {
+    "0": {
+     "label": "anomaly",
+     "coverage_f05": 0.7517381228273464,
+     "weighted_score": 0.7273104765959573,
+     "detected": true,
+     "max_criticality": 1838,
+     "first_detection": "2023-08-08 11:30:00",
+     "lead_time_hours": 282.6666666666667
+    },
+    "3": {
+     "label": "normal",
+     "accuracy": 0.7380375529981829,
+     "detected": true,
+     "max_criticality": 322
+    },
+    "10": {
+     "label": "anomaly",
+     "coverage_f05": 0.8451816745655608,
+     "weighted_score": 0.5078006841183709,
+     "detected": true,
+     "max_criticality": 236,
+     "first_detection": "2023-10-12 18:40:00",
+     "lead_time_hours": 134.0
+    },
+    "13": {
+     "label": "normal",
+     "accuracy": 0.451855986603405,
+     "detected": true,
+     "max_criticality": 742
+    },
+    "17": {
+     "label": "normal",
+     "accuracy": 0.753685724559511,
+     "detected": true,
+     "max_criticality": 286
+    },
+    "24": {
+     "label": "normal",
+     "accuracy": 0.8058216654384672,
+     "detected": true,
+     "max_criticality": 288
+    },
+    "25": {
+     "label": "normal",
+     "accuracy": 0.7205943045810979,
+     "detected": true,
+     "max_criticality": 252
+    },
+    "26": {
+     "label": "anomaly",
+     "coverage_f05": 0.5034371209057824,
+     "weighted_score": 0.2838101532747931,
+     "detected": true,
+     "max_criticality": 220,
+     "first_detection": "2023-10-15 22:00:00",
+     "lead_time_hours": 84.33333333333333
+    },
+    "42": {
+     "label": "anomaly",
+     "coverage_f05": 0.6894022735606894,
+     "weighted_score": 0.3628459121563886,
+     "detected": true,
+     "max_criticality": 180,
+     "first_detection": "2023-09-10 18:50:00",
+     "lead_time_hours": 141.0
+    },
+    "45": {
+     "label": "anomaly",
+     "coverage_f05": 0.7189685314685315,
+     "weighted_score": 0.812945804838591,
+     "detected": true,
+     "max_criticality": 772,
+     "first_detection": "2023-04-17 16:10:00",
+     "lead_time_hours": 218.0
+    },
+    "51": {
+     "label": "anomaly",
+     "coverage_f05": 0.6736970542095172,
+     "weighted_score": 0.39378619744041066,
+     "detected": true,
+     "max_criticality": 485,
+     "first_detection": "2023-10-04 20:40:00",
+     "lead_time_hours": 307.5
+    },
+    "72": {
+     "label": "anomaly",
+     "coverage_f05": 0.7130771090161954,
+     "weighted_score": 0.5870865200012589,
+     "detected": true,
+     "max_criticality": 485,
+     "first_detection": "2023-10-12 08:10:00",
+     "lead_time_hours": 120.5
+    }
+   }
+  },
+  "cusum": {
+   "pointwise_threshold": 67.56192075124247,
+   "validation": {
+    "care": 0.6447871961459568,
+    "coverage": 0.5375565759724473,
+    "accuracy": 0.8340337732206169,
+    "reliability": 0.6976744186046512,
+    "earliness": 0.32063743971145187,
+    "event_tp": 6,
+    "event_fp": 3,
+    "event_fn": 1,
+    "n_anomaly_events": 7,
+    "n_normal_events": 5,
+    "tau": 67.56192075124247
+   },
+   "test": {
+    "care": 0.5955262819187468,
+    "coverage": 0.6810884650100464,
+    "accuracy": 0.5564698750353541,
+    "reliability": 0.5555555555555556,
+    "earliness": 0.6280476389574241,
+    "event_tp": 5,
+    "event_fp": 5,
+    "event_fn": 0,
+    "n_anomaly_events": 5,
+    "n_normal_events": 5,
+    "tau": 67.56192075124247
+   },
+   "test_per_event": {
+    "14": {
+     "label": "normal",
+     "accuracy": 0.522356654392425,
+     "detected": true,
+     "max_criticality": 465
+    },
+    "22": {
+     "label": "anomaly",
+     "coverage_f05": 0.9094605584169152,
+     "weighted_score": 0.6304841760396718,
+     "detected": true,
+     "max_criticality": 383,
+     "first_detection": "2023-08-12 21:40:00",
+     "lead_time_hours": 156.33333333333334
+    },
+    "38": {
+     "label": "normal",
+     "accuracy": 0.3922955974842768,
+     "detected": true,
+     "max_criticality": 835
+    },
+    "40": {
+     "label": "anomaly",
+     "coverage_f05": 0.9168460710441335,
+     "weighted_score": 0.6973547983551377,
+     "detected": true,
+     "max_criticality": 2397,
+     "first_detection": "2022-12-25 03:30:00",
+     "lead_time_hours": 753.5
+    },
+    "68": {
+     "label": "anomaly",
+     "coverage_f05": 0.3174037089871612,
+     "weighted_score": 0.11354090171872093,
+     "detected": true,
+     "max_criticality": 337,
+     "first_detection": "2023-08-05 12:10:00",
+     "lead_time_hours": 145.0
+    },
+    "69": {
+     "label": "normal",
+     "accuracy": 0.797531816428847,
+     "detected": true,
+     "max_criticality": 178
+    },
+    "71": {
+     "label": "normal",
+     "accuracy": 0.689669252756227,
+     "detected": true,
+     "max_criticality": 285
+    },
+    "73": {
+     "label": "anomaly",
+     "coverage_f05": 0.5705819784227321,
+     "weighted_score": 0.8953986088817549,
+     "detected": true,
+     "max_criticality": 1124,
+     "first_detection": "2023-06-08 10:40:00",
+     "lead_time_hours": 217.0
+    },
+    "84": {
+     "label": "anomaly",
+     "coverage_f05": 0.6911500081792901,
+     "weighted_score": 0.8034597097918347,
+     "detected": true,
+     "max_criticality": 1117,
+     "first_detection": "2023-09-04 03:20:00",
+     "lead_time_hours": 204.16666666666666
+    },
+    "92": {
+     "label": "normal",
+     "accuracy": 0.3804960541149943,
+     "detected": true,
+     "max_criticality": 866
+    }
+   },
+   "validation_per_event": {
+    "0": {
+     "label": "anomaly",
+     "coverage_f05": 0.788563829787234,
+     "weighted_score": 0.8456874563896762,
+     "detected": true,
+     "max_criticality": 2317,
+     "first_detection": "2023-08-08 09:00:00",
+     "lead_time_hours": 285.1666666666667
+    },
+    "3": {
+     "label": "normal",
+     "accuracy": 0.9291338582677166,
+     "detected": true,
+     "max_criticality": 180
+    },
+    "10": {
+     "label": "anomaly",
+     "coverage_f05": 0.22212908633696563,
+     "weighted_score": 0.07032812745634814,
+     "detected": false,
+     "max_criticality": 44,
+     "first_detection": null,
+     "lead_time_hours": null
+    },
+    "13": {
+     "label": "normal",
+     "accuracy": 0.5300027909572984,
+     "detected": true,
+     "max_criticality": 482
+    },
+    "17": {
+     "label": "normal",
+     "accuracy": 0.9928083423229054,
+     "detected": false,
+     "max_criticality": 20
+    },
+    "24": {
+     "label": "normal",
+     "accuracy": 0.8032424465733234,
+     "detected": true,
+     "max_criticality": 275
+    },
+    "25": {
+     "label": "normal",
+     "accuracy": 0.9149814279818407,
+     "detected": false,
+     "max_criticality": 64
+    },
+    "26": {
+     "label": "anomaly",
+     "coverage_f05": 0.4748201438848921,
+     "weighted_score": 0.2140942519329829,
+     "detected": true,
+     "max_criticality": 81,
+     "first_detection": "2023-10-16 04:50:00",
+     "lead_time_hours": 77.5
+    },
+    "42": {
+     "label": "anomaly",
+     "coverage_f05": 0.5549420209828824,
+     "weighted_score": 0.16811758055398532,
+     "detected": true,
+     "max_criticality": 159,
+     "first_detection": "2023-09-13 21:50:00",
+     "lead_time_hours": 66.0
+    },
+    "45": {
+     "label": "anomaly",
+     "coverage_f05": 0.6631631631631631,
+     "weighted_score": 0.7006003592701144,
+     "detected": true,
+     "max_criticality": 674,
+     "first_detection": "2023-04-17 15:00:00",
+     "lead_time_hours": 219.16666666666666
+    },
+    "51": {
+     "label": "anomaly",
+     "coverage_f05": 0.42007956938918795,
+     "weighted_score": 0.10562548986328642,
+     "detected": true,
+     "max_criticality": 341,
+     "first_detection": "2023-10-04 13:20:00",
+     "lead_time_hours": 314.8333333333333
+    },
+    "72": {
+     "label": "anomaly",
+     "coverage_f05": 0.6391982182628062,
+     "weighted_score": 0.14000881251376954,
+     "detected": true,
+     "max_criticality": 287,
+     "first_detection": "2023-10-15 13:40:00",
+     "lead_time_hours": 43.0
+    }
+   }
+  },
+  "iforest_raw": {
+   "pointwise_threshold": 0.04935741426614952,
+   "validation": {
+    "care": 0.6309748143777407,
+    "coverage": 0.5756707377029403,
+    "accuracy": 0.7640889840944942,
+    "reliability": 0.6382978723404256,
+    "earliness": 0.41272749365634953,
+    "event_tp": 6,
+    "event_fp": 4,
+    "event_fn": 1,
+    "n_anomaly_events": 7,
+    "n_normal_events": 5,
+    "tau": 0.04935741426614952
+   },
+   "test": {
+    "care": 0.6037420449372956,
+    "coverage": 0.6969581706647301,
+    "accuracy": 0.6325470877463315,
+    "reliability": 0.5555555555555556,
+    "earliness": 0.501102322973529,
+    "event_tp": 5,
+    "event_fp": 5,
+    "event_fn": 0,
+    "n_anomaly_events": 5,
+    "n_normal_events": 5,
+    "tau": 0.04935741426614952
+   },
+   "test_per_event": {
+    "14": {
+     "label": "normal",
+     "accuracy": 0.5502367175170962,
+     "detected": true,
+     "max_criticality": 217
+    },
+    "22": {
+     "label": "anomaly",
+     "coverage_f05": 0.8027156549520766,
+     "weighted_score": 0.6262424585540652,
+     "detected": true,
+     "max_criticality": 269,
+     "first_detection": "2023-08-12 21:50:00",
+     "lead_time_hours": 156.16666666666666
+    },
+    "38": {
+     "label": "normal",
+     "accuracy": 0.5424528301886793,
+     "detected": true,
+     "max_criticality": 403
+    },
+    "40": {
+     "label": "anomaly",
+     "coverage_f05": 0.8186782016735215,
+     "weighted_score": 0.5120711819573917,
+     "detected": true,
+     "max_criticality": 1319,
+     "first_detection": "2022-12-28 03:20:00",
+     "lead_time_hours": 681.6666666666666
+    },
+    "68": {
+     "label": "anomaly",
+     "coverage_f05": 0.6702290076335878,
+     "weighted_score": 0.40543188919926915,
+     "detected": true,
+     "max_criticality": 535,
+     "first_detection": "2023-08-04 12:50:00",
+     "lead_time_hours": 168.33333333333334
+    },
+    "69": {
+     "label": "normal",
+     "accuracy": 0.7979174701118396,
+     "detected": true,
+     "max_criticality": 147
+    },
+    "71": {
+     "label": "normal",
+     "accuracy": 0.7011024908125766,
+     "detected": true,
+     "max_criticality": 144
+    },
+    "73": {
+     "label": "anomaly",
+     "coverage_f05": 0.5896351136964569,
+     "weighted_score": 0.6372942435401127,
+     "detected": true,
+     "max_criticality": 651,
+     "first_detection": "2023-06-08 01:30:00",
+     "lead_time_hours": 226.16666666666666
+    },
+    "84": {
+     "label": "anomaly",
+     "coverage_f05": 0.6035328753680078,
+     "weighted_score": 0.3244718416168066,
+     "detected": true,
+     "max_criticality": 125,
+     "first_detection": "2023-09-12 14:40:00",
+     "lead_time_hours": 0.8333333333333334
+    },
+    "92": {
+     "label": "normal",
+     "accuracy": 0.5710259301014656,
+     "detected": true,
+     "max_criticality": 562
+    }
+   },
+   "validation_per_event": {
+    "0": {
+     "label": "anomaly",
+     "coverage_f05": 0.669179600886918,
+     "weighted_score": 0.7475673664992554,
+     "detected": true,
+     "max_criticality": 1795,
+     "first_detection": "2023-08-04 20:40:00",
+     "lead_time_hours": 369.5
+    },
+    "3": {
+     "label": "normal",
+     "accuracy": 0.7940642035130224,
+     "detected": false,
+     "max_criticality": 69
+    },
+    "10": {
+     "label": "anomaly",
+     "coverage_f05": 0.6482484651498736,
+     "weighted_score": 0.39099641678095737,
+     "detected": true,
+     "max_criticality": 86,
+     "first_detection": "2023-10-12 15:40:00",
+     "lead_time_hours": 137.0
+    },
+    "13": {
+     "label": "normal",
+     "accuracy": 0.7195087915154899,
+     "detected": true,
+     "max_criticality": 196
+    },
+    "17": {
+     "label": "normal",
+     "accuracy": 0.7367853290183387,
+     "detected": true,
+     "max_criticality": 156
+    },
+    "24": {
+     "label": "normal",
+     "accuracy": 0.840825350036846,
+     "detected": true,
+     "max_criticality": 169
+    },
+    "25": {
+     "label": "normal",
+     "accuracy": 0.7292612463887742,
+     "detected": true,
+     "max_criticality": 179
+    },
+    "26": {
+     "label": "anomaly",
+     "coverage_f05": 0.532133676092545,
+     "weighted_score": 0.21427784596984867,
+     "detected": true,
+     "max_criticality": 96,
+     "first_detection": "2023-10-16 14:50:00",
+     "lead_time_hours": 67.5
+    },
+    "42": {
+     "label": "anomaly",
+     "coverage_f05": 0.6184690157958688,
+     "weighted_score": 0.5150564633809669,
+     "detected": true,
+     "max_criticality": 229,
+     "first_detection": "2023-09-12 01:50:00",
+     "lead_time_hours": 110.0
+    },
+    "45": {
+     "label": "anomaly",
+     "coverage_f05": 0.6985294117647058,
+     "weighted_score": 0.6737864128664923,
+     "detected": true,
+     "max_criticality": 498,
+     "first_detection": "2023-04-19 20:30:00",
+     "lead_time_hours": 165.66666666666666
+    },
+    "51": {
+     "label": "anomaly",
+     "coverage_f05": 0.4459279038718291,
+     "weighted_score": 0.17445712182554288,
+     "detected": true,
+     "max_criticality": 73,
+     "first_detection": "2023-10-05 22:30:00",
+     "lead_time_hours": 281.6666666666667
+    },
+    "72": {
+     "label": "anomaly",
+     "coverage_f05": 0.41720709035884135,
+     "weighted_score": 0.17295082827138344,
+     "detected": false,
+     "max_criticality": 55,
+     "first_detection": null,
+     "lead_time_hours": null
+    }
+   }
+  },
+  "combined": {
+   "pointwise_threshold": 0.08695044538893365,
+   "validation": {
+    "care": 0.6540971235511421,
+    "coverage": 0.5645842413022628,
+    "accuracy": 0.8357401769702015,
+    "reliability": 0.6976744186046512,
+    "earliness": 0.3367466039083939,
+    "event_tp": 6,
+    "event_fp": 3,
+    "event_fn": 1,
+    "n_anomaly_events": 7,
+    "n_normal_events": 5,
+    "tau": 0.08695044538893365
+   },
+   "test": {
+    "care": 0.5760542652487328,
+    "coverage": 0.608835597522244,
+    "accuracy": 0.6491461220221867,
+    "reliability": 0.5555555555555556,
+    "earliness": 0.4175879291214912,
+    "event_tp": 5,
+    "event_fp": 5,
+    "event_fn": 0,
+    "n_anomaly_events": 5,
+    "n_normal_events": 5,
+    "tau": 0.08695044538893365
+   },
+   "test_per_event": {
+    "14": {
+     "label": "normal",
+     "accuracy": 0.604418726985797,
+     "detected": true,
+     "max_criticality": 290
+    },
+    "22": {
+     "label": "anomaly",
+     "coverage_f05": 0.7898894154818326,
+     "weighted_score": 0.47999674477030285,
+     "detected": true,
+     "max_criticality": 189,
+     "first_detection": "2023-08-13 19:50:00",
+     "lead_time_hours": 134.16666666666666
+    },
+    "38": {
+     "label": "normal",
+     "accuracy": 0.6517295597484276,
+     "detected": true,
+     "max_criticality": 318
+    },
+    "40": {
+     "label": "anomaly",
+     "coverage_f05": 0.857823669579031,
+     "weighted_score": 0.5126746034244091,
+     "detected": true,
+     "max_criticality": 1227,
+     "first_detection": "2022-12-26 18:00:00",
+     "lead_time_hours": 715.0
+    },
+    "68": {
+     "label": "anomaly",
+     "coverage_f05": 0.42141951837769326,
+     "weighted_score": 0.21212492760045043,
+     "detected": true,
+     "max_criticality": 309,
+     "first_detection": "2023-08-04 17:40:00",
+     "lead_time_hours": 163.5
+    },
+    "69": {
+     "label": "normal",
+     "accuracy": 0.8322406478981874,
+     "detected": true,
+     "max_criticality": 147
+    },
+    "71": {
+     "label": "normal",
+     "accuracy": 0.6235198040016333,
+     "detected": true,
+     "max_criticality": 247
+    },
+    "73": {
+     "label": "anomaly",
+     "coverage_f05": 0.4857997010463378,
+     "weighted_score": 0.6752614903639359,
+     "detected": true,
+     "max_criticality": 860,
+     "first_detection": "2023-06-08 09:00:00",
+     "lead_time_hours": 218.66666666666666
+    },
+    "84": {
+     "label": "anomaly",
+     "coverage_f05": 0.4892456831263254,
+     "weighted_score": 0.2078818794483577,
+     "detected": true,
+     "max_criticality": 288,
+     "first_detection": "2023-09-11 21:30:00",
+     "lead_time_hours": 18.0
+    },
+    "92": {
+     "label": "normal",
+     "accuracy": 0.5338218714768883,
+     "detected": true,
+     "max_criticality": 721
+    }
+   },
+   "validation_per_event": {
+    "0": {
+     "label": "anomaly",
+     "coverage_f05": 0.7806513409961686,
+     "weighted_score": 0.6933078931565136,
+     "detected": true,
+     "max_criticality": 1426,
+     "first_detection": "2023-08-08 19:10:00",
+     "lead_time_hours": 275.0
+    },
+    "3": {
+     "label": "normal",
+     "accuracy": 0.8909751665657177,
+     "detected": false,
+     "max_criticality": 68
+    },
+    "10": {
+     "label": "anomaly",
+     "coverage_f05": 0.3894736842105263,
+     "weighted_score": 0.1467818789945303,
+     "detected": false,
+     "max_criticality": 52,
+     "first_detection": null,
+     "lead_time_hours": null
+    },
+    "13": {
+     "label": "normal",
+     "accuracy": 0.6720625174434831,
+     "detected": true,
+     "max_criticality": 386
+    },
+    "17": {
+     "label": "normal",
+     "accuracy": 0.97339086659475,
+     "detected": false,
+     "max_criticality": 21
+    },
+    "24": {
+     "label": "normal",
+     "accuracy": 0.7792925571112749,
+     "detected": true,
+     "max_criticality": 246
+    },
+    "25": {
+     "label": "normal",
+     "accuracy": 0.8629797771357821,
+     "detected": true,
+     "max_criticality": 104
+    },
+    "26": {
+     "label": "anomaly",
+     "coverage_f05": 0.7540071965979719,
+     "weighted_score": 0.4910930664400592,
+     "detected": true,
+     "max_criticality": 268,
+     "first_detection": "2023-10-15 12:00:00",
+     "lead_time_hours": 94.33333333333333
+    },
+    "42": {
+     "label": "anomaly",
+     "coverage_f05": 0.4082299150881777,
+     "weighted_score": 0.10044565974732804,
+     "detected": true,
+     "max_criticality": 73,
+     "first_detection": "2023-09-13 21:50:00",
+     "lead_time_hours": 66.0
+    },
+    "45": {
+     "label": "anomaly",
+     "coverage_f05": 0.7663605051664754,
+     "weighted_score": 0.6944628281491285,
+     "detected": true,
+     "max_criticality": 559,
+     "first_detection": "2023-04-19 21:20:00",
+     "lead_time_hours": 164.83333333333334
+    },
+    "51": {
+     "label": "anomaly",
+     "coverage_f05": 0.3960892454249185,
+     "weighted_score": 0.10464910055856332,
+     "detected": true,
+     "max_criticality": 217,
+     "first_detection": "2023-10-04 19:40:00",
+     "lead_time_hours": 308.5
+    },
+    "72": {
+     "label": "anomaly",
+     "coverage_f05": 0.45727780163160153,
+     "weighted_score": 0.12648580031263443,
+     "detected": true,
+     "max_criticality": 127,
+     "first_detection": "2023-10-15 22:10:00",
+     "lead_time_hours": 34.5
+    }
+   }
+  }
+ },
+ "operational_alerts": {
+  "validation": {
+   "n_anomaly_events": 7,
+   "n_normal_events": 5,
+   "event_detection_rate": 0.5714285714285714,
+   "event_precision": 0.6666666666666666,
+   "event_recall": 0.5714285714285714,
+   "event_f05": 0.6451612903225806,
+   "false_alarm_onsets_in_normal_windows": 3,
+   "normal_window_turbine_hours": 2467.166666666667,
+   "false_alarms_per_turbine_year": 10.651894886171721,
+   "median_lead_time_hours": 122.25,
+   "mean_lead_time_hours": 111.08333333333333,
+   "red_on_anomaly_events": 1,
+   "red_on_normal_events": 0,
+   "per_event": {
+    "0": {
+     "label": "anomaly",
+     "asset_id": 0,
+     "description": "Generator bearing failure",
+     "detected": true,
+     "reached_red": true,
+     "first_alert": "2023-08-11 23:00:00",
+     "first_red": "2023-08-14 19:00:00",
+     "max_risk_index": 0.8254802942110756,
+     "lead_time_hours_before_event_end": 199.16666666666666,
+     "alert_before_labelled_event_start": false
+    },
+    "3": {
+     "label": "normal",
+     "asset_id": 10,
+     "description": NaN,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.22937853659543117,
+     "alert_onsets": 0
+    },
+    "10": {
+     "label": "anomaly",
+     "asset_id": 10,
+     "description": "Gearbox failure",
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.17115017693897758
+    },
+    "13": {
+     "label": "normal",
+     "asset_id": 21,
+     "description": NaN,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-05-20 19:00:00",
+     "first_red": null,
+     "max_risk_index": 0.684406123964539,
+     "alert_onsets": 2
+    },
+    "17": {
+     "label": "normal",
+     "asset_id": 10,
+     "description": NaN,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.07994771005066352,
+     "alert_onsets": 0
+    },
+    "24": {
+     "label": "normal",
+     "asset_id": 0,
+     "description": NaN,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-05-03 16:50:00",
+     "first_red": null,
+     "max_risk_index": 0.6417627379810305,
+     "alert_onsets": 1
+    },
+    "25": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.25624410319646784,
+     "alert_onsets": 0
+    },
+    "26": {
+     "label": "anomaly",
+     "asset_id": 0,
+     "description": "Hydraulic group",
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-10-15 17:40:00",
+     "first_red": null,
+     "max_risk_index": 0.36408836814577134,
+     "lead_time_hours_before_event_end": 88.66666666666667,
+     "alert_before_labelled_event_start": false
+    },
+    "42": {
+     "label": "anomaly",
+     "asset_id": 10,
+     "description": "Hydraulic group",
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.24877733021261308
+    },
+    "45": {
+     "label": "anomaly",
+     "asset_id": 13,
+     "description": "Hydraulic group",
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-04-20 06:20:00",
+     "first_red": null,
+     "max_risk_index": 0.5962837759045511,
+     "lead_time_hours_before_event_end": 155.83333333333334,
+     "alert_before_labelled_event_start": false
+    },
+    "51": {
+     "label": "anomaly",
+     "asset_id": 21,
+     "description": "Gearbox bearings damaged",
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-10-17 15:30:00",
+     "first_red": null,
+     "max_risk_index": 0.35656189053857285,
+     "lead_time_hours_before_event_end": 0.6666666666666666,
+     "alert_before_labelled_event_start": false
+    },
+    "72": {
+     "label": "anomaly",
+     "asset_id": 21,
+     "description": "Gearbox failure",
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.35656189053857285
+    }
+   }
+  },
+  "test": {
+   "n_anomaly_events": 5,
+   "n_normal_events": 5,
+   "event_detection_rate": 0.6,
+   "event_precision": 0.42857142857142855,
+   "event_recall": 0.6,
+   "event_f05": 0.45454545454545453,
+   "false_alarm_onsets_in_normal_windows": 8,
+   "normal_window_turbine_hours": 1876.8333333333335,
+   "false_alarms_per_turbine_year": 37.3394902761744,
+   "median_lead_time_hours": 216.0,
+   "mean_lead_time_hours": 380.1666666666667,
+   "red_on_anomaly_events": 1,
+   "red_on_normal_events": 1,
+   "per_event": {
+    "14": {
+     "label": "normal",
+     "asset_id": 13,
+     "description": NaN,
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.32793546332313994,
+     "alert_onsets": 0
+    },
+    "22": {
+     "label": "anomaly",
+     "asset_id": 21,
+     "description": "Hydraulic group",
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.3314964956619727
+    },
+    "38": {
+     "label": "normal",
+     "asset_id": 13,
+     "description": NaN,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-07-02 14:40:00",
+     "first_red": null,
+     "max_risk_index": 0.4900897280061109,
+     "alert_onsets": 1
+    },
+    "40": {
+     "label": "anomaly",
+     "asset_id": 10,
+     "description": "Generator bearing failure",
+     "detected": true,
+     "reached_red": true,
+     "first_alert": "2022-12-26 17:50:00",
+     "first_red": "2023-01-19 10:50:00",
+     "max_risk_index": 0.8757508641443423,
+     "lead_time_hours_before_event_end": 715.1666666666666,
+     "alert_before_labelled_event_start": false
+    },
+    "68": {
+     "label": "anomaly",
+     "asset_id": 11,
+     "description": "Transformer failure",
+     "detected": false,
+     "reached_red": false,
+     "first_alert": null,
+     "first_red": null,
+     "max_risk_index": 0.7489787310303913
+    },
+    "69": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "detected": true,
+     "reached_red": true,
+     "first_alert": "2023-09-03 00:50:00",
+     "first_red": "2023-09-03 00:50:00",
+     "max_risk_index": 0.7600132752597458,
+     "alert_onsets": 2
+    },
+    "71": {
+     "label": "normal",
+     "asset_id": 0,
+     "description": NaN,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-01-07 15:10:00",
+     "first_red": null,
+     "max_risk_index": 0.7399508348175846,
+     "alert_onsets": 2
+    },
+    "73": {
+     "label": "anomaly",
+     "asset_id": 0,
+     "description": "Hydraulic group",
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-06-08 18:20:00",
+     "first_red": null,
+     "max_risk_index": 0.6872840337700736,
+     "lead_time_hours_before_event_end": 209.33333333333334,
+     "alert_before_labelled_event_start": true
+    },
+    "84": {
+     "label": "anomaly",
+     "asset_id": 13,
+     "description": "Hydraulic group",
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-09-03 15:30:00",
+     "first_red": null,
+     "max_risk_index": 0.5399497538925322,
+     "lead_time_hours_before_event_end": 216.0,
+     "alert_before_labelled_event_start": true
+    },
+    "92": {
+     "label": "normal",
+     "asset_id": 11,
+     "description": NaN,
+     "detected": true,
+     "reached_red": false,
+     "first_alert": "2023-04-06 16:40:00",
+     "first_red": null,
+     "max_risk_index": 0.5014539220235632,
+     "alert_onsets": 3
+    }
+   }
+  }
+ },
+ "n_validation_events": 12,
+ "n_test_events": 10,
+ "validation_event_ids": [
+  0,
+  3,
+  10,
+  13,
+  17,
+  24,
+  25,
+  26,
+  42,
+  45,
+  51,
+  72
+ ],
+ "test_event_ids": [
+  14,
+  22,
+  38,
+  40,
+  68,
+  69,
+  71,
+  73,
+  84,
+  92
+ ],
+ "training_seconds": 18.8
+}
