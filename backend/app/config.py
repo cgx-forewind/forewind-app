@@ -64,6 +64,9 @@ class Settings:
     # --- LLM (Databricks Foundation Model / AI Gateway endpoint, OpenAI-compatible chat API). No other provider is supported.
     databricks_host: str = field(default_factory=lambda: _s("DATABRICKS_HOST"))
     databricks_token: str = field(default_factory=lambda: _s("DATABRICKS_TOKEN"))
+    # Numeric workspace ID. Needed when DATABRICKS_HOST is a hostname shared by several workspaces: without it the
+    # API answers 303 -> /login even for a valid credential. Sent as the X-Databricks-Org-Id header. Databricks Apps injects it.
+    databricks_workspace_id: str = field(default_factory=lambda: _s("DATABRICKS_WORKSPACE_ID"))
     # OAuth M2M (service principal). Databricks Apps injects these for the app's own service principal. Used only when
     # DATABRICKS_TOKEN is empty.
     databricks_client_id: str = field(default_factory=lambda: _s("DATABRICKS_CLIENT_ID"))
@@ -117,6 +120,8 @@ class Settings:
     general_detector_enabled: bool = field(default_factory=lambda: _s("GENERAL_DETECTOR_ENABLED", "1") == "1")
     general_detector_dir: Path = field(default_factory=lambda: Path(_s("FOREWIND_GENERAL_DETECTOR_DIR", str(ROOT / "ml" / "baselines" / "rotoriq-20261128-3054db734d"))))
 
+    # answer budget per model call. Reasoning models spend part of it on reasoning: 700 left Claude Sonnet 5.5 with no answer text.
+    llm_max_tokens: int = field(default_factory=lambda: int(_s("LLM_MAX_TOKENS", "4000") or 4000))
     llm_temperature: str = field(default_factory=lambda: _s("LLM_TEMPERATURE", "0.1").strip())  # "" = do not send the parameter
     # --- phase 3: assistant conversation memory (final user / assistant texts only; numbers are always re-fetched by tools)
     llm_history_turns: int = field(default_factory=lambda: _i("LLM_HISTORY_TURNS", 6))

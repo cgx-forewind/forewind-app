@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import ssl
 import threading
 import time
 from typing import Callable
@@ -377,6 +379,29 @@ def _base_url() -> str:
     return h.rstrip("/")
 
 
+def _verify():
+    """TLS trust. On Windows use the operating-system certificate store, so that a locally installed inspection
+    root (antivirus / corporate proxy) is honoured; elsewhere the httpx default (certifi). Verification is never off."""
+    global _ssl_ctx
+    if os.name != "nt":
+        return True
+    if _ssl_ctx is None:
+        _ssl_ctx = ssl.create_default_context()
+    return _ssl_ctx
+
+
+_ssl_ctx = None
+_no_temperature: set = set()  # endpoints that rejected the temperature parameter
+
+
+def _headers(token: str | None = None) -> dict:
+    h = {"Authorization": f"Bearer {token}"} if token else {}
+    wid = (settings.databricks_workspace_id or "").strip()
+    if wid.isdigit():
+        h["X-Databricks-Org-Id"] = wid
+    return h
+
+
 _oauth_lock = threading.Lock()
 _oauth: dict = {"key": None, "token": None, "exp": 0.0}
 
@@ -393,7 +418,7 @@ def _bearer(base: str, timeout: float) -> str:
         if _oauth["key"] == (base, cid) and _oauth["token"] and time.monotonic() < _oauth["exp"]:
             return _oauth["token"]
         try:
-            r = httpx.post(f"{base}/oidc/v1/token", auth=(cid, secret), data={"grant_type": "client_credentials", "scope": "all-apis"}, timeout=timeout)
+            r = httpx.post(f"{base}/oidc/v1/token", auth=(cid, secret), data={"grant_type": "client_credentials", "scope": "all-apis"}, headers=_headers(), timeout=timeout, verify=_verify())
         except httpx.TimeoutException:
             raise LLMError("OAuth token request timed out") from None
         except httpx.HTTPError as e:
@@ -411,26 +436,63 @@ def _bearer(base: str, timeout: float) -> str:
         return token
 
 
+_sdk_cfg = None
+
+
+def _sdk_headers() -> dict | None:
+    """Databricks SDK unified authentication (the supported mechanism; knows hosts the hand-written OAuth request
+    below may not). Used only when the service-principal token request fails. Never raises, never logs a credential."""
+    global _sdk_cfg
+    try:
+        if _sdk_cfg is None:
+            from databricks.sdk.core import Config
+            _sdk_cfg = Config()
+        h = dict(_sdk_cfg.authenticate())
+        return h if h.get("Authorization") else None
+    except Exception as e:  # noqa: BLE001 - any SDK failure means "not available"
+        log.warning("Databricks SDK authentication unavailable (%s)", type(e).__name__)
+        return None
+
+
+def _auth(base: str, timeout: float) -> dict:
+    """Request headers: PAT, else service-principal OAuth (M2M), else the Databricks SDK's unified authentication."""
+    try:
+        return _headers(_bearer(base, timeout))
+    except LLMError:
+        if settings.databricks_token:
+            raise
+        h = _sdk_headers()
+        if not h:
+            raise
+        return _headers() | h
+
+
 def _llm(messages: list, tools: list, deadline: float | None = None) -> dict:
     """One chat-completions round trip (OpenAI-compatible Databricks serving endpoint). Returns the assistant message.
     Raises LLMError (secret-free) on timeout, transport error, HTTP error or a response that is not a chat completion."""
     base = _base_url()
     url = f"{base}/serving-endpoints/{quote(settings.llm_endpoint, safe='')}/invocations"
-    body: dict = {"messages": messages, "max_tokens": 700}
-    if settings.llm_temperature != "":  # some served models reject sampling parameters: LLM_TEMPERATURE= (empty) omits it
+    body: dict = {"messages": messages, "max_tokens": settings.llm_max_tokens}
+    # some served models reject sampling parameters: LLM_TEMPERATURE= (empty) omits it, and a 400 naming the
+    # parameter drops it for the rest of the process (see below)
+    if settings.llm_temperature != "" and settings.llm_endpoint not in _no_temperature:
         body["temperature"] = float(settings.llm_temperature)
     if tools:
         body |= {"tools": tools, "tool_choice": "auto"}
-    for attempt in (0, 1):
+    for attempt in (0, 1, 2):
         left = settings.llm_timeout_s if deadline is None else min(settings.llm_timeout_s, deadline - time.monotonic())
         if left <= 0:
             raise LLMError("timeout")
         try:
-            r = httpx.post(url, headers={"Authorization": f"Bearer {_bearer(base, left)}"}, json=body, timeout=httpx.Timeout(left, connect=min(left, 10.0)), follow_redirects=False)
+            r = httpx.post(url, headers=_auth(base, left), json=body, timeout=httpx.Timeout(left, connect=min(left, 10.0)), follow_redirects=False, verify=_verify())
         except httpx.TimeoutException:
             raise LLMError("timeout") from None
         except httpx.HTTPError as e:
             raise LLMError(f"connection error ({type(e).__name__})") from None
+        if r.status_code == 400 and "temperature" in body and "temperature" in r.text.lower():
+            _no_temperature.add(settings.llm_endpoint)
+            del body["temperature"]
+            continue
         if r.status_code in _RETRY_STATUS and attempt == 0:
             time.sleep(_RETRY_WAIT_S)
             continue
@@ -439,6 +501,8 @@ def _llm(messages: list, tools: list, deadline: float | None = None) -> dict:
         if r.status_code in (401, 403) and not settings.databricks_token:
             _oauth.update(token=None)
         log.warning("LLM endpoint returned HTTP %s: %s", r.status_code, r.text[:300].replace("\n", " "))
+        if r.status_code in (301, 302, 303, 307, 308):  # a redirect to the login page: the request was not routed to a workspace
+            raise LLMError(f"HTTP {r.status_code} redirect to login - set DATABRICKS_WORKSPACE_ID (the host serves several workspaces) or check the credential")
         raise LLMError(f"HTTP {r.status_code}")
     try:
         msg = r.json()["choices"][0]["message"]

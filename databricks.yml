@@ -1,4 +1,4 @@
-# Databricks Asset Bundle — prepared, NOT deployed (no workspace credentials were available when this was written).
+# Databricks Asset Bundle for Forewind (app + optional training job).
 #   python scripts/databricks_preflight.py               # local + (when logged in) read-only workspace checks
 #   databricks bundle validate -t dev && databricks bundle deploy -t dev
 #   databricks bundle run forewind_app -t dev             # start the app (serves the locally trained, verified models)
@@ -9,11 +9,11 @@ bundle:
   name: forewind
 
 variables:
-  catalog: { default: main, description: Unity Catalog catalog (training job only) }
+  catalog: { default: team_skf, description: Unity Catalog catalog (training job only) }
   schema: { default: forewind, description: Schema for Bronze/Silver/Gold tables and the registered models (training job only) }
   volume: { default: raw, description: UC Volume that holds the downloaded datasets (training job only) }
   llm_endpoint:
-    default: databricks-meta-llama-3-3-70b-instruct
+    default: databricks-claude-sonnet-5-5
     description: Approved chat serving endpoint with function calling (Foundation Model API or AI Gateway route)
 
 # Bundle sync honours .gitignore, which excludes model binaries and the frontend build; `include` brings them back.
@@ -56,6 +56,9 @@ targets:
   dev:
     mode: development
     default: true
+    variables:
+      llm_endpoint: databricks-claude-sonnet-5-5
+      catalog: team_skf
 
 resources:
   jobs:
@@ -83,7 +86,7 @@ resources:
         - environment_key: ml
           spec:
             client: "2"
-            dependencies: ["-r ../requirements.txt"]
+            dependencies: ["-r ./requirements.txt"]
   apps:
     forewind_app:
       name: forewind
