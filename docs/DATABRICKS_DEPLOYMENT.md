@@ -1,5 +1,10 @@
 # Databricks deployment — prepared and checked locally, NOT deployed
 
+> **Update, 30 November 2026 (evening).** This document describes the state before workspace access. Since then: the
+> live Claude Sonnet 5.5 endpoint is connected and verified, Unity Catalog and MLflow are populated, and the app
+> deployment is blocked only on a permission. Current state: [DATABRICKS_INTEGRATION_REPORT.md](DATABRICKS_INTEGRATION_REPORT.md)
+> and [FINAL_HACKATHON_READINESS.md](FINAL_HACKATHON_READINESS.md).
+
 **Status: not deployed. Nothing below has run against a workspace.** No workspace URL, credential or CLI profile was
 available. Everything that can be checked without a workspace is checked by one command:
 

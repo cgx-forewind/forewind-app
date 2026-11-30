@@ -18,10 +18,13 @@ Exit code 0 = all steps passed and both runs agree; 1 otherwise. The demo is res
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime
 
@@ -31,25 +34,36 @@ QUIET = "--quiet" in sys.argv
 problems: list[str] = []
 
 
+_conn: http.client.HTTPConnection | None = None
+
+
 def call(path: str, method: str = "GET", body: dict | None = None, role: str = "senior", tech: str | None = None):
+    """One request over a persistent (keep-alive) connection, like a browser. A `Connection: close` request for a
+    response larger than the socket buffer was reset mid-read about one time in ten on Windows (the server had
+    answered 200); keep-alive never was. A dropped read is repeated; a write is never repeated."""
+    global _conn
     headers = {"content-type": "application/json", "x-demo-role": role, **({"x-demo-tech": tech} if tech else {})}
-    req = urllib.request.Request(BASE + path, method=method, data=None if body is None else json.dumps(body).encode(), headers=headers)
-    try:
-        for attempt in (0, 1):
-            try:
-                with urllib.request.urlopen(req, timeout=180) as r:
-                    raw = r.read()
-                    return r.status, (json.loads(raw) if raw else None)
-            except (ConnectionError, urllib.error.URLError) as e:
-                # a dropped local connection (seen once on Windows) — only a read is safe to repeat
-                if isinstance(e, urllib.error.HTTPError) or method != "GET" or attempt:
-                    raise
-    except urllib.error.HTTPError as e:
-        raw = e.read()
+    data = None if body is None else json.dumps(body).encode()
+    for attempt in range(4):
         try:
-            return e.code, json.loads(raw)
-        except ValueError:
-            return e.code, {"error": raw.decode(errors="replace")[:200]}
+            if _conn is None:
+                u = urllib.parse.urlsplit(BASE)
+                _conn = http.client.HTTPConnection(u.hostname, u.port, timeout=180)
+            _conn.request(method, path, body=data, headers=headers)
+            r = _conn.getresponse()
+            raw = r.read()
+            break
+        except (ConnectionError, http.client.HTTPException, TimeoutError):
+            if _conn is not None:
+                _conn.close()
+            _conn = None
+            if method != "GET" or attempt == 3:
+                raise
+            time.sleep(1.0)
+    try:
+        return r.status, (json.loads(raw) if raw else None)
+    except ValueError:
+        return r.status, {"error": raw.decode(errors="replace")[:200]}
 
 
 def get(path: str, **kw):

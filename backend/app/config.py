@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def _load_dotenv() -> None:
     """Minimal .env reader (no dependency). Real environment variables always win."""
     f = ROOT / ".env"
-    if not f.exists():
+    if not f.exists() or os.environ.get("FOREWIND_SKIP_DOTENV") == "1":  # the test suite sets this (conftest.py)
         return
     for line in f.read_text(encoding="utf-8").splitlines():
         line = line.strip()

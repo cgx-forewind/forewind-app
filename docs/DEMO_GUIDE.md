@@ -112,6 +112,6 @@ python scripts/forewind.py verify-installation
   faults the bearing detector misses.
 - Calls, technicians, prices and costs are simulated. Wind limits, daylight hours and deadlines are demonstration
   policy, not SKF-approved limits.
-- Without Databricks credentials the assistant prints deterministic engine output and says so. No request has
-  reached a real endpoint yet.
+- Without Databricks credentials the assistant prints deterministic engine output and says so. With them it uses
+  Claude Sonnet 5.5 on Databricks Model Serving (verified on 30 November, see [FINAL_TEST_RESULTS.md](FINAL_TEST_RESULTS.md)).
 - The Siemens external failure was **not** detected by the transferred model.

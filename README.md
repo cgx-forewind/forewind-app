@@ -97,7 +97,7 @@ data/manifests/         dataset provenance (raw / processed data are git-ignored
 e2e/                    Playwright tests
 scripts/                task runner
 docs/                   architecture, datasets, training, evaluation, API, Databricks, demo, implementation report
-app.yaml, databricks.yml, package.json    Databricks Apps / bundle configuration (prepared, not deployed)
+app.yaml, databricks.yml, package.json    Databricks Apps / bundle configuration (see docs/DATABRICKS_INTEGRATION_REPORT.md)
 tools/                  git-ignored local tools (Databricks CLI used for the offline bundle check)
 ```
 
@@ -116,7 +116,7 @@ policy), `FOREWIND_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`, 
 [Model evaluation](docs/MODEL_EVALUATION.md) · [API reference](docs/API_REFERENCE.md) ·
 [Databricks deployment](docs/DATABRICKS_DEPLOYMENT.md) · [Demo guide](docs/DEMO_GUIDE.md) ·
 [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md) ·
-[**Phase 2 report**](docs/PHASE2_REPORT.md) · [**Phase 3 readiness report**](docs/PHASE3_REPORT.md) ·
+[**Final readiness**](docs/FINAL_HACKATHON_READINESS.md) · [**Final demo guide**](docs/FINAL_DEMO_GUIDE.md) · [**Databricks integration**](docs/DATABRICKS_INTEGRATION_REPORT.md) · [**Final test results**](docs/FINAL_TEST_RESULTS.md) · [**Phase 2 report**](docs/PHASE2_REPORT.md) · [**Phase 3 readiness report**](docs/PHASE3_REPORT.md) ·
 [**Technical evidence**](docs/TECHNICAL_EVIDENCE.md) · [External validation](docs/EXTERNAL_VALIDATION.md) · [LLM integration](docs/LLM_INTEGRATION.md)
 
 ## Data licences and attribution

@@ -1,5 +1,10 @@
 # Phase 3 report — final hackathon readiness
 
+> **Update, 30 November 2026 (evening).** This document describes the state before workspace access. Since then: the
+> live Claude Sonnet 5.5 endpoint is connected and verified, Unity Catalog and MLflow are populated, and the app
+> deployment is blocked only on a permission. Current state: [DATABRICKS_INTEGRATION_REPORT.md](DATABRICKS_INTEGRATION_REPORT.md)
+> and [FINAL_HACKATHON_READINESS.md](FINAL_HACKATHON_READINESS.md).
+
 Branch `phase3-hackathon-readiness`, 2026-11-30. Primary models unchanged: `rotoriq-20261129-6ee117aa70`.
 No retraining was run.
 

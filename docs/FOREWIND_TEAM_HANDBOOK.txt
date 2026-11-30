@@ -1,3 +1,12 @@
+UPDATE 30 NOVEMBER 2026, EVENING - READ FIRST
+  Statements below that say "not deployed" or "no live LLM call yet" are superseded:
+    * Live assistant: Claude Sonnet 5.5 on Databricks Model Serving is connected and verified.
+    * Unity Catalog (team_skf.forewind) and MLflow hold the demo data, model outputs and models.
+    * Databricks App: still not deployed - blocked on the CAN_MANAGE permission for the app.
+    * .env needs DATABRICKS_WORKSPACE_ID=7474658283989058 (otherwise HTTP 303).
+  Current state: docs/FINAL_HACKATHON_READINESS.md, docs/FINAL_DEMO_GUIDE.md,
+  docs/DATABRICKS_INTEGRATION_REPORT.md, docs/FINAL_TEST_RESULTS.md
+
 ====================================================================================================
                                    R O T O R I Q
                  Predictive-maintenance intelligence engine for wind turbines
