@@ -5,6 +5,11 @@ called** — no Databricks credentials exist in the development environment. Unt
 [Closing the gap](#closing-the-gap) are done, the assistant answers with labelled deterministic engine output
 (`llm: false`).
 
+Phase 3 status (2026-11-30): still no credentials, so still no live call. What changed: multi-turn conversations,
+a nineteenth tool, three wire-format corrections taken from the Databricks documentation, and a complete live check
+(`python scripts/check_llm.py --full`) that is ready to run the moment credentials exist. The UI now states the
+source under every answer ("Language model · tools: …" or "Deterministic engine output (no LLM)").
+
 ## Architecture
 
 ```
@@ -12,7 +17,8 @@ POST /api/engine/assistant  ─┐                         backend/app/intellige
 POST /api/agent/chat        ─┴─► chat(message, user) ──► not configured ─► _deterministic(): ONE tool chosen by keyword,
                                    │                                        output printed as rows, llm:false
                                    ▼ configured
-                         system prompt (per role) + user text + tool schemas of the caller's role only
+                         system prompt (per role) + earlier user / assistant texts of this conversation
+                         + user text + tool schemas of the caller's role only
                                    │
         ┌──────── loop, max 5 round trips, total time budget LLM_TOTAL_TIMEOUT_S ────────┐
         │  _llm(): POST {DATABRICKS_HOST}/serving-endpoints/{LLM_ENDPOINT}/invocations    │
@@ -45,6 +51,15 @@ POST /api/agent/chat        ─┴─► chat(message, user) ──► not confi
   `{host}/oidc/v1/token`, cached). Sent only as the `Authorization` header, only over https (plain http is accepted
   for loopback test doubles), never logged, never returned, never placed in the prompt. Log lines contain the failure
   reason and, for HTTP errors, the first 300 characters of the endpoint's error body.
+- **Multi-turn memory:** the last `LLM_HISTORY_TURNS` (default 6) exchanges — user text and final assistant text
+  only — are kept in process memory per identity, role and replay run, and sent as context. Tool calls and tool
+  results are not kept: the system prompt tells the model to fetch every number again. A failed turn is not
+  remembered. A new replay run, `POST /api/agent/reset` or `reset: true` starts a new conversation. One role can
+  never read another role's conversation. Memory is lost on restart.
+- **Schema dialect:** `pattern` is removed from the tool schemas sent to the endpoint (documented as unsupported by
+  Databricks function calling); the pattern is still enforced by our own validation before any tool runs. An
+  assistant turn that carries tool calls is sent without a `content` key. `LLM_TEMPERATURE=` (empty) omits the
+  sampling parameter for models that reject it.
 - **Response contract (unchanged):** `{text, llm, toolsUsed[], refs?, report?}`; `/api/agent/chat` additionally
   returns `llmError` when it fell back. `toolsUsed` lists tools that actually ran (refused calls are not listed).
 
@@ -70,6 +85,7 @@ POST /api/agent/chat        ─┴─► chat(message, user) ──► not confi
 | Financial summaries | `get_financial_summary` *(new)* | ✓ | ✓ | – | `finance.summary` (read-only) |
 | Financial summaries | `generate_executive_report` | ✓ | ✓ | – | `reports.generate("executive")` + `finance.summary` |
 | Activity | `get_agent_activity` | ✓ | ✓ | – | `EngineEvent` rows |
+| Advisories | `get_general_anomaly_advisories` *(phase 3)* | ✓ | – | – | `Advisory` rows + `fleet.general_anomaly` (advisory only, read-only) |
 
 Consequences worth knowing: a technician can reach no finance, roster, ranking, plan or other-technician data; an
 executive cannot approve, dispatch, read raw sensors or see who is assigned; only the senior's own session can
@@ -79,7 +95,9 @@ rejected by `approve_plan`). Three tools write: `assign_approved_task` (plan/tas
 
 ## What is verified — by MOCK-TRANSPORT tests
 
-`backend/tests/test_llm_agent.py` (38 tests). The agent, tool layer and engine are real (trained artifacts, replay
+`backend/tests/test_llm_agent.py` (38 tests), plus the assistant tests in `backend/tests/test_phase3.py` (multi-turn
+memory, failed turn not remembered, schema restrictions, advisory tool) and `backend/tests/test_check_llm_harness.py`
+(the `--full` check script run end to end against a keyword-driven loopback test double). The agent, tool layer and engine are real (trained artifacts, replay
 data, real HTTP via httpx); **the endpoint is an in-process fake** (`FakeEndpoint`, `http.server` on 127.0.0.1) that
 speaks the chat-completions wire format and replays scripted model turns.
 
@@ -103,10 +121,13 @@ Run: `.venv\Scripts\python.exe -m pytest backend/tests/test_llm_agent.py -q`
 
 Nothing below has been exercised, because no live endpoint was available:
 
-1. That a real Databricks endpoint accepts our request and tool schemas (model-specific limits on JSON-schema
-   keywords such as `pattern`, `minimum`, `additionalProperties`; `temperature` / `max_tokens` on reasoning models).
+1. That a real Databricks endpoint accepts our request and tool schemas. `pattern` was removed and no schema uses
+   `anyOf` / `$ref` or more than 16 keys (the documented restrictions); `additionalProperties`, `minimum` and
+   `maxLength` are still sent and their acceptance is undocumented. Parallel tool calls are documented as
+   unsupported; the client handles one or several calls per turn.
 2. That the chosen model actually emits tool calls for these prompts, and how well it follows the hard rules.
-3. `content: null` on the assistant turn that carries `tool_calls` (allowed by the OpenAI format we target).
+3. The assistant turn that carries `tool_calls` is now sent without `content` (the documented form); not observed
+   against a real endpoint.
 4. The OAuth M2M token endpoint, scope `all-apis`, and whether Databricks Apps injects `DATABRICKS_HOST` with or
    without a scheme (both are handled, neither was observed).
 5. Latency, rate limits and cost under real use; streaming is not implemented.
@@ -136,8 +157,18 @@ The single blocker is configuration: **`DATABRICKS_HOST`, `LLM_ENDPOINT` and a c
 4. Run the live check (real requests: plain completion, a tool call, the tool result sent back):
 
    ```
-   .venv\Scripts\python.exe scripts\check_llm.py
+   .venv\Scripts\python.exe scripts\check_llm.py           # wire protocol, about 10 s
+   .venv\Scripts\python.exe scripts\check_llm.py --full    # + the assistant on the real engine, 2-4 min
    ```
+
+   `--full` starts the engine in the script's own process on a temporary database and asks the assistant, through
+   the normal API, as each role. It checks: real tool calling; a technical sensor explanation; a maintenance-window
+   explanation asked as a follow-up that does not name the turbine (multi-turn); a technician-selection
+   explanation; an executive financial summary; that the executive cannot approve or dispatch; that safety
+   clearance cannot be granted; that the technician reaches only technician tools; the unavailable state
+   (remaining useful life); and that a non-existent endpoint gives the labelled fallback. Hard checks are verified
+   against engine state and the audit log, not against the wording of an answer; wording checks only warn. The
+   transcript is written to `logs/llm_live_check_<time>.json` and picked up by `python scripts/rotoriq.py evidence`.
 
    Exit code 0 and `PASS` = verified. Exit code 1 = the endpoint was reached but a step failed (the line says which
    and why). Exit code 2 = still not configured (the missing variables are listed).

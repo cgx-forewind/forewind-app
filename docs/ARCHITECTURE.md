@@ -82,3 +82,28 @@
   critical level driven by a reliable bearing channel with a current reading; otherwise senior approval.
 - `backend/app/services/assumptions.py` — register of assumed inputs (`GET /api/assumptions`) and the price source.
 - Results: [PHASE2_REPORT.md](PHASE2_REPORT.md).
+
+## Phase 3 additions
+
+```
+replay rows ─┬─► PRIMARY  phase-2 models + evidence detector ─► green / yellow / red ─► orchestrator (plans, dispatch)
+             └─► ADVISORY phase-1 models + general detector  ─► none / informational / senior review ─► Advisory rows,
+                                                                senior notice, audit — no path to plans or dispatch
+```
+
+- **Dual detector.** `services/replay.py` loads the phase-1 artifact set (`ml/baselines/rotoriq-20261128-3054db734d`)
+  with the same SHA-256 gate and scores each scenario a second time. `orchestrator.process_advisories` writes only
+  `Advisory`, `Notice` and `AuditLog` rows. A load or scoring failure disables the advisory pathway and leaves the
+  primary pathway untouched (`GENERAL_DETECTOR_ENABLED=0` switches it off).
+- **Dispatch gate, in order:** critical level → reliable bearing channel with a current reading
+  (`fleet.dispatch_eligibility`) → human authorization when configured (`orchestrator.decide_dispatch`) → bounded
+  simulated call sequence → technician acceptance → on-site safety checklist (`tasks.transition`). No step can be
+  skipped by the assistant, an approval or an authorization.
+- **Operations mode** (`ROTORIQ_OPERATIONS_MODE`): `simulated` for the demo; any other value enforces the human
+  authorization and refuses the simulated actors. No telephony or workforce system is integrated in either mode.
+- **Assistant memory.** `llm_agent` keeps the last user / assistant texts per identity, role and replay run in
+  process memory; tool results are never replayed, so numbers are always fetched again.
+- **Deployment packaging.** `python -m backend.app` listens on `DATABRICKS_APP_PORT`; model files over 10 MB ship
+  gzip-compressed and are hash-verified after inflation; `database/db.py` supports SQLite (default), any Postgres
+  URL, or Lakebase with a short-lived OAuth token.
+- Results: [PHASE3_REPORT.md](PHASE3_REPORT.md), [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md).

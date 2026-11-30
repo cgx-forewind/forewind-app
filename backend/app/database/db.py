@@ -64,6 +64,22 @@ class Alert(Base):
     __table_args__ = (UniqueConstraint("scenario_run", "turbine_id", "level", name="uq_alert_once"),)
 
 
+class Advisory(Base):
+    """Advisory from the GENERAL anomaly detector (phase-1 models). Informational / senior-review only: nothing in the
+    engine reads this table to create a plan, a task or a call."""
+    __tablename__ = "advisories"
+    id = Column(String, primary_key=True)
+    turbine_id = Column(String, index=True)
+    tier = Column(String)  # informational | senior_review
+    status = Column(String, default="open")  # open | acknowledged
+    raised_at = Column(Integer)
+    source_ts = Column(String)
+    scenario_run = Column(String, index=True)
+    detail = Column(JSON, default=dict)
+    acknowledged_by = Column(String)
+    __table_args__ = (UniqueConstraint("scenario_run", "turbine_id", "tier", name="uq_advisory_once"),)
+
+
 class Plan(Base):
     __tablename__ = "plans"
     id = Column(String, primary_key=True)
@@ -213,13 +229,81 @@ class KV(Base):
     v = Column(JSON)
 
 
+def _sqlite_path(url: str) -> str:
+    """The SQLite file must be writable. On a read-only source tree (some hosted runtimes) fall back to the temp dir."""
+    import tempfile
+
+    p = Path(url.split("///", 1)[1])
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        probe = p.parent / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return url
+    except OSError:
+        d = Path(tempfile.gettempdir()) / "rotoriq"
+        d.mkdir(parents=True, exist_ok=True)
+        return f"sqlite:///{(d / p.name).as_posix()}"
+
+
+class LakebaseToken:
+    """Postgres password for Lakebase = a short-lived OAuth token of the app's service principal (valid one hour,
+    checked only at login). Fetched through the Databricks SDK and refreshed two minutes before it expires.
+    NOT VALIDATED against a workspace — see docs/DATABRICKS_DEPLOYMENT.md."""
+
+    def __init__(self, instance: str = "", endpoint: str = "", client=None, ttl_s: float = 3600.0):
+        self.instance, self.endpoint, self._client, self.ttl_s = instance, endpoint, client, ttl_s
+        self._token, self._exp, self._lock = None, 0.0, threading.Lock()
+
+    def _fetch(self) -> str:
+        if self._client is None:
+            from databricks.sdk import WorkspaceClient  # imported late: only needed for Lakebase
+
+            self._client = WorkspaceClient()
+        if self.endpoint:  # Lakebase Autoscaling: projects/<p>/branches/<b>/endpoints/<e>
+            return self._client.postgres.generate_database_credential(endpoint=self.endpoint).token
+        return self._client.database.generate_database_credential(request_id=str(uuid.uuid4()), instance_names=[self.instance]).token
+
+    def __call__(self) -> str:
+        with self._lock:
+            if self._token is None or time.time() >= self._exp:
+                self._token, self._exp = self._fetch(), time.time() + self.ttl_s - 120
+            return self._token
+
+
+def lakebase_url(env) -> str | None:
+    """SQLAlchemy URL from the PG* variables Databricks Apps injects for an attached Lakebase resource (no password)."""
+    host, user = env.get("PGHOST"), env.get("PGUSER")
+    if not (host and user):
+        return None
+    from urllib.parse import quote
+
+    return (f"postgresql+psycopg://{quote(user, safe='')}@{host}:{env.get('PGPORT', '5432')}/{quote(env.get('PGDATABASE', 'databricks_postgres'), safe='')}"
+            f"?sslmode={env.get('PGSSLMODE', 'require')}")
+
+
 def _make_engine():
+    import os
+
+    from sqlalchemy import event
+
     url = settings.database_url
+    if settings.storage == "lakebase":
+        pg = lakebase_url(os.environ)
+        if pg is None:
+            raise RuntimeError("ROTORIQ_STORAGE=lakebase but PGHOST / PGUSER are not set: attach a Lakebase database resource to the app.")
+        eng = create_engine(pg, pool_pre_ping=True, pool_recycle=1800)
+        token = LakebaseToken(instance=os.environ.get("LAKEBASE_INSTANCE", ""), endpoint=os.environ.get("LAKEBASE_ENDPOINT", ""))
+
+        @event.listens_for(eng, "do_connect")
+        def _provide_token(dialect, conn_rec, cargs, cparams):  # noqa: ANN001
+            cparams["password"] = token()
+
+        return eng
     if url.startswith("sqlite"):
         if ":memory:" in url:
             return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
-        Path(url.split("///", 1)[1]).parent.mkdir(parents=True, exist_ok=True)
-        return create_engine(url, connect_args={"check_same_thread": False, "timeout": 15})
+        return create_engine(_sqlite_path(url), connect_args={"check_same_thread": False, "timeout": 15})
     return create_engine(url, pool_pre_ping=True)
 
 
@@ -229,6 +313,15 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False, autoflush=True)
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+
+
+def storage_info() -> dict:
+    """What the operational store is, without ever exposing the connection string."""
+    name = engine.dialect.name
+    if name == "sqlite":
+        return {"backend": "sqlite", "durable_across_restarts": ":memory:" not in settings.database_url,
+                "note": "local file store. On Databricks Apps the app's disk is not persistent: workflow state and the audit log are lost when the app restarts or redeploys."}
+    return {"backend": name, "durable_across_restarts": True, "note": "external database (Lakebase / Postgres)"}
 
 
 @contextmanager

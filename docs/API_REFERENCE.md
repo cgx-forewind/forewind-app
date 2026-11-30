@@ -113,3 +113,29 @@ added `dataMode` object.
 normalised evidence, reliability of every channel), `automatic_dispatch` (`eligible`, `reasons`, rule) and
 `bearing_evidence_persistent_24h`. `GET /api/models/status` lists the model family per channel. Existing fields are
 unchanged.
+
+## Phase 3 additions
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| GET | `/api/advisories` | S | advisories of the general anomaly detector (`pathway: general_anomaly_advisory`, `can_trigger_dispatch: false`) |
+| POST | `/api/advisories/{id}/acknowledge` | S | acknowledge (audited); the only action an advisory has |
+| GET | `/api/turbines/{id}/general-anomaly` | S | current output of the general detector for one turbine |
+| POST | `/api/alerts/{id}/dispatch-authorization` `{decision: authorize\|decline, reason?}` | S | decide a pending emergency call-out; 409 once decided, 403 for other roles (refusals are audited) |
+| POST | `/api/agent/reset` | any | forget the caller's assistant conversation |
+
+- `POST /api/agent/chat` accepts `reset: true`. Earlier user and assistant texts of the same identity, role and replay
+  run are sent to the model as context (`LLM_HISTORY_TURNS`, default 6); tool results are never replayed.
+- `GET /api/turbines/{id}/prediction` adds `pathway: "bearing_risk_primary"`, `general_anomaly` (advisory tier
+  `none | informational | senior_review`, detector, model version, leading channel) and, inside
+  `automatic_dispatch`, `human_authorization_required`, `operations_mode`, `calls_and_assignments: "simulated"`.
+- `GET /api/alerts` items carry `pathway` and `bearing_specific: true`; an alert awaiting a decision has
+  `detail.dispatch_authorization.status: "pending"`.
+- `GET /api/readiness` adds `operations_mode`, `human_dispatch_authorization`, `general_detector`, `storage`
+  (backend and durability, never the connection string). `GET /api/models/status` adds `general_anomaly_detector`.
+- `GET /api/engine/snapshot` adds `advisories` (senior only), `dispatchAuthorization` and `operations`; existing keys
+  are unchanged. Frontend commands: `POST /api/engine/dispatch/decide`, `POST /api/engine/advisories/{id}/acknowledge`.
+- `POST /api/demo/advance` `{simulate: authorize_dispatch | decline_dispatch}` plays the senior's decision. Every
+  `simulate` action returns 403 when `ROTORIQ_OPERATIONS_MODE=real`.
+- Audit actions added: `alert.raise`, `advisory.raise`, `advisory.acknowledge`, `dispatch.authorization_requested`,
+  `dispatch.authorize`, `dispatch.decline`, `dispatch.emergency_start`, `demo.start`, `demo.simulate.<action>`.

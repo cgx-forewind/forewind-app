@@ -12,7 +12,7 @@ import pandas as pd
 
 from ..config import SAFETY_CHECKLIST, settings
 from ..database import db
-from ..database.db import Alert, Call, EngineEvent, Job, Notice, Plan, Task, Technician, new_id, now_ms
+from ..database.db import Advisory, Alert, Call, EngineEvent, Job, Notice, Plan, Task, Technician, new_id, now_ms
 from ..services import fleet, tasks
 from ..services.replay import replay
 from ..services.tasks import TransitionError
@@ -119,6 +119,8 @@ def _raise(s, turbine: str, level: str, source_ts, risk_index) -> Alert | None:
                                              "model_version": p.get("model_version")})
     s.add(a)
     s.flush()
+    db.audit(s, "engine", "engine", "alert.raise", a.id, turbine=turbine, level=level, source_ts=str(source_ts), risk_index=risk_index,
+             channel=p.get("channel"), model_version=p.get("model_version"), pathway=PRIMARY_PATHWAY)
     st = "failed" if level == "red" else "warning"
     resid = p.get("temperature_residual")
     event(s, 1, f"Sensor anomaly detected{' — critical' if level == 'red' else ''}", st,
@@ -152,8 +154,10 @@ def _raise(s, turbine: str, level: str, source_ts, risk_index) -> Alert | None:
         notify(s, ["senior"], "critical", f"Critical alert needs review — {turbine}", f"Automatic dispatch withheld: {why}. Maintenance windows are being analysed.", "#/senior/predictive")
         db.audit(s, "engine", "engine", "dispatch.withheld", a.id, turbine=turbine, reasons=gate["reasons"])
         _plan_yellow(s, a)
+    elif settings.human_dispatch_authorization:
+        _request_dispatch_authorization(s, a)
     else:
-        _start_emergency(s, a)
+        _start_emergency(s, a, authorized_by=AUTO_BASIS)
     return a
 
 
@@ -402,7 +406,77 @@ def complete_task(task_id: str, notes: str, findings: str, user) -> dict:
 
 
 # ------------------------------------------------------------------ red workflow
-def _start_emergency(s, a: Alert) -> None:
+PRIMARY_PATHWAY = "bearing_risk_primary"
+AUTO_BASIS = "emergency-protocol"  # automatic start by the calibrated red rule (simulated operations only)
+
+
+def _request_dispatch_authorization(s, a: Alert) -> None:
+    """Critical level on reliable bearing evidence, but a human must authorize the call-out (always in real operations
+    mode, optionally in the demo). Nothing is created here: no plan, no task, no call."""
+    turbine = a.turbine_id
+    a.detail = {**(a.detail or {}), "dispatch_authorization": {"status": "pending", "requested_at": now_ms(), "operations_mode": settings.operations_mode}}
+    event(s, 9, "Emergency dispatch awaiting human authorization", "active",
+          "The critical level rests on a reliable bearing channel with a current reading, so the evidence rule permits the emergency call-out. "
+          "Configuration requires a human authorization before anyone is contacted. No technician has been called.",
+          [("Automatic dispatch", "blocked — authorization required"), ("Operations mode", settings.operations_mode)], turbine)
+    notify(s, ["senior"], "critical", f"RED ALERT — authorization required — {turbine}",
+           "Critical risk level reached. Authorize or decline the emergency call-out; nothing is dispatched until you decide.", "#/senior/engine")
+    notify(s, ["executive"], "critical", f"Critical turbine risk — {turbine}",
+           f"Emergency response awaits the senior's authorization. Assumed exposure if an unplanned failure occurs: €{settings.reactive_failure_cost:,.0f} (simulated assumption).", "#/exec/dashboard")
+    db.audit(s, "engine", "engine", "dispatch.authorization_requested", a.id, turbine=turbine, operations_mode=settings.operations_mode)
+
+
+def pending_authorization(s, alert_id: str | None = None) -> Alert | None:
+    q = s.query(Alert).filter_by(scenario_run=replay.run_id, level="red")
+    if alert_id:
+        q = q.filter_by(id=alert_id)
+    for a in q.order_by(Alert.raised_at.desc()).all():
+        if ((a.detail or {}).get("dispatch_authorization") or {}).get("status") == "pending":
+            return a
+    return None
+
+
+def decide_dispatch(alert_id: str | None, decision: str, reason: str, user) -> dict:
+    """The senior authorizes or declines the emergency call-out of a critical alert. Authorizing starts the same bounded
+    call sequence as the automatic path; it never grants safety clearance (that is confirmed on site, per task)."""
+    if decision not in {"authorize", "decline"}:
+        raise TransitionError("decision must be 'authorize' or 'decline'", 422)
+    with db.WRITE_LOCK, db.session() as s:
+        a = s.get(Alert, alert_id) if alert_id else pending_authorization(s)
+        if a is None or a.scenario_run != replay.run_id:
+            raise TransitionError("No emergency dispatch is awaiting authorization.", 404)
+        if user.role != "senior":
+            db.audit(s, user.email, user.role, f"dispatch.{decision}", a.id, ok=False, reason="role not allowed")
+            s.commit()
+            raise Forbidden("Only the senior maintenance manager can authorize an emergency dispatch.")
+        auth = (a.detail or {}).get("dispatch_authorization") or {}
+        if a.level != "red" or auth.get("status") != "pending":
+            raise TransitionError(f"Alert {a.id} has no pending dispatch authorization (status: {auth.get('status', 'none')}).")
+        gate = fleet.prediction_contract(a.turbine_id).get("automatic_dispatch") or {}
+        reasons = gate.get("reasons") or []
+        evidence_now = {"risk_level_critical": "risk level is not critical" not in reasons,
+                        "leading_channel": gate.get("leading_channel"), "leading_channel_reliable": gate.get("leading_channel_reliable"),
+                        "leading_channel_is_bearing": gate.get("leading_channel_is_bearing"),
+                        "current_reading_available": "current reading of the leading channel is missing" not in reasons}
+        rec = {**auth, "status": "authorized" if decision == "authorize" else "declined", "decided_by": user.email, "decided_at": now_ms(),
+               "reason": (reason or "")[:300], "evidence_at_decision": evidence_now}
+        a.detail = {**(a.detail or {}), "dispatch_authorization": rec}
+        db.audit(s, user.email, user.role, f"dispatch.{decision}", a.id, turbine=a.turbine_id, reason=(reason or "")[:300], evidence_at_decision=evidence_now,
+                 operations_mode=settings.operations_mode)
+        if decision == "authorize":
+            event(s, 9, "Emergency dispatch authorized by senior", "done",
+                  "Human authorization recorded. The bounded call sequence starts now. Authorization does not grant permit-to-work or safety clearance.",
+                  [("Authorized by", user.email)], a.turbine_id, actor="senior")
+            _start_emergency(s, a, authorized_by=user.email)
+        else:
+            event(s, 9, "Emergency dispatch declined by senior", "warning",
+                  f"{reason or 'No reason given.'} No technician is called; the case continues as a senior-reviewed maintenance plan.",
+                  [("Declined by", user.email)], a.turbine_id, actor="senior")
+            _plan_yellow(s, a)
+        return {"alert_id": a.id, "turbine_id": a.turbine_id, "dispatch_authorization": rec}
+
+
+def _start_emergency(s, a: Alert, authorized_by: str = AUTO_BASIS) -> None:
     turbine = a.turbine_id
     # an emergency supersedes planned work on the same turbine that has not started yet
     for p in s.query(Plan).filter_by(scenario_run=replay.run_id, turbine_id=turbine, status="awaiting_approval").all():
@@ -423,9 +497,12 @@ def _start_emergency(s, a: Alert) -> None:
     note = disp.explain(cands, emergency=True)
     task = tasks.create(s, run=replay.run_id, turbine_id=turbine, kind="emergency", plan_id=None, alert_id=a.id, action="Emergency assessment: " + _action(turbine))
     plan = Plan(id=new_id("PL"), alert_id=a.id, turbine_id=turbine, kind="emergency", status="approved", windows=[], candidates=cands, selection_note=note,
-                created_at=now_ms(), decided_by="emergency-protocol", scenario_run=replay.run_id)
+                created_at=now_ms(), decided_by=authorized_by, decided_at=now_ms(), scenario_run=replay.run_id)
     s.add(plan)
     task.plan_id = plan.id
+    human = authorized_by != AUTO_BASIS
+    db.audit(s, authorized_by if human else "engine", "senior" if human else "engine", "dispatch.emergency_start", task.id, turbine=turbine, alert=a.id,
+             basis=authorized_by if human else "automatic emergency protocol (simulated operations)", simulated_calls=True, operations_mode=settings.operations_mode, queue=[c["tech"]["id"] for c in q])
     event(s, 7, "Eligible technicians ranked by response time", "done" if q else "failed", note, [(c["tech"]["name"], f"{c['etaMin']} min (est.)") for c in q], turbine)
     notify(s, ["senior"], "critical", f"RED ALERT — {turbine}", "Critical risk level reached. Emergency assessment workflow started.", "#/senior/engine")
     notify(s, ["executive"], "critical", f"Critical turbine risk — {turbine}",
@@ -532,7 +609,69 @@ def acknowledge_alert(alert_id: str, user) -> dict:
 
 def alert_dict(a: Alert) -> dict:
     return {"id": a.id, "turbine_id": a.turbine_id, "level": a.level, "status": a.status, "raised_at": a.raised_at, "source_timestamp": a.source_ts,
-            "risk_index": a.risk_index, "detail": a.detail, "acknowledged_by": a.acknowledged_by, "data_mode": "historical_replay"}
+            "risk_index": a.risk_index, "detail": a.detail, "acknowledged_by": a.acknowledged_by, "data_mode": "historical_replay",
+            "pathway": PRIMARY_PATHWAY, "detector": "phase-2 bearing-specific evidence detector", "bearing_specific": True}
+
+
+# ------------------------------------------------------------------ advisory pathway (general anomaly detector)
+GENERAL_PATHWAY = "general_anomaly_advisory"
+TIERS = {"yellow": "informational", "red": "senior_review"}
+ADVISORY_NOTE = ("Advisory from the general anomaly detector (phase-1 models). It watches every monitored channel, is less specific than the "
+                 "bearing detector and raised several times more false alarms in evaluation. It never starts a plan, an assignment or a call.")
+_RANK = {"green": 0, "yellow": 1, "red": 2}
+
+
+def process_advisories(transitions: list[dict]) -> None:
+    """Level changes of the general detector → advisory rows (+ a senior notice for the senior-review tier).
+    Deliberately has no path into planning or dispatch: it only writes Advisory, Notice and AuditLog rows."""
+    for t in transitions:
+        if t["to"] in TIERS and _RANK[t["to"]] > _RANK[t["from"]]:
+            try:
+                with db.WRITE_LOCK, db.session() as s:
+                    _advise(s, t["turbine_id"], TIERS[t["to"]], t["ts"])
+            except Exception:  # noqa: BLE001 — an advisory must never break the replay or the primary workflow
+                log.exception("advisory could not be recorded")
+
+
+def _advise(s, turbine: str, tier: str, source_ts) -> Advisory | None:
+    if s.query(Advisory).filter_by(scenario_run=replay.run_id, turbine_id=turbine, tier=tier).first():
+        return None
+    g = fleet.general_anomaly(turbine)
+    primary = fleet.prediction_contract(turbine).get("risk_level")
+    keep = ("detector", "model_version", "score_persistent_12h", "thresholds", "leading_channel", "leading_channel_label", "leading_component",
+            "leading_channel_is_bearing", "leading_z_mean_24h")
+    adv = Advisory(id=new_id("ADV"), turbine_id=turbine, tier=tier, status="open", raised_at=now_ms(), source_ts=str(source_ts), scenario_run=replay.run_id,
+                   detail={**{k: g.get(k) for k in keep}, "primary_bearing_detector_level": primary,
+                           "relation_to_bearing_pathway": ("the bearing-specific detector is also alerting on this turbine" if primary in ("yellow", "red")
+                                                           else "the bearing-specific detector is NOT alerting on this turbine")})
+    s.add(adv)
+    s.flush()
+    if tier == "senior_review":
+        notify(s, ["senior"], "warning", f"General anomaly — senior review — {turbine}",
+               f"The general (advisory) detector reached its upper level; most deviating channel: {g.get('leading_channel_label') or 'n/a'}. "
+               f"Bearing detector: {primary or 'n/a'}. Advisory only — nothing is dispatched.", "#/senior/predictive")
+    db.audit(s, "engine", "engine", "advisory.raise", adv.id, turbine=turbine, tier=tier, pathway=GENERAL_PATHWAY, source_ts=str(source_ts),
+             primary_level=primary, can_trigger_dispatch=False)
+    return adv
+
+
+def advisory_dict(a: Advisory) -> dict:
+    return {"id": a.id, "turbine_id": a.turbine_id, "tier": a.tier, "status": a.status, "raised_at": a.raised_at, "source_timestamp": a.source_ts,
+            "detail": a.detail, "acknowledged_by": a.acknowledged_by, "data_mode": "historical_replay", "pathway": GENERAL_PATHWAY,
+            "bearing_specific": False, "can_trigger_dispatch": False, "note": ADVISORY_NOTE}
+
+
+def acknowledge_advisory(advisory_id: str, user) -> dict:
+    if user.role != "senior":
+        raise Forbidden("Only the senior maintenance manager can acknowledge advisories.")
+    with db.WRITE_LOCK, db.session() as s:
+        a = s.get(Advisory, advisory_id)
+        if a is None:
+            raise TransitionError("Advisory not found.", 404)
+        if a.status == "open":
+            a.status, a.acknowledged_by = "acknowledged", user.email
+        db.audit(s, user.email, user.role, "advisory.acknowledge", a.id)
+        return advisory_dict(a)
 
 
 CHECKLIST = SAFETY_CHECKLIST

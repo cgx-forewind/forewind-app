@@ -77,7 +77,7 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
                   ))}
                 </div>
               )}
-              <p className={cn("mt-1 text-[10px]", m.role === "user" ? "text-white/70" : "text-muted")}>{fmtTime(m.ts)}</p>
+              <p className={cn("mt-1 text-[10px]", m.role === "user" ? "text-white/70" : "text-muted")}>{fmtTime(m.ts)}{m.role === "assistant" && m.llm !== undefined && <span data-testid="chat-source"> · {m.llm ? "Language model" : "Deterministic engine output (no LLM)"}{m.toolsUsed && m.toolsUsed.length > 0 ? ` · tools: ${m.toolsUsed.join(", ")}` : ""}</span>}</p>
             </div>
           </div>
         ))}

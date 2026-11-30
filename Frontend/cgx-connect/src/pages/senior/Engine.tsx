@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { cn, fmtTimeSec, eur } from "@/lib/utils";
 import { isLive } from "@/config";
+import { Button } from "@/components/ui/button";
 
 const STEPS = ["Sensor anomaly detected", "Bearing degradation identified", "Failure risk evaluated", "Remaining useful life estimated", "Maintenance windows analysed", "Financial & safety constraints evaluated", "Qualified technicians ranked", "Technician selected", "Approval requested / emergency initiated", "Assignment communicated", "Stakeholders notified", "Maintenance progress monitored", "Final report generated"];
 
@@ -18,6 +19,9 @@ export default function Engine() {
   const sc = useStore((s) => s.scenario);
   const a = useStore((s) => s.assignment);
   const cands = useStore((s) => s.candidates);
+  const auth = useStore((s) => s.dispatchAuthorization);
+  const ops = useStore((s) => s.operations);
+  const decide = useStore((s) => s.decideDispatch);
   const [open, setOpen] = useState<string | null>(null);
   const done = new Set(events.map((e) => e.step));
   const maxStep = Math.max(0, ...events.map((e) => e.step));
@@ -28,6 +32,16 @@ export default function Engine() {
   return (
     <div className="page">
       <PageHeader title="Unified intelligence engine" subtitle={<>One engine: prediction → optimisation → dispatch → communication → reporting <SimTag className="ml-1" /></>} actions={<Badge variant="ai"><BrainCircuit className="h-3 w-3" /> Engine online</Badge>} />
+
+      {auth?.status === "pending" && (
+        <Card className="border-crit/40 ring-1 ring-crit/20" data-testid="dispatch-authorization">
+          <CardHeader><div><CardTitle className="text-crit-ink">Emergency dispatch awaits your authorization — {auth.turbineId}</CardTitle><CardDescription>The critical level rests on a reliable bearing channel with a current reading. Nobody has been called. Authorizing starts the call sequence{ops?.callsSimulated ? " (simulated)" : ""}; it never grants permit-to-work or safety clearance.</CardDescription></div><Badge variant="crit">Human decision required</Badge></CardHeader>
+          {auth.canDecide && <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void decide("authorize")}>Authorize emergency dispatch</Button>
+            <Button size="sm" variant="outline" onClick={() => void decide("decline")}>Decline — plan as reviewed maintenance</Button>
+          </CardContent>}
+        </Card>
+      )}
 
       {red && (
         <Card className="border-crit/40 ring-1 ring-crit/20">

@@ -72,6 +72,12 @@ class AvailabilityRequest(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     turbine_id: str | None = Field(default=None, max_length=10)
+    reset: bool = Field(default=False, description="forget this user's earlier turns before answering")
+
+
+class DispatchDecision(BaseModel):
+    decision: Literal["authorize", "decline"]
+    reason: str = Field(default="", max_length=300)
 
 
 class ReportRequest(BaseModel):

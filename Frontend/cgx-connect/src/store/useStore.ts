@@ -59,6 +59,12 @@ interface State {
   safetyChecklist: string[];
   activity: Snapshot["activity"];
   refresh: () => Promise<void>;
+  advisories: NonNullable<Snapshot["advisories"]>;
+  dispatchAuthorization: Snapshot["dispatchAuthorization"];
+  operations: Snapshot["operations"] | null;
+  decideDispatch: (decision: "authorize" | "decline") => Promise<unknown>;
+  acknowledgeAdvisory: (id: string) => Promise<unknown>;
+
 
   setRole: (r: Role) => void;
   setOffline: (v: boolean) => void;
@@ -140,6 +146,7 @@ export const useStore = create<State>((set, get) => {
   const extra = {
     technicians: (isLive ? [] : TECHNICIANS) as Technician[], site: isLive ? "" : SITE_NAME, loaded: !isLive, loadError: null as string | null, tick: 0,
     meTechId: undefined as string | undefined, demoAuth: false, dataMode: null as DataMode | null, upcomingTasks: [] as Snapshot["upcomingTasks"], safetyChecklist: [] as string[], activity: [] as Snapshot["activity"],
+    advisories: [] as NonNullable<Snapshot["advisories"]>, dispatchAuthorization: null as Snapshot["dispatchAuthorization"], operations: null as Snapshot["operations"] | null,
   };
 
   /** Apply a patch and recompute derived snapshot. */
@@ -218,6 +225,7 @@ export const useStore = create<State>((set, get) => {
           selectedWindowId: prev.selectedWindowId && sn.windows.some((w) => w.id === prev.selectedWindowId) ? prev.selectedWindowId : sn.selectedWindowId,
           approval: sn.approval, candidates: sn.candidates, selectionNote: sn.selectionNote, assignment: sn.assignment, call: sn.call, notices: sn.notices,
           jobs: sn.jobs, fin: sn.finance, scenario: sn.scenario, upcomingTasks: sn.upcomingTasks, safetyChecklist: sn.safetyChecklist, activity: sn.activity,
+          advisories: sn.advisories ?? [], dispatchAuthorization: sn.dispatchAuthorization ?? null, operations: sn.operations ?? null,
           loaded: true, loadError: null, offline: false, lastSync: Date.now(), tick: prev.tick + 1,
         }));
       } catch (e) {
@@ -408,6 +416,11 @@ export const useStore = create<State>((set, get) => {
       setTimeout(() => get().advance("travelling"), 300);
     },
 
+    decideDispatch: (decision) => liveCmd(() => api.decideDispatch(decision), decision === "authorize"
+      ? { tone: "warning", title: "Emergency dispatch authorized", body: "Simulated call sequence started. Safety clearance is still required on site." }
+      : { tone: "info", title: "Emergency dispatch declined", body: "No technician is called; the case continues as a reviewed maintenance plan." }),
+    acknowledgeAdvisory: (id) => liveCmd(() => api.acknowledgeAdvisory(id)),
+
     triggerRed: async () => {
       if (isLive) return untilLevel("red");
       clearAuto();
@@ -451,6 +464,8 @@ export const useStore = create<State>((set, get) => {
     },
 
     simulateEmergencyCalls: (mode) => {
+      // when the configuration requires a human authorization, the demo control plays the senior first (labelled simulated)
+      if (isLive && get().dispatchAuthorization?.status === "pending") return sim("authorize_dispatch", ...(mode === "accept" ? ["call_accept"] : mode === "decline_then_accept" ? ["call_decline", "call_accept"] : ["call_timeout", "call_timeout", "call_timeout"]));
       if (isLive) return mode === "accept" ? sim("call_accept") : mode === "decline_then_accept" ? sim("call_decline", "call_accept") : sim("call_timeout", "call_timeout", "call_timeout");
       const s = get();
       if (!s.call || s.call.status !== "ringing") {
@@ -638,7 +653,7 @@ export const useStore = create<State>((set, get) => {
       };
       try {
         const r = await api.askAssistant(text, ctx);
-        const am: ChatMessage = { id: uid("m"), role: "assistant", text: r.text, ts: Date.now(), refs: r.refs, report: r.report };
+        const am: ChatMessage = { id: uid("m"), role: "assistant", text: r.text, ts: Date.now(), refs: r.refs, report: r.report, llm: r.llm, toolsUsed: r.toolsUsed };
         set((x) => ({ chats: { ...x.chats, [role]: [...x.chats[role], am] }, chatBusy: false }));
       } catch (e) {
         const am: ChatMessage = { id: uid("m"), role: "assistant", text: `⚠ ${(e as Error).message}`, ts: Date.now() };

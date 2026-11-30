@@ -35,12 +35,15 @@ Development mode (hot reload): `python scripts/rotoriq.py start-backend` and, in
 | `train-models [--quick] [--benchmark]` | train, calibrate, evaluate, build the replay pack, MLflow run (`--quick` = bounded subset, not full validation; `--benchmark` = re-run the model-family and alert-design benchmarks first) |
 | `evaluate-untouched` | one-shot evaluation of the frozen procedure on Wind Farm C |
 | `compare-baseline` | baseline-versus-improved tables (`ml/artifacts/phase2_comparison.md`) |
-| `check-llm` | live round trip to the Databricks LLM endpoint (reports missing configuration otherwise) |
+| `check-llm [--full]` | live round trip to the Databricks LLM endpoint; `--full` also runs the assistant on the real engine as every role |
 | `evaluate-models` | print the stored evaluation summary |
 | `start-backend` / `start-frontend` / `start-all` | run the app |
 | `run-tests` | pytest (models + backend) + frontend type-check + production build |
 | `e2e` | Playwright browser tests against a running `:8787` |
 | `verify-installation` | artifacts, API health and an end-to-end replay scenario |
+| `demo-check` | the three final demo scenarios, twice, through the API of a running `:8787`; compares both runs and resets |
+| `evidence` | rebuild `docs/TECHNICAL_EVIDENCE.md` from the stored artifacts |
+| `pack-artifacts` / `databricks-preflight` | gzip model files over the 10 MB Databricks Apps limit / read-only deployment checks |
 | `all [--quick]` | everything from scratch |
 
 Wrappers: `scripts/rotoriq.ps1`, `scripts/rotoriq.sh`. On Windows run npm builds through the script (or PowerShell):
@@ -70,6 +73,12 @@ seen in phase 1 (exposed benchmark); Farm C is the only untouched evaluation and
 external Siemens gearbox-bearing failure is **not** detected — it leaves no trace in that dataset's channels
 ([docs/EXTERNAL_VALIDATION.md](docs/EXTERNAL_VALIDATION.md)).
 
+Phase 3 (hackathon readiness) keeps these models unchanged and adds: the phase-1 detector as an **advisory-only**
+second pathway, a configurable **human authorization** before any emergency call-out, a multi-turn assistant, a
+reproducible three-scenario demo (`demo-check`) and Databricks packaging that passes a local preflight. Not done,
+because no workspace credentials exist: the Databricks deployment and any live LLM call
+([docs/PHASE3_REPORT.md](docs/PHASE3_REPORT.md)).
+
 ## Repository layout
 
 ```
@@ -89,6 +98,7 @@ e2e/                    Playwright tests
 scripts/                task runner
 docs/                   architecture, datasets, training, evaluation, API, Databricks, demo, implementation report
 app.yaml, databricks.yml, package.json    Databricks Apps / bundle configuration (prepared, not deployed)
+tools/                  git-ignored local tools (Databricks CLI used for the offline bundle check)
 ```
 
 ## Configuration
@@ -97,7 +107,8 @@ Copy `.env.example` to `.env`. Important keys: `ROTORIQ_AUTH_MODE` (`demo` | `da
 `DATABASE_URL` (SQLite by default; Lakebase on Databricks), `DATABRICKS_HOST` / `DATABRICKS_TOKEN` / `LLM_ENDPOINT`
 (assistant LLM; without them the assistant prints labelled deterministic tool output — live check:
 `python scripts/check_llm.py`, details in `docs/LLM_INTEGRATION.md`), `MAINT_*` (simulated safety
-policy), `ROTORIQ_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`. `GET /api/assumptions` lists every assumed value.
+policy), `ROTORIQ_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`, `ROTORIQ_OPERATIONS_MODE` (`simulated` | `real`),
+`DISPATCH_REQUIRE_HUMAN_AUTHORIZATION`, `GENERAL_DETECTOR_ENABLED`. `GET /api/assumptions` lists every assumed value.
 
 ## Documentation
 
@@ -105,7 +116,8 @@ policy), `ROTORIQ_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`. `
 [Model evaluation](docs/MODEL_EVALUATION.md) · [API reference](docs/API_REFERENCE.md) ·
 [Databricks deployment](docs/DATABRICKS_DEPLOYMENT.md) · [Demo guide](docs/DEMO_GUIDE.md) ·
 [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md) ·
-[**Phase 2 report**](docs/PHASE2_REPORT.md) · [External validation](docs/EXTERNAL_VALIDATION.md) · [LLM integration](docs/LLM_INTEGRATION.md)
+[**Phase 2 report**](docs/PHASE2_REPORT.md) · [**Phase 3 readiness report**](docs/PHASE3_REPORT.md) ·
+[**Technical evidence**](docs/TECHNICAL_EVIDENCE.md) · [External validation](docs/EXTERNAL_VALIDATION.md) · [LLM integration](docs/LLM_INTEGRATION.md)
 
 ## Data licences and attribution
 

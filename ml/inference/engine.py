@@ -448,6 +448,23 @@ def _f(v):
 
 
 # ----------------------------------------------------------------------------------------------------------------
+def inflate(gz: Path) -> Path:
+    """Decompress `<name>.gz` into a per-process-user temporary directory and return the path of the plain file."""
+    import gzip
+    import shutil
+    import tempfile
+
+    out_dir = Path(tempfile.gettempdir()) / "rotoriq_artifacts" / hashlib.sha256(str(gz.resolve()).encode()).hexdigest()[:16]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / gz.name[:-3]
+    if not out.exists() or out.stat().st_mtime < gz.stat().st_mtime:
+        tmp = out.with_suffix(out.suffix + ".part")
+        with gzip.open(gz, "rb") as src, tmp.open("wb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+        tmp.replace(out)
+    return out
+
+
 def load_manifest(artifacts: Path) -> dict:
     p = artifacts / "model_manifest.json"
     if not p.exists():
@@ -461,6 +478,10 @@ def load_farm(artifacts: Path, farm: str, manifest: dict | None = None, verify: 
 
     def checked(rel: str) -> Path:
         p = artifacts / rel
+        if not p.exists() and (artifacts / (rel + ".gz")).exists():
+            # deployment packaging (Databricks Apps rejects files over 10 MB): the file ships gzip-compressed and is
+            # inflated to a temporary directory; the SHA-256 check below still runs on the ORIGINAL bytes
+            p = inflate(artifacts / (rel + ".gz"))
         if not p.exists():
             raise ArtifactError(f"artifact missing: {rel}")
         if verify:

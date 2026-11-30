@@ -8,13 +8,17 @@
     python scripts/rotoriq.py evaluate-models       print the evaluation summary produced by training
     python scripts/rotoriq.py evaluate-untouched    one-shot evaluation of the frozen procedure on Wind Farm C
     python scripts/rotoriq.py compare-baseline      baseline-versus-improved tables
-    python scripts/rotoriq.py check-llm             live round trip to the Databricks LLM endpoint
+    python scripts/rotoriq.py check-llm [--full]    live round trip to the Databricks LLM endpoint (--full: every role, on the engine)
     python scripts/rotoriq.py start-backend         FastAPI engine on :8787
     python scripts/rotoriq.py start-frontend        existing React app (Vite dev server on :5173, proxies /api)
     python scripts/rotoriq.py start-all             build the frontend and serve UI + API from :8787
     python scripts/rotoriq.py run-tests             model + backend tests (pytest), frontend type-check + build
     python scripts/rotoriq.py e2e                   Playwright browser tests against a running :8787
     python scripts/rotoriq.py verify-installation   artifacts, API health and an end-to-end replay scenario
+    python scripts/rotoriq.py demo-check            run the three demo scenarios twice and compare them (needs :8787 running)
+    python scripts/rotoriq.py evidence              rebuild docs/TECHNICAL_EVIDENCE.md from the stored artifacts
+    python scripts/rotoriq.py pack-artifacts        gzip model files over the 10 MB Databricks Apps limit
+    python scripts/rotoriq.py databricks-preflight  read-only deployment checks (local + workspace when logged in)
     python scripts/rotoriq.py all [--quick]         setup -> download -> prepare -> train -> tests -> verify
 """
 from __future__ import annotations
@@ -104,7 +108,7 @@ def compare_baseline():
 
 
 def check_llm():
-    sys.exit(py("scripts/check_llm.py", check=False))
+    sys.exit(py("scripts/check_llm.py", *sys.argv[2:], check=False))  # --full = also the assistant on the real engine
 
 
 def start_backend():
@@ -117,6 +121,45 @@ def start_frontend():
 
 def build_frontend():
     run([NPM, "run", "build"], cwd=FE, env={"VITE_DATA_MODE": "live", "VITE_API_BASE_URL": "/api/engine", "VITE_POLL_MS": "2000", "VITE_ORG_NAME": "Team CGX"})
+    # stamp the build with a hash of its sources so the deployment preflight can tell a stale dist/ from a current one
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from databricks_preflight import source_stamp
+
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    (FE / "dist" / "build-info.json").write_text(json.dumps({"source_sha256": source_stamp(), "built_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "git_commit": commit,
+                                                              "data_mode": "live"}, indent=1), encoding="utf-8")
+
+
+def pack_artifacts():
+    """Databricks Apps rejects files over 10 MB. Write `<file>.gz` next to every larger model file (the original stays;
+    databricks.yml excludes it from the upload). The engine inflates and SHA-256-verifies the file at load."""
+    import gzip
+
+    n = 0
+    for base in (ROOT / "ml" / "artifacts", ROOT / "ml" / "baselines"):
+        for p in base.rglob("*"):
+            if p.is_file() and p.suffix != ".gz" and p.stat().st_size > 9_500_000 and "replay" not in p.parts and "_cache" not in p.parts:
+                gz = p.with_name(p.name + ".gz")
+                if not gz.exists() or gz.stat().st_mtime < p.stat().st_mtime:
+                    with p.open("rb") as src, gzip.open(gz, "wb", compresslevel=6) as dst:
+                        shutil.copyfileobj(src, dst, 1 << 20)
+                print(f"  {p.relative_to(ROOT).as_posix()}  {p.stat().st_size / 1e6:.1f} MB -> {gz.stat().st_size / 1e6:.1f} MB")
+                if gz.stat().st_size > 10 * 1024 * 1024:
+                    sys.exit(f"{gz.name} is still over 10 MB after compression")
+                n += 1
+    print(f"{n} file(s) packed. List the originals under sync.exclude in databricks.yml (the preflight checks this).")
+
+
+def databricks_preflight():
+    sys.exit(py("scripts/databricks_preflight.py", *sys.argv[2:], check=False))
+
+
+def demo_check():
+    sys.exit(py("scripts/demo_check.py", *sys.argv[2:], check=False, env={"ROTORIQ_PORT": PORT}))
+
+
+def evidence():
+    sys.exit(py("scripts/build_evidence.py", *sys.argv[2:], check=False))
 
 
 def start_all():
@@ -202,7 +245,8 @@ def all_():
 
 CMDS = {"setup": setup, "download-data": download_data, "prepare-data": prepare_data, "train-models": train_models, "evaluate-models": evaluate_models, "evaluate-untouched": evaluate_untouched, "compare-baseline": compare_baseline, "check-llm": check_llm,
         "start-backend": start_backend, "start-frontend": start_frontend, "start-all": start_all, "build-frontend": build_frontend, "run-tests": run_tests, "e2e": e2e,
-        "verify-installation": verify_installation, "all": all_}
+        "verify-installation": verify_installation, "all": all_, "pack-artifacts": pack_artifacts, "databricks-preflight": databricks_preflight,
+        "demo-check": demo_check, "evidence": evidence}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in CMDS:

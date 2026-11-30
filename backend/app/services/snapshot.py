@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ..config import SAFETY_CHECKLIST, settings
 from ..database import db
-from ..database.db import Alert, Call, EngineEvent, Job, Notice, Plan, Task, Technician, now_ms
+from ..database.db import Advisory, Alert, Call, EngineEvent, Job, Notice, Plan, Task, Technician, now_ms
 from ..intelligence import orchestrator as orch
 from . import finance, fleet, tasks
 from .auth import User
@@ -69,7 +69,12 @@ def _build(user: User) -> dict:
             "selectionNote": "", "assignment": None, "call": None, "notices": [], "jobs": [], "finance": EMPTY_FIN,
             "scenario": {"kind": "none", "turbineId": None, "phase": "idle"}, "upcomingTasks": [], "safetyChecklist": SAFETY_CHECKLIST, "activity": [],
             "dataMode": {"mode": "unavailable", "label": "Unavailable", "detail": replay.load_error or "No scenario running"},
-            "modelStatus": {"loaded": bool(replay.models), "version": replay.model_version, "error": replay.load_error}}
+            "modelStatus": {"loaded": bool(replay.models), "version": replay.model_version, "error": replay.load_error},
+            # phase 3 (additive keys; older clients ignore them)
+            "advisories": [], "dispatchAuthorization": None,
+            "operations": {"mode": settings.operations_mode, "humanDispatchAuthorization": settings.human_dispatch_authorization,
+                           "callsSimulated": True, "assignmentsSimulated": True,
+                           "label": "Simulated operations (hackathon demo)" if not settings.real_operations else "Real operations mode — human authorization enforced"}}
     if not replay.ready:
         return base
     st = replay.status()
@@ -125,6 +130,13 @@ def _build(user: User) -> dict:
                             "detail": "Sensor values are real CARE records replayed and time-shifted to now. Technicians, calls, prices, costs and maintenance outcomes are simulated.",
                             "simulated": ["technicians", "calls", "electricity prices", "cost assumptions", "maintenance outcome", "rated power (assumed)"]},
                "replay": st}
+        if user.role == "senior":
+            out["advisories"] = [orch.advisory_dict(x) for x in s.query(Advisory).filter_by(scenario_run=replay.run_id).order_by(Advisory.raised_at.desc()).limit(30).all()]
+        if user.role in ("senior", "executive") and a is not None and a.level == "red":
+            auth = (a.detail or {}).get("dispatch_authorization")
+            if auth:
+                out["dispatchAuthorization"] = {"alertId": a.id, "turbineId": a.turbine_id, "status": auth.get("status"), "decidedBy": auth.get("decided_by") if user.role == "senior" else None,
+                                                "decidedAt": auth.get("decided_at"), "requestedAt": auth.get("requested_at"), "canDecide": user.role == "senior" and auth.get("status") == "pending"}
         if me_name:
             out["me"]["name"] = me_name
         if plan is not None:

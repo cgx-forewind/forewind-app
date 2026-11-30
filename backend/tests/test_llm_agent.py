@@ -53,7 +53,8 @@ ENDPOINT = "mock-chat-endpoint"
 EXPECTED_TOOLS = {
     "senior": {"get_turbine_status", "get_sensor_readings", "get_anomaly_score", "get_failure_prediction", "get_remaining_useful_life", "explain_prediction",
                "calculate_maintenance_windows", "list_eligible_technicians", "get_technician_ranking", "request_maintenance_approval", "assign_approved_task",
-               "initiate_emergency_workflow", "generate_incident_report", "generate_executive_report", "get_financial_summary", "get_task_status", "get_agent_activity"},
+               "initiate_emergency_workflow", "generate_incident_report", "generate_executive_report", "get_financial_summary", "get_task_status", "get_agent_activity",
+               "get_general_anomaly_advisories"},
     "executive": {"get_turbine_status", "get_failure_prediction", "get_remaining_useful_life", "generate_executive_report", "get_financial_summary", "get_task_status",
                   "get_agent_activity"},
     "technician": {"get_turbine_status", "get_sensor_readings", "explain_prediction", "get_my_task"},
@@ -154,6 +155,7 @@ def no_credentials(monkeypatch):
     monkeypatch.setattr(llm_agent, "settings", Settings(databricks_host="", databricks_token="", databricks_client_id="", databricks_client_secret="", llm_endpoint=""))
     monkeypatch.setattr(llm_agent, "_RETRY_WAIT_S", 0.01)
     llm_agent._oauth.update(key=None, token=None, exp=0.0)
+    llm_agent._history.clear()  # phase 3: conversation memory must not leak between tests
 
 
 @pytest.fixture

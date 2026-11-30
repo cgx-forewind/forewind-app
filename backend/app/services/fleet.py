@@ -90,7 +90,33 @@ def dispatch_eligibility(row: pd.Series, pc: dict | None = None) -> dict:
         reasons.append("automatic dispatch is disabled by configuration (AUTO_DISPATCH_ENABLED=0)")
     return {"eligible": not reasons, "reasons": reasons, "leading_channel": pc["channel"], "leading_channel_label": pc["label"],
             "leading_channel_reliable": bool(pc.get("reliable", True)), "leading_channel_is_bearing": bool(pc.get("bearing")),
-            "rule": "automatic emergency dispatch requires a critical level driven by a reliable bearing channel with a current reading"}
+            "rule": "automatic emergency dispatch requires a critical level driven by a reliable bearing channel with a current reading",
+            # phase 3: even when the evidence rule is met, a human authorization may be required before anyone is contacted
+            "human_authorization_required": settings.human_dispatch_authorization, "operations_mode": settings.operations_mode,
+            "calls_and_assignments": "simulated"}
+
+
+GENERAL_TIER = {0: "none", 1: "informational", 2: "senior_review"}
+
+
+def general_anomaly(turbine: str) -> dict:
+    """Advisory pathway: output of the phase-1 GENERAL anomaly detector for this turbine at the replay cursor. It looks at
+    every monitored channel, is not bearing-specific, and can never start a plan, an assignment or a call."""
+    base = {"pathway": "general_anomaly_advisory", "advisory_only": True, "can_trigger_dispatch": False, "bearing_specific": False}
+    row, fm = replay.general_latest(turbine), replay.general_fm()
+    if row is None or fm is None:
+        return {**base, "available": False, "reason": replay.general_error or "the general detector has no rows for this turbine at the current replay time"}
+    devs = fm.channel_deviations(row)
+    lead = devs[0] if devs and devs[0]["z_mean_24h"] is not None else None
+    th = fm.detector.get("thresholds") or {}
+    return {**base, "available": True, "tier": GENERAL_TIER[int(row["level"])], "detector": fm.detector.get("chosen"), "model_version": replay.general_version,
+            "score": _f(row.get("score")), "score_persistent_12h": _f(row.get("persistent")),
+            "thresholds": {"informational": th.get("yellow"), "senior_review": th.get("red")},
+            "leading_channel": lead and lead["channel"], "leading_channel_label": lead and lead["label"], "leading_component": lead and lead["component"],
+            "leading_channel_is_bearing": bool(lead and lead["bearing"]), "leading_z_mean_24h": lead and lead["z_mean_24h"],
+            "source_timestamp": str(row["ts"]),
+            "note": "General anomaly indication from the phase-1 detector. Not a bearing diagnosis and not a failure probability; "
+                    "its false-alarm rate on healthy data was several times that of the bearing detector."}
 
 
 def degradation_trend(turbine: str, channel: str) -> float | None:
@@ -135,6 +161,7 @@ def prediction_contract(turbine: str) -> dict:
             "evidence": {"leading_channel": pc["channel"], "leading_channel_reliable": bool(pc.get("reliable", True)), "normalised_evidence": pc.get("evidence"),
                          "channel_reliability": {c: fm.reliable(c) for c in fm.channels}},
             "automatic_dispatch": dispatch_eligibility(row, pc),
+            "pathway": "bearing_risk_primary", "general_anomaly": general_anomaly(turbine),
             "operating_status": {"status_type_id": int(row["status_type_id"]), "normal": bool(row["is_normal"])},
             "data_freshness_minutes": data_age_min(turbine),
             "degradation_trend_sigma_per_day": trend, "degradation_trend_label": "experimental — not a time-to-failure estimate",

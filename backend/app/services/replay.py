@@ -51,6 +51,12 @@ class Replay:
         self.end_ts: pd.Timestamp | None = None
         self.run_id: str = "none"
         self.inference_seconds: float | None = None
+        # advisory pathway: the phase-1 general anomaly detector, loaded from its own verified artifact set
+        self.general: dict = {}
+        self.general_manifest: dict | None = None
+        self.general_error: str | None = "not loaded"
+        self.general_by_turbine: dict[str, pd.DataFrame] = {}
+        self.general_seconds: float | None = None
 
     # ------------------------------------------------------------------ startup
     def load(self) -> None:
@@ -67,6 +73,33 @@ class Replay:
         except Exception as e:  # noqa: BLE001 — explicit unavailable state, never a silent fallback
             self.models, self.manifest, self.load_error = {}, None, f"{type(e).__name__}: {e}"
             log.error("model artifacts unavailable: %s", self.load_error)
+        self._load_general()
+
+    def _load_general(self) -> None:
+        """Optional advisory detector. Any failure only disables the advisory pathway; the primary models are untouched."""
+        self.general, self.general_manifest, self.general_by_turbine = {}, None, {}
+        if not settings.general_detector_enabled:
+            self.general_error = "disabled by configuration (GENERAL_DETECTOR_ENABLED=0)"
+            return
+        gd = settings.general_detector_dir
+        try:
+            if gd.resolve() == settings.artifacts_dir.resolve():
+                raise ml_engine.ArtifactError("the general detector must be a separate artifact set from the primary models")
+            man = ml_engine.load_manifest(gd)
+            models = ml_engine.load_all(gd, verify=True)  # same SHA-256 gate as the primary models
+            for farm, g in models.items():
+                p = self.models.get(farm)
+                if p is not None and (g.channels != p.channels or g.features != p.features):
+                    raise ml_engine.ArtifactError(f"farm {farm}: channel / feature schema differs from the primary models")
+            self.general, self.general_manifest, self.general_error = models, man, None
+            log.info("general (advisory) detector loaded: version=%s farms=%s", man.get("version"), list(models))
+        except Exception as e:  # noqa: BLE001 — advisory pathway unavailable, stated explicitly
+            self.general_error = f"{type(e).__name__}: {e}"
+            log.warning("general (advisory) detector unavailable: %s", self.general_error)
+
+    @property
+    def general_version(self) -> str | None:
+        return (self.general_manifest or {}).get("version")
 
     @property
     def ready(self) -> bool:
@@ -96,7 +129,18 @@ class Replay:
         seconds = round(time.time() - t0, 3)
         scored = scored.sort_values(["asset_id", "ts"]).reset_index(drop=True)
         by_turbine = {tid(sc["farm"], a): d.reset_index(drop=True) for a, d in scored.groupby("asset_id")}
+        general_by, general_s = {}, None
+        if sc["farm"] in self.general:
+            try:  # second, independent inference pass (phase-1 models + detector) for the advisory pathway
+                t0 = time.time()
+                g = self.general[sc["farm"]].score_frame(gold).sort_values(["asset_id", "ts"]).reset_index(drop=True)
+                general_s = round(time.time() - t0, 3)
+                general_by = {tid(sc["farm"], a): d.reset_index(drop=True) for a, d in g.groupby("asset_id")}
+            except Exception as e:  # noqa: BLE001 — never let the advisory pathway stop a replay
+                log.warning("general (advisory) detector could not score scenario %s: %s: %s", scenario_id, type(e).__name__, e)
+                general_by, general_s = {}, None
         with self.lock:
+            self.general_by_turbine, self.general_seconds = general_by, general_s
             self.inference_seconds = seconds
             self.frame = scored
             self.by_turbine = by_turbine
@@ -128,12 +172,31 @@ class Replay:
                 else:
                     reached = False
             self.cursor = target
-            return {**self.status(), "advanced_from": str(old), "until": until, "reached": reached, "transitions": self.transitions(old, target)}
+            return {**self.status(), "advanced_from": str(old), "until": until, "reached": reached, "transitions": self.transitions(old, target),
+                    "general_transitions": self.general_transitions(old, target)}
 
     def transitions(self, old: pd.Timestamp, new: pd.Timestamp) -> list[dict]:
         """Alert-level changes produced by the model between two cursor positions, in chronological order."""
+        return self._transitions(self.by_turbine, old, new)
+
+    def general_transitions(self, old: pd.Timestamp, new: pd.Timestamp) -> list[dict]:
+        """Level changes of the ADVISORY general detector. They never enter the alert / dispatch workflow."""
+        return self._transitions(self.general_by_turbine, old, new)
+
+    def general_latest(self, turbine: str) -> pd.Series | None:
+        d = self.general_by_turbine.get(turbine)
+        if d is None:
+            return None
+        d = d[d["ts"] <= self.cursor]
+        return None if d.empty else d.iloc[-1]
+
+    def general_fm(self):
+        return self.general.get(self.scenario["farm"]) if self.scenario else None
+
+    @staticmethod
+    def _transitions(frames: dict, old: pd.Timestamp, new: pd.Timestamp) -> list[dict]:
         out = []
-        for turbine, d in self.by_turbine.items():
+        for turbine, d in frames.items():
             prev = d[d["ts"] <= old]
             last = int(prev["level"].iloc[-1]) if len(prev) else 0
             seg = d[(d["ts"] > old) & (d["ts"] <= new)]
@@ -153,7 +216,10 @@ class Replay:
                 "source_cursor": str(self.cursor), "source_start": str(self.start_ts), "source_end": str(self.end_ts),
                 "progress": float((self.cursor - self.start_ts) / max(self.end_ts - self.start_ts, pd.Timedelta(minutes=10))),
                 "at_end": bool(self.cursor >= self.end_ts), "time_shift_note": "display time = source time shifted so that the replay cursor is 'now'",
-                "model_version": self.model_version, "inference_seconds": self.inference_seconds}
+                "model_version": self.model_version, "inference_seconds": self.inference_seconds,
+                "general_detector": {"available": bool(self.general_by_turbine), "model_version": self.general_version if self.general_by_turbine else None,
+                                     "inference_seconds": self.general_seconds, "role": "advisory only — never dispatches",
+                                     "reason": None if self.general_by_turbine else (self.general_error or "not scored for this scenario")}}
 
     # ------------------------------------------------------------------ reads
     def shift_ms(self) -> int:

@@ -26,6 +26,8 @@ export const liveApi = {
   advanceAssignment: (id: string, status: AssignStatus, clearance?: boolean[]) => http<void>(`/assignments/${id}/advance`, { method: "POST", json: { status, clearance } }),
   completeAssignment: (id: string, notes: string, findings: string) => http<void>(`/assignments/${id}/complete`, { method: "POST", json: { notes, findings } }),
   respondToCall: (action: "accept" | "decline" | "timeout") => http<void>("/calls/respond", { method: "POST", json: { action } }),
+  decideDispatch: (decision: "authorize" | "decline", reason = "") => http<void>("/dispatch/decide", { method: "POST", json: { decision, reason } }),
+  acknowledgeAdvisory: (id: string) => http<void>(`/advisories/${id}/acknowledge`, { method: "POST" }),
   markNoticeRead: (id: string) => http<void>(`/notices/${id}/read`, { method: "POST" }),
   setAvailability: (status: "available" | "busy" | "off_shift") => http<unknown>("/technicians/availability", { method: "POST", json: { status }, root: true }),
   generateReport: (kind: string) => http<GeneratedReport>("/reports/generate", { method: "POST", json: { kind }, root: true }),

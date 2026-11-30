@@ -1,0 +1,30 @@
+{
+ "executed_on": "2026-11-30",
+ "branch": "phase3-hackathon-readiness",
+ "tests": {
+  "`pytest backend/tests ml/tests`": "**132 passed**, 0 failed (110 from phase 2 + 22 new)",
+  "`npm run typecheck`": "passed",
+  "Production frontend build": "passed; `dist/build-info.json` matches the current sources",
+  "`npx playwright test` (Chromium, default configuration)": "**16 passed** (14 from phase 2 + 2 new)",
+  "`npx playwright test tests/authz.spec.ts` (server started with `DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1`)": "**3 passed**",
+  "`python scripts/rotoriq.py verify-installation`": "all checks passed",
+  "`python scripts/rotoriq.py demo-check`": "passed: healthy, yellow and red end to end, twice, identical model-side facts and simulated outcome, clean reset",
+  "Yellow demo at 112 start times across one week (1.5 h steps, clock mocked)": "senior approval succeeded every time; 1 to 5 eligible windows",
+  "`python scripts/rotoriq.py databricks-preflight`": "local checks passed; workspace checks skipped (not logged in)",
+  "`python scripts/check_llm.py --full`": "exit 2: not configured — **not run against a real endpoint**"
+ },
+ "databricks": [
+  "**Not deployed. Nothing has been validated against a workspace** — no workspace URL or credential was available.",
+  "Local preflight passes: configuration cross-references, upload set (about 240 files, 159 MB), no file over 10 MB, both model sets present and SHA-256 verified, replay pack present, frontend build present and built from the current sources.",
+  "Databricks CLI v1.28.0 loaded the bundle configuration; `bundle validate` stopped at authentication, its only error.",
+  "Five packaging defects that would have failed a first deployment were fixed (undeclared app resources, three files over 10 MB, root package.json triggering an npm build, hard-coded port, unsupported keyword in tool schemas).",
+  "Not validated: app build and start on the Apps runtime, the `lightgbm` system dependency, cold-start time, Unity Catalog, MLflow registration, the training job, Lakebase.",
+  "Default storage on Apps is SQLite on the app's local disk: no paid resource, not persistent. Lakebase is opt-in and its connection code is tested against a fake SDK client only."
+ ],
+ "llm": [
+  "Implemented and tested against a mock transport: 19 typed tools with per-role allow-lists, multi-turn memory, bounded tool loop, labelled deterministic fallback on any endpoint failure.",
+  "`scripts/check_llm.py --full` is ready: real tool calling, role-aware answers, sensor / window / technician explanations, executive summary, multi-turn follow-up, authorization and safety restrictions, unavailable state, error handling. Its own code path was exercised end to end against a loopback test double; that says nothing about a real model.",
+  "Three request-format corrections were made from the Databricks documentation (no `pattern` in tool schemas, no `content` key on tool-call turns, optional `temperature`). None has been observed against a real endpoint.",
+  "Until `DATABRICKS_HOST`, `LLM_ENDPOINT` and a credential are set, the assistant prints deterministic engine output and the UI labels it \"Deterministic engine output (no LLM)\"."
+ ]
+}

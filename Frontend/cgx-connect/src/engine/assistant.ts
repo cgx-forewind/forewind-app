@@ -50,6 +50,8 @@ export interface Reply {
   text: string;
   refs?: ChatMessage["refs"];
   report?: ChatMessage["report"];
+  llm?: boolean;
+  toolsUsed?: string[];
 }
 
 const has = (q: string, ...w: string[]) => w.some((x) => new RegExp(x, "i").test(q));

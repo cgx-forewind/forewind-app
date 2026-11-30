@@ -20,6 +20,8 @@ export default function Predictive() {
   const pred = useStore((s) => s.prediction);
   const events = useStore((s) => s.events);
   const sc = useStore((s) => s.scenario);
+  const advisories = useStore((s) => s.advisories);
+  const ackAdvisory = useStore((s) => s.acknowledgeAdvisory);
   const rep = useAsync(() => api.getReports(), []);
   const INCIDENTS = rep.data?.incidents ?? [];
   const [pick, setPick] = useState<string | null>(null);
@@ -93,6 +95,20 @@ export default function Predictive() {
       </div>
 
       <AiExplain title="Technical explanation"><p>{p.explanation.join(" ")}</p></AiExplain>
+
+      {isLive && (
+        <Card data-testid="general-advisories">
+          <CardHeader><div><CardTitle>General anomaly advisories</CardTitle><CardDescription>Second, advisory-only detector (phase-1 general model, all monitored channels). Not bearing-specific, noisier than the bearing detector above, and it never creates a plan, an assignment or a call.</CardDescription></div><Badge variant="outline">Advisory only</Badge></CardHeader>
+          {advisories.length === 0 ? <CardContent><p className="text-sm text-muted">No general advisory in this replay so far.</p></CardContent> : (
+            <div className="overflow-x-auto"><table className="tbl w-full min-w-[720px]"><thead><tr><th>Source time</th><th>Turbine</th><th>Tier</th><th>Most deviating channel</th><th>Bearing detector</th><th></th></tr></thead>
+              <tbody>{advisories.map((x) => <tr key={x.id}><td className="whitespace-nowrap text-xs text-muted">{x.source_timestamp.slice(0, 16)}</td><td className="font-medium">{x.turbine_id}</td>
+                <td><Badge variant={x.tier === "senior_review" ? "warn" : "outline"}>{x.tier === "senior_review" ? "Senior review" : "Informational"}</Badge></td>
+                <td className="text-sm">{x.detail.leading_channel_label ?? "n/a"}{x.detail.leading_channel_is_bearing ? "" : " (not a bearing channel)"}</td>
+                <td className="text-sm">{x.detail.primary_bearing_detector_level ?? "n/a"}</td>
+                <td className="text-right">{x.status === "open" ? <Button size="sm" variant="outline" onClick={() => void ackAdvisory(x.id)}>Acknowledge</Button> : <span className="text-xs text-muted">Acknowledged</span>}</td></tr>)}</tbody></table></div>
+          )}
+        </Card>
+      )}
 
       <Card>
         <CardHeader><div><CardTitle>Alert history</CardTitle><CardDescription>{isLive ? "Engine alerts of this replay session" : "Live engine alerts and past incidents (simulated)"}</CardDescription></div></CardHeader>

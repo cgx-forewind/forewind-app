@@ -49,6 +49,10 @@ class Settings:
     # SQLite is for local development only. On Databricks set DATABASE_URL to the Lakebase (Postgres) connection string.
     database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'rotoriq.sqlite').as_posix()}"))
 
+    # sqlite (default; DATABASE_URL may also point at any Postgres) | lakebase (PG* variables of an attached Lakebase
+    # resource + an OAuth token of the app's service principal as the password)
+    storage: str = field(default_factory=lambda: _s("ROTORIQ_STORAGE", "").strip().lower())
+
     # --- auth
     # demo        : role comes from the X-Demo-Role header (role switcher). NOT authentication. Local/hackathon demo only.
     # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through ROTORIQ_USER_ROLES.
@@ -100,11 +104,37 @@ class Settings:
     reliable_min_r2: float = field(default_factory=lambda: _f("RELIABLE_MIN_R2", 0.70))  # documentation of the training-time rule
     seed_demo_ledger: bool = field(default_factory=lambda: _s("ROTORIQ_SEED_DEMO_LEDGER", "1") == "1")
 
+    # --- phase 3: dispatch safeguards
+    # simulated : hackathon / demo. Calls and technician assignments are simulated and labelled as such.
+    # real      : guard configuration for operational use. No telephony or workforce system is integrated; in this
+    #             mode nothing is dispatched without a human authorization and the simulated actors are disabled.
+    operations_mode: str = field(default_factory=lambda: (_s("ROTORIQ_OPERATIONS_MODE", "simulated").strip().lower() or "simulated"))
+    # 1 = a critical alert never starts the emergency call-out by itself: the senior must authorize it first.
+    # Always enforced when ROTORIQ_OPERATIONS_MODE=real, whatever this flag says.
+    dispatch_authorization_flag: bool = field(default_factory=lambda: _s("DISPATCH_REQUIRE_HUMAN_AUTHORIZATION", "0") == "1")
+
+    # --- phase 3: advisory general anomaly detector (the phase-1 detector, reused unchanged; never dispatches)
+    general_detector_enabled: bool = field(default_factory=lambda: _s("GENERAL_DETECTOR_ENABLED", "1") == "1")
+    general_detector_dir: Path = field(default_factory=lambda: Path(_s("ROTORIQ_GENERAL_DETECTOR_DIR", str(ROOT / "ml" / "baselines" / "rotoriq-20261128-3054db734d"))))
+
+    llm_temperature: str = field(default_factory=lambda: _s("LLM_TEMPERATURE", "0.1").strip())  # "" = do not send the parameter
+    # --- phase 3: assistant conversation memory (final user / assistant texts only; numbers are always re-fetched by tools)
+    llm_history_turns: int = field(default_factory=lambda: _i("LLM_HISTORY_TURNS", 6))
+
     site_name: str = field(default_factory=lambda: _s("SITE_NAME", "RotorIQ — no scenario running"))
 
     @property
     def rated_kw(self) -> dict:
         return {k.strip(): float(v) for k, v in (x.split("=") for x in self.rated_kw_raw.split(",") if "=" in x)}
+
+    @property
+    def real_operations(self) -> bool:
+        return self.operations_mode != "simulated"  # fail safe: any value other than "simulated" gets the strict rules
+
+    @property
+    def human_dispatch_authorization(self) -> bool:
+        """True when an emergency call-out needs an explicit human authorization before anything is dispatched."""
+        return self.real_operations or self.dispatch_authorization_flag
 
     @property
     def llm_configured(self) -> bool:

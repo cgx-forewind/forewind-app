@@ -233,6 +233,9 @@ export interface ChatMessage {
   ts: number;
   refs?: { label: string; href?: string }[];
   report?: { title: string; rows: [string, string][] };
+  /** live mode: true = written by the language model, false = deterministic engine output */
+  llm?: boolean;
+  toolsUsed?: string[];
 }
 
 export interface Toast {

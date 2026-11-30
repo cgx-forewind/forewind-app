@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from ..config import SAFETY_CHECKLIST, settings
 from ..database import db
-from ..database.db import Alert, AuditLog, Call, EngineEvent, Plan, Report, Task, Technician
+from ..database.db import Advisory, Alert, AuditLog, Call, EngineEvent, Plan, Report, Task, Technician
 from ..intelligence import llm_agent
 from ..intelligence import maintenance_optimizer as opt
 from ..intelligence import orchestrator as orch
@@ -61,7 +61,10 @@ def readiness(response: Response):
     if not ok:
         response.status_code = 503
     return {"ready": ok, "models_loaded": bool(replay.models), "scenario_running": replay.frame is not None, "error": replay.load_error,
-            "llm_configured": settings.llm_configured, "auth_mode": settings.auth_mode}
+            "llm_configured": settings.llm_configured, "auth_mode": settings.auth_mode,
+            "operations_mode": settings.operations_mode, "human_dispatch_authorization": settings.human_dispatch_authorization,
+            "general_detector": {"available": bool(replay.general), "model_version": replay.general_version, "reason": replay.general_error, "role": "advisory only"},
+            "storage": db.storage_info()}
 
 
 @api.get("/assumptions", tags=["system"])
@@ -87,6 +90,10 @@ def models_status():
                                            "families": {f: {ch: m.kind for ch, m in fm.boosters.items()} for f, fm in replay.models.items()}},
                        "anomaly_detector": {"status": "trained" if replay.models else "unavailable", "chosen": {f: fm.detector.get("chosen") for f, fm in replay.models.items()},
                                             "thresholds": {f: fm.detector.get("thresholds") for f, fm in replay.models.items()}},
+                       "general_anomaly_detector": {"status": "loaded" if replay.general else "unavailable", "reason": replay.general_error, "version": replay.general_version,
+                                                    "role": "advisory only: informational / senior-review alerts, never dispatch",
+                                                    "artifact_integrity": "sha256 verified at load" if replay.general else None,
+                                                    "chosen": {f: fm.detector.get("chosen") for f, fm in replay.general.items()}},
                        "failure_classifier": st("failure_classifier"), "rul": st("rul")},
             "llm": {"configured": settings.llm_configured, "provider": "Databricks serving endpoint" if settings.llm_configured else None, "endpoint": settings.llm_endpoint or None}}
 
@@ -263,6 +270,32 @@ def alert_ack(aid: str, user: User = U):
     return orch.acknowledge_alert(aid, user)
 
 
+@api.post("/alerts/{aid}/dispatch-authorization", tags=["alerts"], summary="Senior authorizes or declines the emergency call-out of a critical alert")
+def alert_dispatch_authorization(aid: str, body: m.DispatchDecision, user: User = U):
+    return orch.decide_dispatch(aid, body.decision, body.reason, user)
+
+
+# ------------------------------------------------------------------ advisories (general anomaly detector — never dispatches)
+@api.get("/advisories", tags=["advisories"])
+def advisories(user: User = U, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
+    require(user, "senior")
+    with db.session() as s:
+        rows = s.query(Advisory).filter_by(scenario_run=replay.run_id).order_by(Advisory.raised_at.desc()).all()
+        return {**_page([orch.advisory_dict(a) for a in rows], limit, offset), "pathway": orch.GENERAL_PATHWAY, "available": bool(replay.general_by_turbine),
+                "reason": None if replay.general_by_turbine else replay.general_error, "note": orch.ADVISORY_NOTE}
+
+
+@api.post("/advisories/{aid}/acknowledge", tags=["advisories"])
+def advisory_ack(aid: str, user: User = U):
+    return orch.acknowledge_advisory(aid, user)
+
+
+@api.get("/turbines/{tid}/general-anomaly", tags=["advisories"])
+def general_anomaly(tid: str, user: User = U):
+    require(user, "senior")
+    return {"turbine_id": _turbine(tid), **fleet.general_anomaly(tid)}
+
+
 # ------------------------------------------------------------------ maintenance
 def _plan_dict(p: Plan) -> dict:
     return {"id": p.id, "alert_id": p.alert_id, "turbine_id": p.turbine_id, "kind": p.kind, "status": p.status, "selected_window_id": p.selected_window_id, "windows": p.windows,
@@ -388,7 +421,14 @@ def task_complete(task_id: str, body: m.CompleteRequest, user: User = U):
 # ------------------------------------------------------------------ agent
 @api.post("/agent/chat", tags=["agent"])
 def agent_chat(body: m.ChatRequest, user: User = U):
+    if body.reset:
+        llm_agent.forget(user)
     return llm_agent.chat(body.message, user, body.turbine_id)
+
+
+@api.post("/agent/reset", tags=["agent"], summary="Forget this user's assistant conversation")
+def agent_reset(user: User = U):
+    return {"forgotten_turns": llm_agent.forget(user)}
 
 
 @api.get("/agent/activity", tags=["agent"])
@@ -597,6 +637,16 @@ def legacy_complete(aid: str, body: m.LegacyComplete, user: User = U):
 @legacy.post("/calls/respond", status_code=204)
 def legacy_call(body: m.LegacyCall, user: User = U):
     orch.respond_call(None, body.action, user)
+
+
+@legacy.post("/dispatch/decide", status_code=204)
+def legacy_dispatch(body: m.DispatchDecision, user: User = U):
+    orch.decide_dispatch(None, body.decision, body.reason, user)
+
+
+@legacy.post("/advisories/{aid}/acknowledge", status_code=204)
+def legacy_advisory_ack(aid: str, user: User = U):
+    orch.acknowledge_advisory(aid, user)
 
 
 @legacy.post("/notices/{nid}/read", status_code=204)

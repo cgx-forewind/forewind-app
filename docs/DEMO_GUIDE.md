@@ -1,71 +1,91 @@
-# Demo guide
+# Demo guide — final hackathon demonstration
 
 ```
 python scripts/rotoriq.py start-all        # builds the frontend, serves UI + API on http://127.0.0.1:8787
+python scripts/rotoriq.py demo-check       # second terminal: runs all three scenarios twice and compares them
 ```
-Open http://127.0.0.1:8787. The app starts in the **healthy** replay. Use the role switcher (top right — demo only,
+
+Open http://127.0.0.1:8787. The app starts on the **healthy** replay. Use the role switcher (top right — demo only,
 not authentication) and the **Demo mode** panel (bottom left). No dataset download or retraining is needed: the
-trained models and the replay pack are in `ml/artifacts/`.
+trained models (`rotoriq-20261129-6ee117aa70`) and the replay pack are in `ml/artifacts/`.
 
-## What is real and what is simulated
+## The three scenarios
 
-| Real | Simulated (always labelled) |
-|---|---|
-| Sensor values: CARE to Compare records replayed in order | Technician roster, locations, travel-time estimates |
-| Expected values, residuals, anomaly scores, risk index, alert levels: trained models, scored at scenario start | Emergency calls and technician answers |
-| The moment an alert fires: the model output crossing the calibrated threshold | Electricity prices, cost assumptions, past-months ledger |
-| Wind used for windows: dataset rows ahead of the replay cursor (hindcast), where they exist | Wind beyond the end of the dataset (labelled synthetic forecast), rated power (assumed) |
-| | Maintenance outcome ("completed" does not change the replayed sensor data) |
+All three are **held-out test events** of the CARE to Compare dataset, replayed row by row and scored by the trained
+models. The numbers below are what `demo-check` printed on 2026-11-30; they are the same on every run.
 
-Display time is the source time shifted so the replay cursor is "now"; the source timestamp is shown in the Demo
-panel and on the turbine page. Other turbines in the fleet replay their own data (same anonymised clock where
-available, otherwise their own normal-operation dataset aligned to the window) — cross-turbine simultaneity is approximate.
+| Scenario | CARE event | Turbine | What the model does |
+|---|---|---|---|
+| Healthy | Farm B event 74, normal operation | B-11 | stays green (risk index 0.00–0.15) |
+| Yellow | Farm B event 53, "Rotor Bearing 2 - Damage" | B-06 | yellow at source time 2024-01-01 20:10, 860 h before the end of the labelled event; never red |
+| Red | Farm A event 40, "Generator bearing failure" | A-10 | yellow at 2023-01-07 19:50 (425 h before the end of the label), red at 2023-01-19 20:10 (137 h before) |
 
-## Scenarios (`GET /api/demo/scenarios`)
+## What is real, what is model output, what is simulated
 
-All three sensor replays are **held-out test events**: never used for fitting or threshold calibration.
-
-| Id | CARE event | What the frozen model does |
+| Real historical measurements | Model outputs | Simulated operations (always labelled) |
 |---|---|---|
-| `healthy` | Farm B event 21, turbine B-00, normal operation | stays green (max risk index 0.07) |
-| `yellow` | Farm B event 53, turbine B-06, **"Rotor Bearing 2 - Damage"** | yellow alert 742 h before the end of the labelled event; never reaches red |
-| `red` | Farm A event 40, turbine A-10, **"Generator bearing failure"** | yellow, then red; first alert 715 h before the end of the labelled event |
-| `technician_decline` | yellow replay + simulated decline | task re-offered to the next eligible technician |
-| `escalation` | red replay + three unanswered simulated calls | automated dispatch stops, escalation to the senior |
-| `completed` | yellow replay + simulated acceptance → completion | job closed, report generated, executive figures updated |
+| Sensor values, operating status and wind: CARE records replayed in order | Expected values, residuals, evidence scores, risk index, alert levels; advisory level of the general detector | Technician roster, locations, travel-time estimates |
+| The source timestamp shown next to every reading | The moment an alert fires: the score crossing the calibrated threshold — nothing is forced | Emergency calls, technician answers, the on-site checklist confirmation in Auto runs |
+| Wind used for maintenance windows where dataset rows exist ahead of the cursor (hindcast) | | Electricity prices, cost figures, the past-months ledger, rated power (assumed), wind beyond the dataset (synthetic forecast) |
+| | | The maintenance outcome: "completed" does not change the replayed sensor data |
 
-## Walkthrough A — yellow alert (≈ 3 min)
+Display time is the source time shifted so the replay cursor is "now". Deterministic engine rules (window
+eligibility, technician ranking, the dispatch gate, the safety gate) are neither model nor simulation: they are
+fixed logic over the inputs above.
 
-1. Demo panel → **Start healthy-operation replay**. Senior dashboard: 9 turbines; the focus turbine B-00 stays green
-   (background turbines show whatever the model outputs for their own data).
-2. **Advance until model raises yellow** (starts the `yellow` replay and fast-forwards through real data until the
-   detector's persistent score crosses the calibrated threshold — nothing is forced; if the model never reached the
-   level the panel would say so).
-3. Senior → *Turbines → B-06*: measured vs expected rotor-bearing temperature, residual, detector score, risk index.
-   RUL and failure probability show **Unavailable**.
-4. Senior → *Maintenance Optimisation*: ranked windows, constraint checks, lost revenue, service-by *policy* deadline.
-   Try approving an ineligible window through the API → 409.
-5. **Approve selected window** (or Demo step 5). *Engine Activity* shows steps 1–11.
-6. Switch role to **Technician**: accept → travelling → arrived → tick the four safety items → confirm clearance →
-   start → complete (or Demo steps 6 and 9, which play the technician).
-7. Switch to **Executive**: dashboard and *Financial* show the job as realised (simulated cost assumptions).
-   *Reports → Generate* returns a report built from the recorded workflow.
+## Walkthrough (4 minutes)
 
-`Auto: yellow` in the Demo panel chains the same steps automatically; **Stop auto-run** ends the chain after the
-step in flight, and a failed step ends it too. The Auto runs, the manual steps and the API scripts are covered by
-`e2e/tests/auto.spec.ts` and `backend/tests/test_workflows_auto.py`. In the Auto runs and in Demo steps 6/8/9 the
-technician's answers — including the confirmation of the on-site safety checklist — are played by the simulated
-technician through the same validated API; the engine itself never grants clearance.
+**0:00 — Healthy operation (30 s).** Demo panel → **1 Start healthy-operation replay**. Senior dashboard: nine Farm B
+turbines, all green. Say: *these are real 10-minute SCADA records; the models were trained on other turbines' and
+other periods' data.* Optional: *Predictive maintenance* → the **General anomaly advisories** card is the second,
+advisory-only detector; it never creates a plan or a call.
 
-## Walkthrough B — red alert and emergency dispatch (≈ 2 min)
+**0:30 — Yellow: bearing anomaly → planned maintenance (90 s).** Demo panel → **Auto: yellow**. It plays:
 
-1. Demo panel → **Advance until model raises red** (`red` replay, turbine A-10).
-2. Senior → *Engine Activity*: live incident, optimisation bypassed, ranked on-call technicians, simulated call.
-3. Technician view: incoming simulated call → answer / decline. Or Demo step 8: *Accept*, *Decline→2nd*, *No reply*
-   (three timeouts → escalation; no further calls are placed).
-4. Even after acceptance, "Start maintenance" stays locked until the on-site checklist is confirmed.
+1. *Advance until model raises yellow* — the replay runs through real data until the detector crosses its threshold
+   on B-06 (labelled "Rotor Bearing 2 - Damage").
+2. *Maintenance optimisation* — windows ranked by lost revenue inside the constraints; clearance stays "pending".
+3. Senior approval (the Auto run plays the senior) → the task is offered to the top-ranked eligible technician.
+4. Technician view → accept, travel, arrive, **safety checklist**, start, complete.
+5. Executive view → *Financial intelligence*: the job as a realised cost against an assumed failure cost.
 
-## API-only run (acceptance test)
+While it runs, open *Turbines → B-06* for measured versus expected temperature, and say the RUL and failure
+probability fields read **Unavailable** on purpose.
+
+**2:00 — Red: critical alert → emergency coordination (90 s).** Demo panel → **Auto: red** (Farm A, turbine A-10,
+labelled "Generator bearing failure"). It plays: red level → optimisation bypassed → on-call technicians ranked by
+response time → simulated call (first declines, second accepts) → travel → **safety checklist still required** →
+completion → executive dashboard. *Engine activity* shows every step with its evidence.
+
+**3:30 — AI assistant and close (30 s).** Senior → *Assistant*: "Why was this turbine flagged?"; Executive →
+*Assistant*: "Give me the financial summary". Under each answer the app states its source: **Language model · tools: …**
+or **Deterministic engine output (no LLM)**. Finish with Demo panel → **11 Reset demonstration**.
+
+Manual alternative to the Auto runs: Demo panel steps 1–11 in order; **Stop auto-run** ends an Auto run after the
+step in flight.
+
+## Reset and reliability
+
+- **Reset demonstration** (or `POST /api/demo/reset`) restarts the healthy replay, clears alerts, advisories, plans,
+  tasks, calls, notices and reports, restores the technician roster and starts a new assistant conversation. The
+  audit log is kept.
+- Starting any scenario does the same clean-up first, so scenarios can be run in any order, any number of times.
+- `demo-check` verifies before a presentation: three scenarios end to end, twice, identical model-side facts and
+  identical simulated outcome, work refused before safety clearance, audit rows present, clean reset.
+- The model side is deterministic: the scenario frame is scored once at start by the frozen models.
+- **What varies with the time of day:** the maintenance windows. They are laid out on today's calendar, the
+  replayed wind is shifted onto it, and prices are a synthetic daily curve. The number of eligible windows and
+  the lost-revenue figure therefore change with the clock (see the reliability note in
+  [PHASE3_REPORT.md](PHASE3_REPORT.md)). Run `demo-check` shortly before presenting.
+
+## Optional: show the human-authorization gate
+
+Start the server with `DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1`. In the red scenario nobody is called when the red
+level is reached: *Engine activity* shows **Emergency dispatch awaits your authorization** with *Authorize* and
+*Decline*. Auto: red plays the senior's authorization (labelled simulated). With `ROTORIQ_OPERATIONS_MODE=real` the
+gate is always on and the simulated actors of the Demo panel are refused.
+
+## API-only run
 
 ```
 curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/script/completed
@@ -74,11 +94,24 @@ curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/reset
 python scripts/rotoriq.py verify-installation
 ```
 
-## Things to say honestly during the demo
+## Things to say honestly
 
-- The detector raises false alarms on normal test windows (precision 0.43–0.50 on a handful of events) — see
-  `docs/MODEL_EVALUATION.md`. Background turbines may therefore show yellow as well; the UI workflow follows the
-  focus turbine, other alerts are listed under `GET /api/alerts`.
+- **The alerts are statistical deviations, not diagnoses.** At the alert rows of both demo events the leading
+  bearing channel reads *colder* than the model expects (B-06 rotor bearing 26.1 °C against 32.9 °C expected; A-10
+  gearbox high-speed-shaft bearing 16.0 °C against 23.2 °C). The detector scores the size of a persistent deviation
+  in either direction. The dataset labels the events as bearing damage; the model does not identify a mechanism.
+- On event 40 the first yellow is led by the gearbox oil channel; the red level rests on the gearbox bearing
+  channel, not on the generator bearing the label names.
+- **Lead times are measured to the end of the dataset's label window**, not to a failure. They are not a
+  remaining-life estimate.
+- Detection rests on six documented bearing events (five alert). The two demo events were visible during phase 1.
+  No untouched data confirms bearing detection — see [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md).
+- About four alerts per turbine-year on healthy data: background turbines can show yellow during a replay. The UI
+  follows the focus turbine; the others are under `GET /api/alerts`.
+- The general detector is advisory because it raised several times more false alarms. It caught some non-bearing
+  faults the bearing detector misses.
+- Calls, technicians, prices and costs are simulated. Wind limits, daylight hours and deadlines are demonstration
+  policy, not SKF-approved limits.
+- Without Databricks credentials the assistant prints deterministic engine output and says so. No request has
+  reached a real endpoint yet.
 - The Siemens external failure was **not** detected by the transferred model.
-- The AI assistant shows "LLM not configured" and prints deterministic tool output until a Databricks endpoint is set.
-- Wind limits, daylight hours, deadlines and costs are simulated policy values, not SKF-approved limits.

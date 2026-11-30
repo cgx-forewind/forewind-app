@@ -33,6 +33,31 @@ export interface Snapshot {
   /** Where the sensor data comes from and which parts are simulated (shown in the UI). */
   dataMode?: DataMode;
   modelStatus?: { loaded: boolean; version: string | null; error: string | null };
+  /** Advisory-only output of the general anomaly detector (senior only). Never leads to dispatch. */
+  advisories?: Advisory[];
+  /** Human authorization of an emergency call-out (present only when the configuration requires it). */
+  dispatchAuthorization?: DispatchAuthorization | null;
+  operations?: { mode: string; humanDispatchAuthorization: boolean; callsSimulated: boolean; assignmentsSimulated: boolean; label: string };
+}
+
+export interface Advisory {
+  id: string;
+  turbine_id: string;
+  tier: "informational" | "senior_review";
+  status: "open" | "acknowledged";
+  raised_at: number;
+  source_timestamp: string;
+  detail: { detector?: string; model_version?: string; leading_channel_label?: string | null; leading_component?: string | null; leading_channel_is_bearing?: boolean;
+    primary_bearing_detector_level?: string | null; relation_to_bearing_pathway?: string };
+  note: string;
+}
+
+export interface DispatchAuthorization {
+  alertId: string;
+  turbineId: string;
+  status: "pending" | "authorized" | "declined";
+  decidedBy?: string | null;
+  canDecide: boolean;
 }
 
 export interface DataMode {
