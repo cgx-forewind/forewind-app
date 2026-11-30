@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const API = (process.env.ROTORIQ_URL ?? "http://127.0.0.1:8787") + "/api";
+const API = (process.env.FOREWIND_URL ?? "http://127.0.0.1:8787") + "/api";
 const senior = { "x-demo-role": "senior", "content-type": "application/json" };
 
 async function api(page: Page, path: string, body?: unknown) {

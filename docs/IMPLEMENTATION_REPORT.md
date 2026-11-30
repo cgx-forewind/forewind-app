@@ -14,7 +14,7 @@ Model version `rotoriq-20261128-3054db734d`. All numbers are from executed runs;
 | `backend/app/` | FastAPI engine: `main.py`, `config.py`, `api/routes.py` (61 OpenAPI paths), `schemas/models.py`, `database/db.py`, `services/` (replay, fleet, tasks, finance, reports, snapshot, auth, demo), `intelligence/` (maintenance_optimizer, technician_dispatch, orchestrator, llm_agent) |
 | `backend/tests/` | `test_engine_units.py` (optimiser, dispatch, state machine), `test_api.py` (API, roles, yellow/red workflows, agent) |
 | `ml/` | `datasets/` (download, inspect_data, preprocess), `features/build_features.py`, `training/` (normal behaviour, anomaly detector, failure/RUL gates, external validation, train_all, lib), `inference/` (engine, build_replay), `tests/test_models.py`, `notebooks/` (3 Databricks notebooks), `artifacts/` (65 MB) |
-| `scripts/rotoriq.py` (+ `.ps1`, `.sh`) | setup / download / prepare / train / evaluate / start / test / verify |
+| `scripts/forewind.py` (+ `.ps1`, `.sh`) | setup / download / prepare / train / evaluate / start / test / verify |
 | `e2e/` | Playwright tests |
 | Root | `README.md`, `.env.example`, `.gitignore`, `requirements.txt`, `app.yaml`, `databricks.yml`, `package.json`, `docs/*` |
 
@@ -78,11 +78,11 @@ Full tables: [MODEL_EVALUATION.md](MODEL_EVALUATION.md). MLflow run `c61e5aeac8b
 
 | Command | Result |
 |---|---|
-| `python scripts/rotoriq.py run-tests` → `pytest backend/tests ml/tests` | **33 passed**, 0 skipped |
+| `python scripts/forewind.py run-tests` → `pytest backend/tests ml/tests` | **33 passed**, 0 skipped |
 | …→ `npm run typecheck` (`tsc --noEmit`) | passed |
 | …→ production frontend build (`vite build`) | passed |
-| `python scripts/rotoriq.py e2e` (Playwright, Chromium, against the built app on :8787) | **5 passed**: all 15 pages load with clean console; charts; yellow workflow through the UI; report + assistant; red emergency call |
-| `python scripts/rotoriq.py verify-installation` | all checks passed, incl. the scripted end-to-end `completed` scenario |
+| `python scripts/forewind.py e2e` (Playwright, Chromium, against the built app on :8787) | **5 passed**: all 15 pages load with clean console; charts; yellow workflow through the UI; report + assistant; red emergency call |
+| `python scripts/forewind.py verify-installation` | all checks passed, incl. the scripted end-to-end `completed` scenario |
 
 End-to-end lineage exercised: real CARE rows → XGBoost expectation → residual → detector → risk level → alert →
 optimiser windows → senior approval (or emergency call sequence) → technician ranking and assignment → task state
@@ -115,9 +115,9 @@ panel's "Auto" buttons in live mode (their individual steps are covered); mock m
 ## 8. Startup
 
 ```bash
-python scripts/rotoriq.py setup
-python scripts/rotoriq.py start-all          # http://127.0.0.1:8787  (API docs: /docs)
+python scripts/forewind.py setup
+python scripts/forewind.py start-all          # http://127.0.0.1:8787  (API docs: /docs)
 # optional, to rebuild everything from the public data (≈ 6 GB download, ≈ 30 min training on 8 CPU cores):
-python scripts/rotoriq.py download-data && python scripts/rotoriq.py prepare-data && python scripts/rotoriq.py train-models
-python scripts/rotoriq.py run-tests && python scripts/rotoriq.py verify-installation
+python scripts/forewind.py download-data && python scripts/forewind.py prepare-data && python scripts/forewind.py train-models
+python scripts/forewind.py run-tests && python scripts/forewind.py verify-installation
 ```

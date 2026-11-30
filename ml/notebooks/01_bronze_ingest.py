@@ -1,12 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # RotorIQ 01 — dataset acquisition + Bronze
+# MAGIC # Forewind 01 — dataset acquisition + Bronze
 # MAGIC Downloads the public datasets into a Unity Catalog **Volume** (resumable, checksum-verified — the same
 # MAGIC `ml/datasets/download.py` used locally) and registers the untouched CARE CSV files as Bronze Delta tables.
 # MAGIC Prepared for the Databricks-only track; NOT executed by the authors (no workspace was available).
 
 # COMMAND ----------
-dbutils.widgets.text("catalog", "main"); dbutils.widgets.text("schema", "rotoriq"); dbutils.widgets.text("volume", "raw")  # noqa: F821,E702
+dbutils.widgets.text("catalog", "main"); dbutils.widgets.text("schema", "forewind"); dbutils.widgets.text("volume", "raw")  # noqa: F821,E702
 catalog, schema, volume = (dbutils.widgets.get(k) for k in ("catalog", "schema", "volume"))  # noqa: F821
 spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.{schema}")  # noqa: F821
 spark.sql(f"CREATE VOLUME IF NOT EXISTS {catalog}.{schema}.{volume}")  # noqa: F821

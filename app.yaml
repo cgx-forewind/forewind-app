@@ -1,23 +1,23 @@
-# Databricks Apps configuration for RotorIQ (one app: FastAPI engine + the pre-built React frontend, same origin).
+# Databricks Apps configuration for Forewind (one app: FastAPI engine + the pre-built React frontend, same origin).
 # NOT YET DEPLOYED — see docs/DATABRICKS_DEPLOYMENT.md. Check first with:  python scripts/databricks_preflight.py
 #
 # The platform injects DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET (the app's own service
 # principal) and DATABRICKS_APP_PORT. The LLM client uses that service principal (OAuth M2M), so no token secret is
-# needed. `valueFrom` names an app resource declared in databricks.yml (resources.apps.rotoriq_app.resources).
+# needed. `valueFrom` names an app resource declared in databricks.yml (resources.apps.forewind_app.resources).
 command: ["python", "-m", "backend.app"]   # listens on 0.0.0.0:$DATABRICKS_APP_PORT
 env:
   # Role from the signed-in Databricks identity (X-Forwarded-Email). The demo role switcher is disabled in this mode.
   # To present all three role views from one account during the hackathon, set this to "demo" (the app is still
   # behind workspace sign-in, but every signed-in user can then act as any role — demonstration only).
-  - name: ROTORIQ_AUTH_MODE
+  - name: FOREWIND_AUTH_MODE
     value: databricks
-  - name: ROTORIQ_USER_ROLES         # "a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01"
+  - name: FOREWIND_USER_ROLES         # "a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01"
     value: ""
-  - name: ROTORIQ_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
+  - name: FOREWIND_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
     value: senior
   - name: LLM_ENDPOINT               # resolves to the endpoint NAME of the serving-endpoint resource (Can Query)
     valueFrom: serving-endpoint
-  - name: ROTORIQ_OPERATIONS_MODE    # calls and technician assignments are simulated; "real" enforces human authorization
+  - name: FOREWIND_OPERATIONS_MODE    # calls and technician assignments are simulated; "real" enforces human authorization
     value: simulated
   - name: DISPATCH_REQUIRE_HUMAN_AUTHORIZATION   # 1 = the senior must authorize every emergency call-out
     value: "0"
@@ -26,7 +26,7 @@ env:
   # Operational storage. Default: SQLite on the app's local disk — no paid resource, but NOT persistent (state and
   # audit log are lost on restart / redeploy). For Lakebase: attach the database resource in databricks.yml, then
   # uncomment the next lines (LAKEBASE_INSTANCE = the instance name; PGHOST/PGUSER/... are injected by the platform).
-  # - name: ROTORIQ_STORAGE
+  # - name: FOREWIND_STORAGE
   #   value: lakebase
   # - name: LAKEBASE_INSTANCE
   #   value: <instance-name>

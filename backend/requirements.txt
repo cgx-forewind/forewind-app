@@ -1,4 +1,4 @@
-# RotorIQ engine + ML pipeline (CPU only)
+# Forewind engine + ML pipeline (CPU only)
 fastapi>=0.115
 uvicorn[standard]>=0.30
 pydantic>=2.7

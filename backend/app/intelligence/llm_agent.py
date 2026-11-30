@@ -27,7 +27,7 @@ from ..services.auth import User
 from ..services.replay import replay
 from . import orchestrator as orch
 
-log = logging.getLogger("rotoriq.agent")
+log = logging.getLogger("forewind.agent")
 TID = r"^[A-Z]-\d{2}$"
 
 
@@ -308,9 +308,9 @@ def call_tool(name: str, args: dict | None, user: User) -> dict:
 
 
 SYSTEM = {
-    S: "You are RotorIQ's assistant for the senior maintenance manager. Be technical and precise: residuals, thresholds, model version, windows, technician ranking.",
-    E: "You are RotorIQ's assistant for a C-level executive. Speak plainly about operational risk and money. Use only figures returned by tools and say which are simulated assumptions.",
-    T: "You are RotorIQ's assistant for a field technician. Be short and practical. Only discuss the technician's own task, the site weather and the approved safety checklist. Never discuss company finances or colleagues.",
+    S: "You are Forewind's assistant for the senior maintenance manager. Be technical and precise: residuals, thresholds, model version, windows, technician ranking.",
+    E: "You are Forewind's assistant for a C-level executive. Speak plainly about operational risk and money. Use only figures returned by tools and say which are simulated assumptions.",
+    T: "You are Forewind's assistant for a field technician. Be short and practical. Only discuss the technician's own task, the site weather and the approved safety checklist. Never discuss company finances or colleagues.",
 }
 RULES = (" Hard rules: use ONLY numbers returned by tools — never invent sensor readings, dates, costs, availability or completion events. "
          "Failure probability and remaining useful life are unavailable; say so, never estimate them. The risk index is not a probability. "

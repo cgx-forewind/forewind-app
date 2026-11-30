@@ -44,21 +44,21 @@ def _s(name: str, default: str = "") -> str:
 @dataclass(frozen=True)
 class Settings:
     # --- paths
-    artifacts_dir: Path = field(default_factory=lambda: Path(_s("ROTORIQ_ARTIFACTS_DIR", str(ROOT / "ml" / "artifacts"))))
-    frontend_dist: Path = field(default_factory=lambda: Path(_s("ROTORIQ_FRONTEND_DIST", str(ROOT / "Frontend" / "cgx-connect" / "dist"))))
+    artifacts_dir: Path = field(default_factory=lambda: Path(_s("FOREWIND_ARTIFACTS_DIR", str(ROOT / "ml" / "artifacts"))))
+    frontend_dist: Path = field(default_factory=lambda: Path(_s("FOREWIND_FRONTEND_DIST", str(ROOT / "Frontend" / "cgx-connect" / "dist"))))
     # SQLite is for local development only. On Databricks set DATABASE_URL to the Lakebase (Postgres) connection string.
-    database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'rotoriq.sqlite').as_posix()}"))
+    database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'forewind.sqlite').as_posix()}"))
 
     # sqlite (default; DATABASE_URL may also point at any Postgres) | lakebase (PG* variables of an attached Lakebase
     # resource + an OAuth token of the app's service principal as the password)
-    storage: str = field(default_factory=lambda: _s("ROTORIQ_STORAGE", "").strip().lower())
+    storage: str = field(default_factory=lambda: _s("FOREWIND_STORAGE", "").strip().lower())
 
     # --- auth
     # demo        : role comes from the X-Demo-Role header (role switcher). NOT authentication. Local/hackathon demo only.
-    # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through ROTORIQ_USER_ROLES.
-    auth_mode: str = field(default_factory=lambda: _s("ROTORIQ_AUTH_MODE", "demo"))
-    user_roles: str = field(default_factory=lambda: _s("ROTORIQ_USER_ROLES", ""))  # "a@x.com=senior,b@x.com=executive,c@x.com=technician:T-01"
-    default_role: str = field(default_factory=lambda: _s("ROTORIQ_DEFAULT_ROLE", ""))  # databricks mode: role for unmapped users ("" = 403)
+    # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through FOREWIND_USER_ROLES.
+    auth_mode: str = field(default_factory=lambda: _s("FOREWIND_AUTH_MODE", "demo"))
+    user_roles: str = field(default_factory=lambda: _s("FOREWIND_USER_ROLES", ""))  # "a@x.com=senior,b@x.com=executive,c@x.com=technician:T-01"
+    default_role: str = field(default_factory=lambda: _s("FOREWIND_DEFAULT_ROLE", ""))  # databricks mode: role for unmapped users ("" = 403)
     cors_origins: str = field(default_factory=lambda: _s("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"))
 
     # --- LLM (Databricks Foundation Model / AI Gateway endpoint, OpenAI-compatible chat API). No other provider is supported.
@@ -98,30 +98,30 @@ class Settings:
     max_call_attempts: int = field(default_factory=lambda: _i("EMERGENCY_MAX_ATTEMPTS", 3))
 
     # Rated power ASSUMPTIONS per CARE farm (power is published normalised). Format "A=2000,B=5000".
-    rated_kw_raw: str = field(default_factory=lambda: _s("ROTORIQ_RATED_KW", "A=2000,B=5000"))
+    rated_kw_raw: str = field(default_factory=lambda: _s("FOREWIND_RATED_KW", "A=2000,B=5000"))
     # Phase 2: automatic emergency dispatch only on reliable evidence (see services/fleet.dispatch_eligibility)
     auto_dispatch_enabled: bool = field(default_factory=lambda: _s("AUTO_DISPATCH_ENABLED", "1") == "1")
     reliable_min_r2: float = field(default_factory=lambda: _f("RELIABLE_MIN_R2", 0.70))  # documentation of the training-time rule
-    seed_demo_ledger: bool = field(default_factory=lambda: _s("ROTORIQ_SEED_DEMO_LEDGER", "1") == "1")
+    seed_demo_ledger: bool = field(default_factory=lambda: _s("FOREWIND_SEED_DEMO_LEDGER", "1") == "1")
 
     # --- phase 3: dispatch safeguards
     # simulated : hackathon / demo. Calls and technician assignments are simulated and labelled as such.
     # real      : guard configuration for operational use. No telephony or workforce system is integrated; in this
     #             mode nothing is dispatched without a human authorization and the simulated actors are disabled.
-    operations_mode: str = field(default_factory=lambda: (_s("ROTORIQ_OPERATIONS_MODE", "simulated").strip().lower() or "simulated"))
+    operations_mode: str = field(default_factory=lambda: (_s("FOREWIND_OPERATIONS_MODE", "simulated").strip().lower() or "simulated"))
     # 1 = a critical alert never starts the emergency call-out by itself: the senior must authorize it first.
-    # Always enforced when ROTORIQ_OPERATIONS_MODE=real, whatever this flag says.
+    # Always enforced when FOREWIND_OPERATIONS_MODE=real, whatever this flag says.
     dispatch_authorization_flag: bool = field(default_factory=lambda: _s("DISPATCH_REQUIRE_HUMAN_AUTHORIZATION", "0") == "1")
 
     # --- phase 3: advisory general anomaly detector (the phase-1 detector, reused unchanged; never dispatches)
     general_detector_enabled: bool = field(default_factory=lambda: _s("GENERAL_DETECTOR_ENABLED", "1") == "1")
-    general_detector_dir: Path = field(default_factory=lambda: Path(_s("ROTORIQ_GENERAL_DETECTOR_DIR", str(ROOT / "ml" / "baselines" / "rotoriq-20261128-3054db734d"))))
+    general_detector_dir: Path = field(default_factory=lambda: Path(_s("FOREWIND_GENERAL_DETECTOR_DIR", str(ROOT / "ml" / "baselines" / "rotoriq-20261128-3054db734d"))))
 
     llm_temperature: str = field(default_factory=lambda: _s("LLM_TEMPERATURE", "0.1").strip())  # "" = do not send the parameter
     # --- phase 3: assistant conversation memory (final user / assistant texts only; numbers are always re-fetched by tools)
     llm_history_turns: int = field(default_factory=lambda: _i("LLM_HISTORY_TURNS", 6))
 
-    site_name: str = field(default_factory=lambda: _s("SITE_NAME", "RotorIQ — no scenario running"))
+    site_name: str = field(default_factory=lambda: _s("SITE_NAME", "Forewind — no scenario running"))
 
     @property
     def rated_kw(self) -> dict:

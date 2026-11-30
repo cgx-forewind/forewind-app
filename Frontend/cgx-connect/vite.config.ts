@@ -7,7 +7,7 @@ export default defineConfig({
   base: "./",
   plugins: [react()],
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
-  // dev: same-origin API calls are proxied to the RotorIQ engine (FastAPI). In deployment FastAPI serves dist/ itself.
+  // dev: same-origin API calls are proxied to the Forewind engine (FastAPI). In deployment FastAPI serves dist/ itself.
   server: { proxy: { "/api": { target: process.env.VITE_BACKEND_PROXY ?? "http://127.0.0.1:8787", changeOrigin: true } } },
   build: {
     chunkSizeWarningLimit: 700,

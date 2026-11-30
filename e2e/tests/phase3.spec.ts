@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Phase 3 UI additions: the advisory card of the general detector, the source label under assistant answers,
 // and reset. The authorization banner needs DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1 on the server and is covered by
 // backend/tests/test_phase3.py; here it must simply be absent in the default (simulated) configuration.
-const API = (process.env.ROTORIQ_URL ?? "http://127.0.0.1:8787") + "/api";
+const API = (process.env.FOREWIND_URL ?? "http://127.0.0.1:8787") + "/api";
 const senior = { "x-demo-role": "senior", "content-type": "application/json" };
 
 async function api(page: Page, path: string, body?: unknown) {

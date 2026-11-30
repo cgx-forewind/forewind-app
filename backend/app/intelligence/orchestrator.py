@@ -19,7 +19,7 @@ from ..services.tasks import TransitionError
 from . import maintenance_optimizer as opt
 from . import technician_dispatch as disp
 
-log = logging.getLogger("rotoriq.orchestrator")
+log = logging.getLogger("forewind.orchestrator")
 HOUR = 3_600_000
 
 
@@ -561,7 +561,7 @@ def respond_call(call_id: str | None, action: str, user) -> dict:
             attempts[-1]["outcome"] = "answered"
             tasks.transition(s, task, "accepted", user.email, "accepted by simulated call")
             call.status, call.attempts = "connected", attempts
-            call.transcript = [*call.transcript, line("engine", f"This is the RotorIQ engine. {call.turbine_id} shows a critical alert. Are you able to respond now?"),
+            call.transcript = [*call.transcript, line("engine", f"This is the Forewind engine. {call.turbine_id} shows a critical alert. Are you able to respond now?"),
                                line("technician", "Yes — I can respond."),
                                line("engine", f"Thank you, {name}. Estimated arrival {task.eta_min:.0f} min noted. Do not start any work before the permit-to-work and safety clearance are confirmed on site.")]
             s.add(Job(id=new_id("JOB"), task_id=task.id, turbine_id=call.turbine_id, kind="emergency", status="open", planned_cost=settings.emergency_job_cost,

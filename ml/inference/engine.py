@@ -1,4 +1,4 @@
-"""RotorIQ inference engine — the single scoring code path used by BOTH the training/evaluation pipeline and the
+"""Forewind inference engine — the single scoring code path used by BOTH the training/evaluation pipeline and the
 backend. Loads only artifacts listed (with SHA-256) in ml/artifacts/model_manifest.json.
 
 Pipeline per wind farm:
@@ -454,7 +454,7 @@ def inflate(gz: Path) -> Path:
     import shutil
     import tempfile
 
-    out_dir = Path(tempfile.gettempdir()) / "rotoriq_artifacts" / hashlib.sha256(str(gz.resolve()).encode()).hexdigest()[:16]
+    out_dir = Path(tempfile.gettempdir()) / "forewind_artifacts" / hashlib.sha256(str(gz.resolve()).encode()).hexdigest()[:16]
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / gz.name[:-3]
     if not out.exists() or out.stat().st_mtime < gz.stat().st_mtime:

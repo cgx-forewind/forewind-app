@@ -184,7 +184,7 @@ def train_farm(farm: str, quick: bool = False) -> dict:
     fm.if_res, fm.if_raw = if_res, if_raw
     fm.detector = {"normalisation": norm, "raw_scaler": {"mean": mean.tolist(), "scale": scale.tolist(), "columns": raw_cols}}
     # --- phase-2 evidence detector: design frozen by benchmark_alerts.py (validation events + healthy timeline only)
-    design_path = Path(os.environ.get("ROTORIQ_ALERT_DESIGN", ARTIFACTS / "anomaly_detector" / "alert_design.json"))
+    design_path = Path(os.environ.get("FOREWIND_ALERT_DESIGN", ARTIFACTS / "anomaly_detector" / "alert_design.json"))
     alert_design = json.loads(design_path.read_text(encoding="utf-8")) if design_path.exists() else None
     detectors = LEGACY_DETECTORS
     if alert_design:

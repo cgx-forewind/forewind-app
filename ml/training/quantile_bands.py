@@ -27,7 +27,7 @@ CAP = 100_000
 
 def _fit(X, y):
     m = xgb.XGBRegressor(n_estimators=150, max_depth=5, learning_rate=0.08, subsample=0.8, colsample_bytree=0.8, random_state=SEED, tree_method="hist",
-                         n_jobs=int(__import__("os").environ.get("ROTORIQ_N_JOBS", 4)), objective="reg:quantileerror", quantile_alpha=np.array([0.05, 0.95]))
+                         n_jobs=int(__import__("os").environ.get("FOREWIND_N_JOBS", 4)), objective="reg:quantileerror", quantile_alpha=np.array([0.05, 0.95]))
     return m.fit(X, y, verbose=False)
 
 

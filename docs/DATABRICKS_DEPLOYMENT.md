@@ -4,7 +4,7 @@
 available. Everything that can be checked without a workspace is checked by one command:
 
 ```
-python scripts/rotoriq.py databricks-preflight
+python scripts/forewind.py databricks-preflight
 ```
 
 It is read-only. With a logged-in CLI it also runs the workspace checks (identity, `bundle validate`, the LLM
@@ -20,7 +20,7 @@ endpoint, the catalog, whether the app already exists). It never deploys or crea
 | No file over the 10 MB Databricks Apps limit | passed locally after packaging | three model files (10.4–11.1 MB) ship gzip-compressed; the engine inflates them and verifies the SHA-256 of the original bytes (`test_gzip_packed_model_file_loads_and_is_hash_verified`) |
 | **Frontend build synchronisation**: `dist/` is in the upload set, its assets resolve, and it was built from the current sources | passed locally | `dist/build-info.json` holds a hash of the sources; preflight recomputes it |
 | App listens on `0.0.0.0:$DATABRICKS_APP_PORT` | unit-tested | `python -m backend.app` (`backend/app/__main__.py`) |
-| Role mapping from `X-Forwarded-Email` | covered by backend tests | `ROTORIQ_AUTH_MODE=databricks` |
+| Role mapping from `X-Forwarded-Email` | covered by backend tests | `FOREWIND_AUTH_MODE=databricks` |
 | LLM client: request shape, OAuth M2M, tool-schema restrictions | mock transport only | **no live call** — see [LLM_INTEGRATION.md](LLM_INTEGRATION.md) |
 | App build and start on the Apps runtime (Python 3.11, `pip install -r requirements.txt`) | **not validated** | needs a workspace |
 | Unity Catalog, MLflow registration, the training job | **not validated** | needs a workspace |
@@ -47,7 +47,7 @@ Packaging problems found and fixed in phase 3 (each would have failed the first 
 | 5 | App service principal | created by the platform with the app. Receives `CAN_QUERY` on the endpoint through the bundle resource. Nothing else is required for the default configuration |
 | 6 | LLM endpoint | an approved chat endpoint with function calling. Default `databricks-meta-llama-3-3-70b-instruct`; override with `--var llm_endpoint=<name>`. Billed per token |
 | 7 | Storage | default: SQLite on the app's local disk — **no extra resource, not persistent** (workflow state and the audit log are lost on restart or redeploy; acceptable for a resettable demo). Persistent option: Lakebase, opt-in below |
-| 8 | Roles | `ROTORIQ_USER_ROLES` in `app.yaml` (`a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01`); remove `ROTORIQ_DEFAULT_ROLE=senior` outside a demo. To present all three role views from one account, set `ROTORIQ_AUTH_MODE=demo` (every signed-in workspace user can then act as any role — demonstration only) |
+| 8 | Roles | `FOREWIND_USER_ROLES` in `app.yaml` (`a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01`); remove `FOREWIND_DEFAULT_ROLE=senior` outside a demo. To present all three role views from one account, set `FOREWIND_AUTH_MODE=demo` (every signed-in workspace user can then act as any role — demonstration only) |
 
 Costs that need authorization: the app's compute while it runs (default size: up to 2 vCPU, 6 GB), LLM tokens, the
 serverless training job if it is run, and Lakebase if it is enabled. The bundle creates no Lakebase instance, no
@@ -57,19 +57,19 @@ catalog, no schema and no endpoint.
 
 ```bash
 # 0. local build and packaging (the bundle ships the built UI and the verified models)
-python scripts/rotoriq.py build-frontend
-python scripts/rotoriq.py pack-artifacts
-python scripts/rotoriq.py verify-installation
+python scripts/forewind.py build-frontend
+python scripts/forewind.py pack-artifacts
+python scripts/forewind.py verify-installation
 
 # 1. log in, then check everything read-only
 databricks auth login --host https://<workspace-url>
-python scripts/rotoriq.py databricks-preflight          # must end with PREFLIGHT PASSED
+python scripts/forewind.py databricks-preflight          # must end with PREFLIGHT PASSED
 
 # 2. deploy and start the app
 databricks bundle validate -t dev
 databricks bundle deploy -t dev
-databricks bundle run rotoriq_app -t dev
-databricks apps get rotoriq                              # URL and state
+databricks bundle run forewind_app -t dev
+databricks apps get forewind                              # URL and state
 
 # 3. check the deployed app (browser, signed in): /api/readiness and /api/models/status
 
@@ -77,7 +77,7 @@ databricks apps get rotoriq                              # URL and state
 python scripts/check_llm.py --full                       # must print PASS; writes a transcript to logs/
 
 # OPTIONAL: data + training on Databricks (Bronze -> Silver -> Gold Delta, train, MLflow, register in Unity Catalog)
-databricks bundle run rotoriq_training -t dev --var catalog=<catalog> --var schema=<schema>
+databricks bundle run forewind_training -t dev --var catalog=<catalog> --var schema=<schema>
 ```
 
 ## Acceptance after deployment
@@ -88,13 +88,13 @@ databricks bundle run rotoriq_training -t dev --var catalog=<catalog> --var sche
 3. Demo panel → **Auto: yellow** and **Auto: red** complete; **Reset demonstration** returns to the healthy replay.
 4. The assistant answers with "Language model · tools: …" under the message.
 5. Mapped senior, technician and executive accounts see three different views; an unmapped account gets 403
-   (after `ROTORIQ_DEFAULT_ROLE` is removed).
+   (after `FOREWIND_DEFAULT_ROLE` is removed).
 
 ## Lakebase (opt-in, paid, not validated)
 
 1. Create or choose a database instance (needs authorization).
 2. In `databricks.yml`, uncomment the `database` resource and set `instance_name`.
-3. In `app.yaml`, uncomment `ROTORIQ_STORAGE=lakebase` and `LAKEBASE_INSTANCE`.
+3. In `app.yaml`, uncomment `FOREWIND_STORAGE=lakebase` and `LAKEBASE_INSTANCE`.
 
 The platform then injects `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPORT`, `PGSSLMODE`; the password is a one-hour OAuth
 token of the app's service principal, fetched through the Databricks SDK at each new connection

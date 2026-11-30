@@ -52,7 +52,7 @@ def register() -> dict:
     """Everything a reader must know before trusting a kW, MWh, EUR or 'safe window' figure."""
     rated = settings.rated_kw
     items = [{"key": f"rated_power_kw_farm_{k}", "value": v, "unit": "kW", "status": "placeholder" if k == "B" else "assumed", "verified": False,
-              "note": _RATED_NOTES.get(k, "assumption"), "env": "ROTORIQ_RATED_KW", "affects": ["kW", "MWh", "lost revenue"]} for k, v in sorted(rated.items())]
+              "note": _RATED_NOTES.get(k, "assumption"), "env": "FOREWIND_RATED_KW", "affects": ["kW", "MWh", "lost revenue"]} for k, v in sorted(rated.items())]
     items += [
         {"key": "electricity_price", "value": settings.price_source, "unit": "EUR/MWh", "status": "synthetic" if settings.price_source == "synthetic" else "user-supplied file",
          "verified": False, "note": "deterministic synthetic day-ahead-like curve" if settings.price_source == "synthetic" else "prices read from the configured CSV file",
@@ -80,4 +80,4 @@ def register() -> dict:
 
 def rated_power_label() -> str:
     parts = [f"Farm {k} {v:,.0f} kW ({'placeholder, not a verified specification' if k == 'B' else 'assumed'})" for k, v in sorted(settings.rated_kw.items())]
-    return "Rated power is ASSUMED: " + "; ".join(parts) + ". Set ROTORIQ_RATED_KW to change it."
+    return "Rated power is ASSUMED: " + "; ".join(parts) + ". Set FOREWIND_RATED_KW to change it."

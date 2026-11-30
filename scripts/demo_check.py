@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Reproducibility check and scripted run of the three final demo scenarios, through the public API of a RUNNING
-engine (python scripts/rotoriq.py start-all, then in a second terminal: python scripts/rotoriq.py demo-check).
+engine (python scripts/forewind.py start-all, then in a second terminal: python scripts/forewind.py demo-check).
 
     healthy : CARE Farm B event 74 (normal operation)
     yellow  : CARE Farm B event 53 "Rotor Bearing 2 - Damage"          -> planned maintenance, completed
@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
-PORT = os.environ.get("ROTORIQ_PORT", "8787")
+PORT = os.environ.get("FOREWIND_PORT", "8787")
 BASE = f"http://127.0.0.1:{PORT}"
 QUIET = "--quiet" in sys.argv
 problems: list[str] = []
@@ -227,7 +227,7 @@ def main() -> int:
     try:
         ms = get("/api/models/status")
     except Exception as e:  # noqa: BLE001
-        print(f"The engine is not reachable on {BASE} ({type(e).__name__}). Start it first: python scripts/rotoriq.py start-all")
+        print(f"The engine is not reachable on {BASE} ({type(e).__name__}). Start it first: python scripts/forewind.py start-all")
         return 1
     rd = get("/api/readiness")
     print(f"engine {BASE} · primary models {ms['version']} · general detector {rd['general_detector']['model_version']} (advisory) · "

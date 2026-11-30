@@ -1,8 +1,8 @@
-# Team CGX — Predictive Maintenance (RotorIQ frontend)
+# Team CGX — Predictive Maintenance (Forewind frontend)
 
-> **Now connected to the real RotorIQ engine.** The Python/FastAPI engine in `../../backend` (trained models, historical
+> **Now connected to the real Forewind engine.** The Python/FastAPI engine in `../../backend` (trained models, historical
 > replay, optimiser, dispatch, workflows) implements this app's contract at `/api/engine/*`. Start everything from the
-> repository root with `python scripts/rotoriq.py start-all` (see the root `README.md`). The Node placeholder in
+> repository root with `python scripts/forewind.py start-all` (see the root `README.md`). The Node placeholder in
 > `backend/*.mjs` and `server.mjs` below is kept for reference only and is no longer needed.
 > `VITE_DATA_MODE=mock` remains an isolated UI fixture (simulated data, clearly labelled).
 

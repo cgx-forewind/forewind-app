@@ -1,13 +1,13 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # RotorIQ 02 — Silver + Gold
+# MAGIC # Forewind 02 — Silver + Gold
 # MAGIC Runs the exact local pipeline (`ml/datasets/preprocess.py`, `ml/features/build_features.py`: per-dataset clock
 # MAGIC alignment, cleaning, causal features) against the Volume and publishes the results as Delta tables.
 # MAGIC Farms A+B fit in driver memory (~1 M rows); for larger fleets port the rolling features to Spark windows.
 # MAGIC NOT executed by the authors (no workspace was available).
 
 # COMMAND ----------
-dbutils.widgets.text("catalog", "main"); dbutils.widgets.text("schema", "rotoriq"); dbutils.widgets.text("volume", "raw")  # noqa: F821,E702
+dbutils.widgets.text("catalog", "main"); dbutils.widgets.text("schema", "forewind"); dbutils.widgets.text("volume", "raw")  # noqa: F821,E702
 catalog, schema, volume = (dbutils.widgets.get(k) for k in ("catalog", "schema", "volume"))  # noqa: F821
 VOL = f"/Volumes/{catalog}/{schema}/{volume}"
 
@@ -15,8 +15,8 @@ VOL = f"/Volumes/{catalog}/{schema}/{volume}"
 import os
 import sys
 
-os.environ["ROTORIQ_DATA_DIR"] = VOL  # ml/common.py: raw/, processed/, validation/, manifests/ under this directory
-os.environ["ROTORIQ_ARTIFACTS_DIR"] = f"{VOL}/artifacts"
+os.environ["FOREWIND_DATA_DIR"] = VOL  # ml/common.py: raw/, processed/, validation/, manifests/ under this directory
+os.environ["FOREWIND_ARTIFACTS_DIR"] = f"{VOL}/artifacts"
 repo = os.path.dirname(os.path.dirname(os.getcwd())) if os.getcwd().endswith("notebooks") else os.getcwd()
 sys.path.insert(0, repo)
 import pandas as pd  # noqa: E402

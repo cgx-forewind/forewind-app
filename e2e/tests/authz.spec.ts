@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Human authorization of the emergency call-out. Runs only against a server started with
-// DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1 (or ROTORIQ_OPERATIONS_MODE=real); skipped otherwise.
-const API = (process.env.ROTORIQ_URL ?? "http://127.0.0.1:8787") + "/api";
+// DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1 (or FOREWIND_OPERATIONS_MODE=real); skipped otherwise.
+const API = (process.env.FOREWIND_URL ?? "http://127.0.0.1:8787") + "/api";
 const senior = { "x-demo-role": "senior", "content-type": "application/json" };
 
 async function api(page: Page, path: string, body?: unknown) {

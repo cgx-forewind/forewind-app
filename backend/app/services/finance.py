@@ -2,7 +2,7 @@
 
 Two clearly separated sources:
   * jobs created by the workflow in this session (planned cost / emergency cost / lost revenue from the optimiser);
-  * an optional SYNTHETIC demonstration ledger for past months (ROTORIQ_SEED_DEMO_LEDGER=1) so the executive
+  * an optional SYNTHETIC demonstration ledger for past months (FOREWIND_SEED_DEMO_LEDGER=1) so the executive
     charts are not empty. It is labelled synthetic everywhere and can be switched off.
 Unit costs are simulated assumptions from config (not SKF or customer data).
 """

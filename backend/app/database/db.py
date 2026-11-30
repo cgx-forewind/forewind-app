@@ -241,7 +241,7 @@ def _sqlite_path(url: str) -> str:
         probe.unlink()
         return url
     except OSError:
-        d = Path(tempfile.gettempdir()) / "rotoriq"
+        d = Path(tempfile.gettempdir()) / "forewind"
         d.mkdir(parents=True, exist_ok=True)
         return f"sqlite:///{(d / p.name).as_posix()}"
 
@@ -291,7 +291,7 @@ def _make_engine():
     if settings.storage == "lakebase":
         pg = lakebase_url(os.environ)
         if pg is None:
-            raise RuntimeError("ROTORIQ_STORAGE=lakebase but PGHOST / PGUSER are not set: attach a Lakebase database resource to the app.")
+            raise RuntimeError("FOREWIND_STORAGE=lakebase but PGHOST / PGUSER are not set: attach a Lakebase database resource to the app.")
         eng = create_engine(pg, pool_pre_ping=True, pool_recycle=1800)
         token = LakebaseToken(instance=os.environ.get("LAKEBASE_INSTANCE", ""), endpoint=os.environ.get("LAKEBASE_ENDPOINT", ""))
 

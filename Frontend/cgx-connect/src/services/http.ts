@@ -7,7 +7,7 @@ export class ApiError extends Error {
 }
 
 /**
- * Demo role switcher support. In the backend's demo auth mode (ROTORIQ_AUTH_MODE=demo) the role is taken from the
+ * Demo role switcher support. In the backend's demo auth mode (FOREWIND_AUTH_MODE=demo) the role is taken from the
  * X-Demo-Role header. This is NOT authentication: in production (Databricks Apps) the backend ignores this header
  * and derives the role from the forwarded user identity.
  */

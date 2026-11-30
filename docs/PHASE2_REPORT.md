@@ -239,7 +239,7 @@ placebo windows. Recommendation: no Siemens-specific model; keep the case as an 
 | `pytest backend/tests ml/tests` | **110 passed**, 0 failed |
 | `npm run typecheck`, production build | passed |
 | `npx playwright test` (Chromium, :8787) | **14 passed** |
-| `python scripts/rotoriq.py verify-installation` | all checks passed |
+| `python scripts/forewind.py verify-installation` | all checks passed |
 | `python scripts/check_llm.py` | exits 2: not configured (expected without credentials) |
 
 Not tested: live LLM endpoint, anything on Databricks, Lakebase/Postgres (Docker was not running locally).
@@ -247,8 +247,8 @@ Not tested: live LLM endpoint, anything on Databricks, Lakebase/Postgres (Docker
 ## 11. Reproduce
 
 ```bash
-python scripts/rotoriq.py train-models --benchmark     # model benchmark, training, alert benchmark, calibration (≈ 3 h on 8 cores)
-python scripts/rotoriq.py train-models                 # reuse the stored selection and alert design (≈ 1.5 h)
+python scripts/forewind.py train-models --benchmark     # model benchmark, training, alert benchmark, calibration (≈ 3 h on 8 cores)
+python scripts/forewind.py train-models                 # reuse the stored selection and alert design (≈ 1.5 h)
 python ml/training/evaluate_untouched.py               # Farm C, once
 python ml/training/compare_baseline.py                 # baseline-vs-improved tables
 ```

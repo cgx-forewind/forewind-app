@@ -1,4 +1,4 @@
-# RotorIQ — predictive maintenance intelligence engine (Team CGX)
+# Forewind — predictive maintenance intelligence engine (Team CGX)
 
 Wind-turbine predictive maintenance for the SKF hackathon: a Python engine trained on **real public SCADA data**
 behind the existing role-based web app (technician · senior maintenance manager · executive).
@@ -19,15 +19,15 @@ Requirements: Python ≥ 3.10, Node ≥ 18. The trained models and the replay da
 after a fresh clone run `download-data`, `prepare-data` and `train-models` (or copy `ml/artifacts/`) first.
 
 ```bash
-python scripts/rotoriq.py setup          # .venv + Python deps + frontend deps, creates .env
-python scripts/rotoriq.py start-all      # builds the frontend, serves UI + API on http://127.0.0.1:8787
+python scripts/forewind.py setup          # .venv + Python deps + frontend deps, creates .env
+python scripts/forewind.py start-all      # builds the frontend, serves UI + API on http://127.0.0.1:8787
 ```
 Open http://127.0.0.1:8787 (API docs at `/docs`). Then follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 
-Development mode (hot reload): `python scripts/rotoriq.py start-backend` and, in a second terminal,
-`python scripts/rotoriq.py start-frontend` → http://localhost:5173 (Vite proxies `/api` to the engine).
+Development mode (hot reload): `python scripts/forewind.py start-backend` and, in a second terminal,
+`python scripts/forewind.py start-frontend` → http://localhost:5173 (Vite proxies `/api` to the engine).
 
-| Command (`python scripts/rotoriq.py …`) | What it does |
+| Command (`python scripts/forewind.py …`) | What it does |
 |---|---|
 | `setup` | virtual env, dependencies (pip uses the OS certificate store), `.env` |
 | `download-data` | CARE (5.5 GB), Siemens, Greek — resumable, checksum-verified, manifests in `data/manifests/` |
@@ -46,7 +46,7 @@ Development mode (hot reload): `python scripts/rotoriq.py start-backend` and, in
 | `pack-artifacts` / `databricks-preflight` | gzip model files over the 10 MB Databricks Apps limit / read-only deployment checks |
 | `all [--quick]` | everything from scratch |
 
-Wrappers: `scripts/rotoriq.ps1`, `scripts/rotoriq.sh`. On Windows run npm builds through the script (or PowerShell):
+Wrappers: `scripts/forewind.ps1`, `scripts/forewind.sh`. On Windows run npm builds through the script (or PowerShell):
 Git Bash rewrites the `/api/engine` setting into a Windows path.
 
 ## What is real, what is not
@@ -103,11 +103,11 @@ tools/                  git-ignored local tools (Databricks CLI used for the off
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Important keys: `ROTORIQ_AUTH_MODE` (`demo` | `databricks`), `ROTORIQ_USER_ROLES`,
+Copy `.env.example` to `.env`. Important keys: `FOREWIND_AUTH_MODE` (`demo` | `databricks`), `FOREWIND_USER_ROLES`,
 `DATABASE_URL` (SQLite by default; Lakebase on Databricks), `DATABRICKS_HOST` / `DATABRICKS_TOKEN` / `LLM_ENDPOINT`
 (assistant LLM; without them the assistant prints labelled deterministic tool output — live check:
 `python scripts/check_llm.py`, details in `docs/LLM_INTEGRATION.md`), `MAINT_*` (simulated safety
-policy), `ROTORIQ_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`, `ROTORIQ_OPERATIONS_MODE` (`simulated` | `real`),
+policy), `FOREWIND_RATED_KW`, `FIN_*`, `PRICE_SOURCE`, `AUTO_DISPATCH_ENABLED`, `FOREWIND_OPERATIONS_MODE` (`simulated` | `real`),
 `DISPATCH_REQUIRE_HUMAN_AUTHORIZATION`, `GENERAL_DETECTOR_ENABLED`. `GET /api/assumptions` lists every assumed value.
 
 ## Documentation

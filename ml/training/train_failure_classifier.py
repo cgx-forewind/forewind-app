@@ -2,7 +2,7 @@
 
 A calibrated P(bearing failure within H days) needs many INDEPENDENT documented bearing failures, enough to put
 separate failures into train, calibration and test. This script counts what the real datasets provide and only
-trains when the minimum is met. With the datasets available to RotorIQ the gate fails, so NO classifier is
+trains when the minimum is met. With the datasets available to Forewind the gate fails, so NO classifier is
 trained and the engine returns `failure_probability = null` together with the anomaly-based risk index.
 
     python ml/training/train_failure_classifier.py

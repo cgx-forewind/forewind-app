@@ -1,4 +1,4 @@
-"""Reproducible dataset acquisition for RotorIQ (stdlib only).
+"""Reproducible dataset acquisition for Forewind (stdlib only).
 
     python ml/datasets/download.py                 # CARE + Siemens + Greek
     python ml/datasets/download.py --only siemens  # a single dataset
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw"
 MANIFESTS = ROOT / "data" / "manifests"
-UA = {"User-Agent": "rotoriq-dataset-fetcher/1.0"}
+UA = {"User-Agent": "forewind-dataset-fetcher/1.0"}
 
 DATASETS = {
     "care": {

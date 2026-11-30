@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from ml.inference import engine as ml_engine  # noqa: E402
 
-log = logging.getLogger("rotoriq.replay")
+log = logging.getLogger("forewind.replay")
 LEVELS = {0: "green", 1: "yellow", 2: "red"}
 DATA_SOURCE = "CARE to Compare (Zenodo 10.5281/zenodo.10958774, CC BY-SA 4.0)"
 

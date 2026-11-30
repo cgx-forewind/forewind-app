@@ -93,7 +93,7 @@ def write_manifest(farms: list[str], quick: bool, durations: dict) -> dict:
             data[k] = {"doi": m.get("doi"), "version": m.get("version"), "license": m.get("license"), "downloaded_at": m.get("downloaded_at"),
                        "checksums": [{f["name"]: f["checksum"]} for f in m.get("files", [])]}
     manifest = {
-        "version": f"rotoriq-{now:%Y%m%d}-{digest}", "created_at": now.isoformat(timespec="seconds"), "farms": farms, "quick_mode": quick, "seed": SEED,
+        "version": f"forewind-{now:%Y%m%d}-{digest}", "created_at": now.isoformat(timespec="seconds"), "farms": farms, "quick_mode": quick, "seed": SEED,
         "training_data": data, "durations_seconds": durations,
         "environment": {"python": platform.python_version(), **{m: __import__(m).__version__ for m in ("xgboost", "lightgbm", "catboost", "sklearn", "pandas", "numpy")}},
         "models": {
@@ -134,7 +134,7 @@ def log_mlflow(farms: list[str], manifest: dict, quick: bool) -> str:
         from mlflow.models import infer_signature
 
         mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"))
-        mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT_NAME", "rotoriq-predictive-maintenance"))
+        mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT_NAME", "forewind-predictive-maintenance"))
         with mlflow.start_run(run_name=manifest["version"]) as run:
             mlflow.set_tags({"model_version": manifest["version"], "quick_mode": str(quick), "dataset": "CARE to Compare (10.5281/zenodo.10958774)"})
             mlflow.log_params({"seed": SEED, "farms": ",".join(farms), "quick_mode": quick, "care_version": manifest["training_data"].get("care", {}).get("version")})
@@ -171,7 +171,7 @@ def log_mlflow(farms: list[str], manifest: dict, quick: bool) -> str:
                 X = pd.DataFrame(np.zeros((2, len(cfg["features"])), dtype=np.float32), columns=cfg["features"])
                 sig = infer_signature(X, booster.predict(xgb.DMatrix(X)))
                 mlflow.xgboost.log_model(booster, name=f"nbm_farm_{farm}_{ch}", signature=sig, input_example=X.iloc[:1], model_format="json")
-            mlflow.log_artifacts(str(ARTIFACTS), artifact_path="rotoriq_artifacts")
+            mlflow.log_artifacts(str(ARTIFACTS), artifact_path="forewind_artifacts")
             return f"logged: run_id={run.info.run_id} tracking_uri={mlflow.get_tracking_uri()}"
     except Exception as e:  # noqa: BLE001 — tracking must never block training; the failure is recorded
         return f"mlflow logging failed: {type(e).__name__}: {e}"

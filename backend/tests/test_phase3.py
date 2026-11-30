@@ -136,7 +136,7 @@ def test_advisory_acknowledge_is_senior_only_and_audited(c):
     assert c.post(f"/api/advisories/{a['id']}/acknowledge", headers=EXEC).status_code == 403
     assert c.get("/api/advisories", headers=EXEC).status_code == 403 and c.get("/api/advisories", headers=tech("T-01")).status_code == 403
     r = c.post(f"/api/advisories/{a['id']}/acknowledge", headers=SENIOR).json()
-    assert r["status"] == "acknowledged" and r["acknowledged_by"] == "demo-senior@rotoriq.local"
+    assert r["status"] == "acknowledged" and r["acknowledged_by"] == "demo-senior@forewind.local"
     assert any(x["action"] == "advisory.acknowledge" for x in c.get("/api/audit", headers=SENIOR).json())
 
 
@@ -205,18 +205,18 @@ def test_human_authorization_gate_blocks_dispatch_until_the_senior_decides(c, mo
     r = c.post(url, json={"decision": "authorize", "reason": "confirmed with control room"}, headers=SENIOR)
     assert r.status_code == 200, r.text
     rec = r.json()["dispatch_authorization"]
-    assert rec["status"] == "authorized" and rec["decided_by"] == "demo-senior@rotoriq.local" and rec["evidence_at_decision"]["leading_channel_reliable"] is True
+    assert rec["status"] == "authorized" and rec["decided_by"] == "demo-senior@forewind.local" and rec["evidence_at_decision"]["leading_channel_reliable"] is True
     s = snap(c)
     assert s["call"]["status"] == "ringing" and s["dispatchAuthorization"]["status"] == "authorized"
     plan = next(p for p in rows(c, "/api/maintenance/plans") if p["kind"] == "emergency")
-    assert plan["decided_by"] == "demo-senior@rotoriq.local"
+    assert plan["decided_by"] == "demo-senior@forewind.local"
     assert c.post(url, json={"decision": "authorize"}, headers=SENIOR).status_code == 409, "a decision cannot be taken twice"
     assert len(rows(c, "/api/agent/calls")) == 1
     audit = c.get("/api/audit?limit=500", headers=SENIOR).json()
     acts = [a["action"] for a in audit]
     assert {"dispatch.authorization_requested", "dispatch.authorize", "dispatch.emergency_start"} <= set(acts)
     assert any(a["action"] == "dispatch.authorize" and a["ok"] is False and a["role"] == "executive" for a in audit), "refused attempts are audited too"
-    assert next(a for a in audit if a["action"] == "dispatch.emergency_start")["detail"]["basis"] == "demo-senior@rotoriq.local"
+    assert next(a for a in audit if a["action"] == "dispatch.emergency_start")["detail"]["basis"] == "demo-senior@forewind.local"
     # authorization is not safety clearance: after acceptance the work still cannot start
     t_id = s["call"] and snap(c, tech(rows(c, "/api/agent/calls")[0]["queue"][0]))["me"]["techId"]
     th = tech(t_id)
@@ -302,7 +302,7 @@ def roles(req):
 
 def test_mock_transport_multi_turn_conversation(c, fake):
     start(c, "yellow")
-    u = User(email="demo-senior@rotoriq.local", role="senior", demo=True)
+    u = User(email="demo-senior@forewind.local", role="senior", demo=True)
     fake.script = [ask(tc("get_turbine_status", {"turbine_id": "B-06"})), say("MOCK: B-06 is green"), say("MOCK: follow-up answer")]
     assert llm_agent.chat("What is the status of B-06?", u)["text"] == "MOCK: B-06 is green"
     assert llm_agent.chat("And what about its bearing?", u)["text"] == "MOCK: follow-up answer"
@@ -315,7 +315,7 @@ def test_mock_transport_multi_turn_conversation(c, fake):
     assert "re-fetch every number" in m[0]["content"]
     # another role (and another identity) starts from nothing
     fake.script = [say("MOCK: exec")]
-    llm_agent.chat("Summary please", User(email="demo-executive@rotoriq.local", role="executive", demo=True))
+    llm_agent.chat("Summary please", User(email="demo-executive@forewind.local", role="executive", demo=True))
     assert roles(fake.requests[-1]) == ["system", "user"]
     # bounded memory
     fake.script = [say(f"MOCK: {i}") for i in range(9)]
@@ -361,7 +361,7 @@ def test_mock_transport_assistant_reports_advisories_as_advisory(c, fake):
     start(c, "healthy")
     c.post("/api/demo/advance", json={"hours": 500}, headers=SENIOR)
     fake.script = [ask(tc("get_general_anomaly_advisories", {})), say("MOCK: advisories listed")]
-    u = User(email="demo-senior@rotoriq.local", role="senior", demo=True)
+    u = User(email="demo-senior@forewind.local", role="senior", demo=True)
     assert llm_agent.chat("any general anomalies?", u)["toolsUsed"] == ["get_general_anomaly_advisories"]
     res = fake.tool_results()[0]
     assert res["pathway"] == "general_anomaly_advisory" and res["advisories"] and "never starts a plan" in res["note"] and "not a bearing diagnosis" in res["note"]
@@ -410,8 +410,8 @@ def test_lakebase_connection_settings_and_token_refresh(monkeypatch):
     class FakeClient:
         database = FakeDatabase()
 
-    tok = db.LakebaseToken(instance="rotoriq-db", client=FakeClient(), ttl_s=3600)
-    assert tok() == "tok-1" and tok() == "tok-1" and FakeDatabase.calls == [["rotoriq-db"]], "cached while valid"
+    tok = db.LakebaseToken(instance="forewind-db", client=FakeClient(), ttl_s=3600)
+    assert tok() == "tok-1" and tok() == "tok-1" and FakeDatabase.calls == [["forewind-db"]], "cached while valid"
     tok._exp = 0  # expired
     assert tok() == "tok-2"
 

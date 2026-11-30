@@ -28,7 +28,7 @@ No retraining was run.
 Not deployed: this machine has no workspace URL, token or profile. Details, the exact credentials, permissions and
 resources, and the commands are in [DATABRICKS_DEPLOYMENT.md](DATABRICKS_DEPLOYMENT.md).
 
-- `python scripts/rotoriq.py databricks-preflight` checks everything that needs no workspace, including **model
+- `python scripts/forewind.py databricks-preflight` checks everything that needs no workspace, including **model
   artifact synchronisation** and **frontend build synchronisation**, and runs the read-only workspace checks once
   the CLI is logged in. Local result: passed.
 - Reviewing the configuration against the current Databricks documentation found five defects that would have
@@ -69,7 +69,7 @@ authorization** when configured → bounded simulated call sequence → technici
 
 - `DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1`: a critical alert calls nobody until the senior authorizes or declines.
   Declining routes the case to a plan awaiting approval. Other roles get 403, and refused attempts are audited.
-- `ROTORIQ_OPERATIONS_MODE=real`: the authorization is always required and the simulated actors of the demo panel
+- `FOREWIND_OPERATIONS_MODE=real`: the authorization is always required and the simulated actors of the demo panel
   are refused. This is a guard configuration, not an operational capability: no telephony or workforce system is
   integrated, and calls stay in-app.
 - Default for the hackathon: `simulated`, automatic simulated call-out, as in phase 2.
@@ -79,7 +79,7 @@ authorization** when configured → bounded simulated call sequence → technici
 
 ## 6. Final demonstration
 
-[DEMO_GUIDE.md](DEMO_GUIDE.md) has the four-minute walkthrough. `python scripts/rotoriq.py demo-check` runs Farm A
+[DEMO_GUIDE.md](DEMO_GUIDE.md) has the four-minute walkthrough. `python scripts/forewind.py demo-check` runs Farm A
 event 40, Farm B event 53 and the healthy scenario twice and compares them, tagging each line as real measurement,
 model output, engine rule, simulation or assistant.
 
@@ -95,7 +95,7 @@ model output, engine rule, simulation or assistant.
 ## 7. Technical evidence
 
 [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md), generated from the stored artifacts by
-`python scripts/rotoriq.py evidence`. It opens with what can and cannot be claimed.
+`python scripts/forewind.py evidence`. It opens with what can and cannot be claimed.
 
 ## 8. Final verification
 
@@ -114,15 +114,15 @@ model output, engine rule, simulation or assistant.
 ## Exact commands
 
 ```bash
-python scripts/rotoriq.py setup                  # once: virtual env, dependencies, .env
-python scripts/rotoriq.py start-all              # UI + API on http://127.0.0.1:8787
-python scripts/rotoriq.py demo-check             # second terminal, before presenting
-python scripts/rotoriq.py run-tests              # pytest + type-check + build
-python scripts/rotoriq.py e2e                    # Playwright against the running :8787
-python scripts/rotoriq.py verify-installation
-python scripts/rotoriq.py databricks-preflight   # read-only
-python scripts/rotoriq.py check-llm --full       # once credentials exist
-python scripts/rotoriq.py evidence               # rebuild the evidence summary
+python scripts/forewind.py setup                  # once: virtual env, dependencies, .env
+python scripts/forewind.py start-all              # UI + API on http://127.0.0.1:8787
+python scripts/forewind.py demo-check             # second terminal, before presenting
+python scripts/forewind.py run-tests              # pytest + type-check + build
+python scripts/forewind.py e2e                    # Playwright against the running :8787
+python scripts/forewind.py verify-installation
+python scripts/forewind.py databricks-preflight   # read-only
+python scripts/forewind.py check-llm --full       # once credentials exist
+python scripts/forewind.py evidence               # rebuild the evidence summary
 ```
 
 ## What remains, and what it needs

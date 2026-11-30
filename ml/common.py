@@ -1,4 +1,4 @@
-"""Shared configuration for the RotorIQ ML pipeline.
+"""Shared configuration for the Forewind ML pipeline.
 
 Sensor mappings below were taken from the OFFICIAL `feature_description.csv` shipped with each CARE wind farm
 (see docs/DATASET_REPORT.md). Nothing here is guessed: a canonical name is only assigned when the official
@@ -10,13 +10,13 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("ROTORIQ_DATA_DIR", ROOT / "data"))  # e.g. a Unity Catalog Volume on Databricks
+DATA = Path(os.environ.get("FOREWIND_DATA_DIR", ROOT / "data"))  # e.g. a Unity Catalog Volume on Databricks
 RAW = DATA / "raw"
 SILVER = DATA / "processed" / "silver"
 GOLD = DATA / "processed" / "gold"
 VALIDATION = DATA / "validation"
 MANIFESTS = DATA / "manifests"
-ARTIFACTS = Path(os.environ.get("ROTORIQ_ARTIFACTS_DIR", ROOT / "ml" / "artifacts"))
+ARTIFACTS = Path(os.environ.get("FOREWIND_ARTIFACTS_DIR", ROOT / "ml" / "artifacts"))
 SEED = 42
 STEP_MIN = 10  # CARE / Siemens SCADA sampling interval (verified in inspection)
 

@@ -1,10 +1,10 @@
 """Identity → role. Enforced on the backend for every request; the frontend only reflects it.
 
-ROTORIQ_AUTH_MODE
+FOREWIND_AUTH_MODE
   demo        Local / hackathon demo. Role = X-Demo-Role header (the UI's demo role switcher). This is NOT
               authentication and is refused unless the mode is explicitly `demo`.
   databricks  Databricks Apps forwards the signed-in user's e-mail (X-Forwarded-Email). The role comes from
-              ROTORIQ_USER_ROLES ("a@x=senior,b@x=executive,c@x=technician:T-01"); the demo header is ignored.
+              FOREWIND_USER_ROLES ("a@x=senior,b@x=executive,c@x=technician:T-01"); the demo header is ignored.
 """
 from __future__ import annotations
 
@@ -60,13 +60,13 @@ def current_user(request: Request) -> User:
         tech = None
         if role == "technician":
             tech = request.headers.get("x-demo-tech") or _demo_tech()
-        return User(email=f"demo-{role}@rotoriq.local", role=role, tech_id=tech, demo=True)
+        return User(email=f"demo-{role}@forewind.local", role=role, tech_id=tech, demo=True)
     email = (request.headers.get("x-forwarded-email") or "").lower()
     if not email:
         raise HTTPException(401, {"error": "Not signed in (X-Forwarded-Email missing)."})
     role, tech = _role_map().get(email, (settings.default_role or None, None))
     if role not in ROLES:
-        raise HTTPException(403, {"error": f"{email} has no RotorIQ role. Ask an administrator (ROTORIQ_USER_ROLES)."})
+        raise HTTPException(403, {"error": f"{email} has no Forewind role. Ask an administrator (FOREWIND_USER_ROLES)."})
     if role == "technician" and not tech:
         with db.session() as s:
             row = s.query(Technician).filter_by(user_email=email).first()

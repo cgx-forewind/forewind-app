@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 EVAL_DIR = ROOT / "ml" / "artifacts_farmC_eval"
-MAIN = Path(os.environ.get("ROTORIQ_ARTIFACTS_DIR", ROOT / "ml" / "artifacts"))
+MAIN = Path(os.environ.get("FOREWIND_ARTIFACTS_DIR", ROOT / "ml" / "artifacts"))
 RESULT = MAIN / "untouched_evaluation" / "farm_C.json"
 
 
@@ -55,8 +55,8 @@ def main() -> int:
     previous = json.loads(RESULT.read_text(encoding="utf-8")) if RESULT.exists() else None
     if previous and not a.force:
         sys.exit(f"{RESULT} already exists (run {previous.get('run_count', 1)}). The untouched evaluation is meant to be run once; use --force to re-run.")
-    env = {**os.environ, "ROTORIQ_ARTIFACTS_DIR": str(EVAL_DIR), "ROTORIQ_ALERT_DESIGN": str(design)}
-    data = Path(os.environ.get("ROTORIQ_DATA_DIR", ROOT / "data")) / "processed"
+    env = {**os.environ, "FOREWIND_ARTIFACTS_DIR": str(EVAL_DIR), "FOREWIND_ALERT_DESIGN": str(design)}
+    data = Path(os.environ.get("FOREWIND_DATA_DIR", ROOT / "data")) / "processed"
     if not (data / "silver" / "care_farm_C.parquet").exists():
         run("ml/datasets/preprocess.py", "--farms", "C", "--skip-siemens", env=env)
     if not (data / "gold" / "care_farm_C_features.parquet").exists():

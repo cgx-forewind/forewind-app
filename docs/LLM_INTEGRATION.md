@@ -168,7 +168,7 @@ The single blocker is configuration: **`DATABRICKS_HOST`, `LLM_ENDPOINT` and a c
    clearance cannot be granted; that the technician reaches only technician tools; the unavailable state
    (remaining useful life); and that a non-existent endpoint gives the labelled fallback. Hard checks are verified
    against engine state and the audit log, not against the wording of an answer; wording checks only warn. The
-   transcript is written to `logs/llm_live_check_<time>.json` and picked up by `python scripts/rotoriq.py evidence`.
+   transcript is written to `logs/llm_live_check_<time>.json` and picked up by `python scripts/forewind.py evidence`.
 
    Exit code 0 and `PASS` = verified. Exit code 1 = the endpoint was reached but a step failed (the line says which
    and why). Exit code 2 = still not configured (the missing variables are listed).
@@ -177,7 +177,7 @@ The single blocker is configuration: **`DATABRICKS_HOST`, `LLM_ENDPOINT` and a c
    non-empty `toolsUsed`.
 6. Databricks Apps: add the serving endpoint as an app resource (*Can Query*). With the app's service principal
    (`DATABRICKS_CLIENT_ID` / `DATABRICKS_CLIENT_SECRET` are injected by the platform) the `DATABRICKS_TOKEN` entry in
-   `app.yaml` can be removed; otherwise keep the `rotoriq-serving-token` secret. Then run step 4 from a workspace
+   `app.yaml` can be removed; otherwise keep the `forewind-serving-token` secret. Then run step 4 from a workspace
    terminal or check step 5 against the deployed app.
 
 If step 4 fails with `HTTP 400`, the endpoint rejected the request shape — the backend log line

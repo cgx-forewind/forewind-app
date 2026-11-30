@@ -19,12 +19,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path(tempfile.mkdtemp()).as_posix()}/auto.sqlite")
-os.environ.setdefault("ROTORIQ_AUTH_MODE", "demo")
+os.environ.setdefault("FOREWIND_AUTH_MODE", "demo")
 
 from ml.common import ARTIFACTS  # noqa: E402
 
 if not (ARTIFACTS / "model_manifest.json").exists():
-    pytest.skip("models not trained — run scripts/rotoriq.py train-models", allow_module_level=True)
+    pytest.skip("models not trained — run scripts/forewind.py train-models", allow_module_level=True)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -210,7 +210,7 @@ def test_yellow_alert_is_never_dispatched_before_senior_approval(c):
     hist = [h["to"] for h in ts[0]["history"]]
     assert hist == ["proposed", "awaiting_approval", "approved", "assigned", "awaiting_response"], "assignment strictly after approval"
     p = next(p for p in plans(c) if p["id"] == plan["id"])
-    assert p["status"] == "approved" and p["decided_by"] == "demo-senior@rotoriq.local"
+    assert p["status"] == "approved" and p["decided_by"] == "demo-senior@forewind.local"
     assert_roles_in_sync(c, "yellow / approved")
 
 
@@ -268,7 +268,7 @@ def test_reprocessing_and_repeated_calls_create_no_duplicates(c):
     win = snap(c)["selectedWindowId"]
     if not win:
         pytest.skip("no eligible window")
-    senior = User(email="demo-senior@rotoriq.local", role="senior", demo=True)
+    senior = User(email="demo-senior@forewind.local", role="senior", demo=True)
 
     def approve(_):
         try:

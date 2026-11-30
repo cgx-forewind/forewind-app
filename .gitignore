@@ -56,6 +56,6 @@ catboost_info/
 logs/
 ml/artifacts_farmC_eval/
 
-# deployment packaging (rebuild with: python scripts/rotoriq.py pack-artifacts)
+# deployment packaging (rebuild with: python scripts/forewind.py pack-artifacts)
 ml/**/*.json.gz
 tools/

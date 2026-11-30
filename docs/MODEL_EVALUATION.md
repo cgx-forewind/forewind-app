@@ -7,7 +7,7 @@
 
 All numbers come from `ml/artifacts/evaluation_metrics.json` (model version `rotoriq-20261128-3054db734d`), produced
 by executing the training pipeline on the downloaded data. Nothing here is estimated or hand-edited.
-Print them again with `python scripts/rotoriq.py evaluate-models` or `GET /api/models/metrics`.
+Print them again with `python scripts/forewind.py evaluate-models` or `GET /api/models/metrics`.
 
 **Read this first**
 

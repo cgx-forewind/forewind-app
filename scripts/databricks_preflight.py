@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Databricks deployment preflight for RotorIQ. Read-only: it never deploys, creates or changes anything.
+"""Databricks deployment preflight for Forewind. Read-only: it never deploys, creates or changes anything.
 
     python scripts/databricks_preflight.py            # local checks + workspace checks when the CLI is logged in
     python scripts/databricks_preflight.py --local    # local checks only
@@ -11,7 +11,7 @@ Local checks (no credentials needed)
     upload set and matches its SHA-256), frontend-build synchronisation (dist/ was built from the current sources).
 Workspace checks (need `databricks auth login`)
     identity, `bundle validate`, the LLM serving endpoint, the Unity Catalog catalog, whether an app named
-    `rotoriq` already exists.
+    `forewind` already exists.
 
 Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = local checks passed but the workspace checks could not run.
 """
@@ -74,7 +74,7 @@ def upload_set(bundle: dict) -> list[str]:
 
 
 def source_stamp() -> str:
-    """Hash of everything the frontend build depends on (same function as scripts/rotoriq.py build-frontend)."""
+    """Hash of everything the frontend build depends on (same function as scripts/forewind.py build-frontend)."""
     h = hashlib.sha256()
     files = [p for p in (FE / "src").rglob("*") if p.is_file()] + [FE / n for n in ("index.html", "package.json", "package-lock.json", "vite.config.ts", "tailwind.config.ts", "postcss.config.js", "tsconfig.json")]
     for p in sorted(files):
@@ -135,7 +135,7 @@ def local_checks() -> dict:
                 missing.append(rel)
         ok = not missing and not bad
         rec("PASS" if ok else "FAIL", f"{label}: {len(need)} model files in the upload set and SHA-256 verified ({man.get('version')})",
-            (f"{packed} shipped gzip-compressed" if ok else f"missing {missing[:4]} mismatching {bad[:4]}" + (" — run: python scripts/rotoriq.py pack-artifacts" if missing else "")))
+            (f"{packed} shipped gzip-compressed" if ok else f"missing {missing[:4]} mismatching {bad[:4]}" + (" — run: python scripts/forewind.py pack-artifacts" if missing else "")))
     cat = ROOT / "ml/artifacts/replay/catalog.json"
     if cat.exists():
         need = {f"ml/artifacts/replay/{s['file']}" for s in json.loads(cat.read_text(encoding="utf-8"))["scenarios"] if s.get("file")}
@@ -143,7 +143,7 @@ def local_checks() -> dict:
     dist = FE / "dist"
     idx = dist / "index.html"
     if not idx.exists():
-        rec("FAIL", "frontend build present", "run: python scripts/rotoriq.py build-frontend")
+        rec("FAIL", "frontend build present", "run: python scripts/forewind.py build-frontend")
     else:
         in_set = [f for f in files if f.startswith("Frontend/cgx-connect/dist/")]
         assets = [a for a in __import__("re").findall(r'(?:src|href)="/?(assets/[^"]+)"', idx.read_text(encoding="utf-8"))]
@@ -153,9 +153,9 @@ def local_checks() -> dict:
         if stamp.exists():
             info = json.loads(stamp.read_text(encoding="utf-8"))
             same = info.get("source_sha256") == source_stamp()
-            rec("PASS" if same else "FAIL", "frontend build matches the current sources", f"built {info.get('built_at')}" + ("" if same else " — sources changed since; run: python scripts/rotoriq.py build-frontend"))
+            rec("PASS" if same else "FAIL", "frontend build matches the current sources", f"built {info.get('built_at')}" + ("" if same else " — sources changed since; run: python scripts/forewind.py build-frontend"))
         else:
-            rec("WARN", "frontend build matches the current sources", "no build-info.json; run: python scripts/rotoriq.py build-frontend")
+            rec("WARN", "frontend build matches the current sources", "no build-info.json; run: python scripts/forewind.py build-frontend")
     return bundle
 
 
@@ -201,12 +201,12 @@ def workspace_checks(bundle: dict, profile: str | None) -> bool:
     catalog = (var.get("catalog") or {}).get("default", "main")
     rc, out = cli(["catalogs", "get", catalog, "-o", "json"], profile)
     rec("PASS" if rc == 0 else "WARN", f"Unity Catalog catalog '{catalog}' is visible (training job only)", "" if rc == 0 else (out.splitlines()[-1][:200] if out else ""))
-    rc, out = cli(["apps", "get", "rotoriq", "-o", "json"], profile)
+    rc, out = cli(["apps", "get", "forewind", "-o", "json"], profile)
     if rc == 0:
         j = json.loads(out)
-        rec("INFO", "app 'rotoriq' already exists", f"{j.get('url')} · {((j.get('app_status') or {}).get('state'))}")
+        rec("INFO", "app 'forewind' already exists", f"{j.get('url')} · {((j.get('app_status') or {}).get('state'))}")
     else:
-        rec("INFO", "app 'rotoriq' does not exist yet", "it is created by: databricks bundle deploy -t dev")
+        rec("INFO", "app 'forewind' does not exist yet", "it is created by: databricks bundle deploy -t dev")
     return True
 
 

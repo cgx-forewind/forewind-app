@@ -12,12 +12,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path(tempfile.mkdtemp()).as_posix()}/phase2.sqlite")
-os.environ.setdefault("ROTORIQ_AUTH_MODE", "demo")
+os.environ.setdefault("FOREWIND_AUTH_MODE", "demo")
 
 from ml.common import ARTIFACTS  # noqa: E402
 
 if not (ARTIFACTS / "model_manifest.json").exists():
-    pytest.skip("models not trained — run scripts/rotoriq.py train-models", allow_module_level=True)
+    pytest.skip("models not trained — run scripts/forewind.py train-models", allow_module_level=True)
 
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

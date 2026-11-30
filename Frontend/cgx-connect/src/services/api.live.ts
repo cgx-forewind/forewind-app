@@ -1,5 +1,5 @@
 /**
- * LIVE implementation — talks to the RotorIQ engine (FastAPI, see backend/app/api/routes.py and /docs).
+ * LIVE implementation — talks to the Forewind engine (FastAPI, see backend/app/api/routes.py and /docs).
  * Base URL: VITE_API_BASE_URL (default /api/engine; same origin in deployment, proxied by Vite in dev).
  */
 import type { AssignStatus, TelemetryPoint } from "@/types";

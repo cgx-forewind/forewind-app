@@ -11,14 +11,14 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp()).as_posix()}/api.sqlite"
-os.environ["ROTORIQ_AUTH_MODE"] = "demo"
+os.environ["FOREWIND_AUTH_MODE"] = "demo"
 for k in ("DATABRICKS_HOST", "DATABRICKS_TOKEN", "LLM_ENDPOINT"):
     os.environ.pop(k, None)  # tests must prove behaviour WITHOUT LLM credentials
 
-from ml.common import ARTIFACTS  # noqa: E402  (honours ROTORIQ_ARTIFACTS_DIR)
+from ml.common import ARTIFACTS  # noqa: E402  (honours FOREWIND_ARTIFACTS_DIR)
 
 if not (ARTIFACTS / "model_manifest.json").exists():
-    pytest.skip("models not trained — run scripts/rotoriq.py train-models", allow_module_level=True)
+    pytest.skip("models not trained — run scripts/forewind.py train-models", allow_module_level=True)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -88,7 +88,7 @@ def test_prediction_contract_never_fabricates_unsupported_outputs(c):
     assert all(q["risk_index"] is None or 0 <= q["risk_index"] <= 1 for q in preds)  # null = no evidence (e.g. non-normal operating status)
     p = next(q for q in preds if q["risk_index"] is not None and q["measured_temperature"] is not None)
     tid = p["turbine_id"]
-    assert p["data_mode"] == "historical_replay" and p["model_version"].startswith("rotoriq-")
+    assert p["data_mode"] == "historical_replay" and p["model_version"].startswith(("forewind-", "rotoriq-"))
     assert p["failure_probability"] is None and p["failure_horizon_days"] is None and p["remaining_useful_life_days"] is None and p["prediction_uncertainty"] is None
     assert p["risk_level"] in ("green", "yellow", "red") and 0 <= p["risk_index"] <= 1
     assert p["measured_temperature"] is not None and p["expected_temperature"] is not None

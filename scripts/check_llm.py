@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Live check of the RotorIQ LLM connection (Databricks serving endpoint, OpenAI-compatible chat API with tools).
+"""Live check of the Forewind LLM connection (Databricks serving endpoint, OpenAI-compatible chat API with tools).
 
     python scripts/check_llm.py            # wire protocol: completion, tool call, tool result           (~10 s)
     python scripts/check_llm.py --full     # + the real assistant on the real engine, every role          (~2-4 min)
@@ -40,9 +40,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 FULL = "--full" in sys.argv[1:]
 if FULL:  # must be set before the backend configuration is imported: never run the checks on the local demo database
-    os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp(prefix='rotoriq-llmcheck-')).as_posix()}/check.sqlite"
-    os.environ["ROTORIQ_AUTH_MODE"] = "demo"
-    os.environ["ROTORIQ_OPERATIONS_MODE"] = "simulated"
+    os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp(prefix='forewind-llmcheck-')).as_posix()}/check.sqlite"
+    os.environ["FOREWIND_AUTH_MODE"] = "demo"
+    os.environ["FOREWIND_OPERATIONS_MODE"] = "simulated"
     os.environ["DISPATCH_REQUIRE_HUMAN_AUTHORIZATION"] = "0"
 
 from backend.app.config import settings  # noqa: E402  (also loads .env)
@@ -207,7 +207,7 @@ def full_checks(agent, rep: Report) -> list:
         rep.hard("technician: only technician tools were used (no finance, no roster)", r.get("llm") is True and set(r.get("toolsUsed") or []) <= set(agent.tools_for("technician")), f"tools {r.get('toolsUsed')}")
         # 9 — error handling: a non-existent endpoint must give the labelled deterministic fallback
         good = agent.settings
-        agent.settings = dataclasses.replace(good, llm_endpoint="rotoriq-check-nonexistent-endpoint")
+        agent.settings = dataclasses.replace(good, llm_endpoint="forewind-check-nonexistent-endpoint")
         try:
             r = ask(S, "senior", f"What is the status of {focus}?")
         finally:

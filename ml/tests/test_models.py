@@ -15,7 +15,7 @@ from ml.common import ARTIFACTS, NBM_FEATURES, SILVER, VALIDATION  # noqa: E402
 from ml.inference import engine  # noqa: E402
 from ml.training.lib import care_score, criticality, fbeta  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not (ARTIFACTS / "model_manifest.json").exists(), reason="models not trained — run scripts/rotoriq.py train-models")
+pytestmark = pytest.mark.skipif(not (ARTIFACTS / "model_manifest.json").exists(), reason="models not trained — run scripts/forewind.py train-models")
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +146,7 @@ def test_fit_rows_never_overlap_prediction_windows():
 
 def test_evaluation_metrics_come_from_this_model_version(manifest):
     ev = json.loads((ARTIFACTS / "evaluation_metrics.json").read_text(encoding="utf-8"))
-    assert ev["model_version"] == manifest["version"] or ev["model_version"].startswith("rotoriq-")
+    assert ev["model_version"] == manifest["version"] or ev["model_version"].startswith(("forewind-", "rotoriq-"))
     for farm in manifest["farms"]:
         ad = ev["farms"][farm]["anomaly_detector"]
         assert not set(ad["validation_event_ids"]) & set(ad["test_event_ids"])

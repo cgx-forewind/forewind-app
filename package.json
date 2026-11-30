@@ -1,5 +1,5 @@
 {
-  "name": "rotoriq",
+  "name": "forewind",
   "private": true,
   "description": "Root manifest so Databricks Apps (and CI) build the existing frontend before starting the Python engine.",
   "scripts": {

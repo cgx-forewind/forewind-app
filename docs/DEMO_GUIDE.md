@@ -1,8 +1,8 @@
 # Demo guide — final hackathon demonstration
 
 ```
-python scripts/rotoriq.py start-all        # builds the frontend, serves UI + API on http://127.0.0.1:8787
-python scripts/rotoriq.py demo-check       # second terminal: runs all three scenarios twice and compares them
+python scripts/forewind.py start-all        # builds the frontend, serves UI + API on http://127.0.0.1:8787
+python scripts/forewind.py demo-check       # second terminal: runs all three scenarios twice and compares them
 ```
 
 Open http://127.0.0.1:8787. The app starts on the **healthy** replay. Use the role switcher (top right — demo only,
@@ -82,7 +82,7 @@ step in flight.
 
 Start the server with `DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1`. In the red scenario nobody is called when the red
 level is reached: *Engine activity* shows **Emergency dispatch awaits your authorization** with *Authorize* and
-*Decline*. Auto: red plays the senior's authorization (labelled simulated). With `ROTORIQ_OPERATIONS_MODE=real` the
+*Decline*. Auto: red plays the senior's authorization (labelled simulated). With `FOREWIND_OPERATIONS_MODE=real` the
 gate is always on and the simulated actors of the Demo panel are refused.
 
 ## API-only run
@@ -91,7 +91,7 @@ gate is always on and the simulated actors of the Demo panel are refused.
 curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/script/completed
 curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/script/escalation
 curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/reset
-python scripts/rotoriq.py verify-installation
+python scripts/forewind.py verify-installation
 ```
 
 ## Things to say honestly

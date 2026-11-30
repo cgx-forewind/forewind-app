@@ -1,4 +1,4 @@
-# RotorIQ — implementation plan and frontend integration inventory
+# Forewind — implementation plan and frontend integration inventory
 
 Written after the Phase 1 audit; the checklist at the bottom was updated as work progressed.
 

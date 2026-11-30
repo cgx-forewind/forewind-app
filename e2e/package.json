@@ -1,7 +1,7 @@
 {
-  "name": "rotoriq-e2e",
+  "name": "forewind-e2e",
   "private": true,
-  "description": "Browser tests of the existing RotorIQ frontend against the real engine (python scripts/rotoriq.py e2e).",
+  "description": "Browser tests of the existing Forewind frontend against the real engine (python scripts/forewind.py e2e).",
   "scripts": { "test": "playwright test" },
   "devDependencies": { "@playwright/test": "^1.48.0" }
 }

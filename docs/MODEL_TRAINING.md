@@ -14,7 +14,7 @@
 >   are reused. `evaluate_untouched.py` runs the frozen procedure on Wind Farm C once.
 > - Sections 3 and 4 below describe the phase-1 procedure, which is still what runs when no selection files exist.
 
-Reproduce: `python scripts/rotoriq.py train-models` (full: CARE farms A + B) or `… train-models --quick`
+Reproduce: `python scripts/forewind.py train-models` (full: CARE farms A + B) or `… train-models --quick`
 (farm A only, 60k-row samples, ≤150 trees — **not** a full validation). Run recorded here: model version
 `rotoriq-20261128-3054db734d`, Python 3.11.9, xgboost 3.2.0, scikit-learn 1.9.1, pandas 3.1.1, 8 CPU cores, no GPU.
 Normal-behaviour training took 647 s (A) + 927 s (B); detector calibration 44 s.
@@ -94,7 +94,7 @@ degradation trend (slope of the 24 h mean z over 72 h, σ/day) that the optimise
 
 ## 7. Tracking and artifacts
 
-- MLflow: local store `sqlite:///mlflow.db`, experiment `rotoriq-predictive-maintenance` (params, per-channel
+- MLflow: local store `sqlite:///mlflow.db`, experiment `forewind-predictive-maintenance` (params, per-channel
   metrics, detector metrics, all artifacts, one signed XGBoost model per farm). Last run id
   `c61e5aeac8b94e1597b71468b54c1a63` (the manifest was regenerated once afterwards with `--no-mlflow` when the replay
   pack gained fleet-context turbines; models and thresholds are identical).

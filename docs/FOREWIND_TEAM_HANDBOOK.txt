@@ -1,0 +1,1340 @@
+====================================================================================================
+                                   R O T O R I Q
+                 Predictive-maintenance intelligence engine for wind turbines
+                         TEAM HANDBOOK  -  Team CGX, SKF hackathon
+====================================================================================================
+
+  State of the system : Phase 3, branch phase3-hackathon-readiness, 30 Nov 2026
+  Primary models      : rotoriq-20261129-6ee117aa70   (phase 2, unchanged)
+  Advisory models     : rotoriq-20261128-3054db734d   (phase 1, reused as advisory only)
+  Runs locally        : yes, fully
+  On Databricks       : NOT deployed (no workspace credentials yet)
+  Live LLM            : NOT connected (no endpoint credentials yet)
+
+  This file explains what the system is, how every part works, how the parts are orchestrated,
+  how to run it, and how to present it. Read sections 1-3 if you have ten minutes. Read section
+  12 and 13 before you stand in front of the judges.
+
+
+CONTENTS
+----------------------------------------------------------------------------------------------------
+   1. What Forewind is, in one page
+   2. The one rule that shapes everything: real, model, rule, simulated
+   3. Architecture: the big picture
+   4. The data: where it comes from and how it is prepared
+   5. The machine-learning core
+   6. From model output to alert: the two detectors
+   7. THE ORCHESTRATOR: how an alert becomes coordinated work
+   8. The supporting engines (optimiser, technician ranking, tasks, finance, reports)
+   9. The AI assistant
+  10. Roles, security and the audit trail
+  11. The web application, page by page
+  12. HOW TO RUN IT
+  13. HOW TO SHOW IT (demo script, talking points, hard questions)
+  14. Configuration reference
+  15. API quick reference
+  16. Databricks deployment: status and steps
+  17. Tests and what they prove
+  18. Repository map
+  19. Troubleshooting
+  20. Known limitations and open items
+  21. Glossary
+
+
+====================================================================================================
+ 1. WHAT FOREWIND IS, IN ONE PAGE
+====================================================================================================
+
+Forewind watches wind-turbine sensor data, notices when a drivetrain bearing starts behaving
+abnormally, and then coordinates the response: it proposes when to do the maintenance, picks a
+qualified technician, tracks the job through safety clearance to completion, and tells each
+person what they need to know in their own language.
+
+The full chain, which is also the story of the demo:
+
+    real historical sensor readings
+        -> trained model inference          (what SHOULD this bearing temperature be right now?)
+        -> bearing anomaly detection        (is the gap persistent and unusual?)
+        -> risk classification              (green / yellow / red)
+        -> maintenance optimisation         (yellow: cheapest window that satisfies every constraint)
+        -> AI explanation                   (why was it flagged, in the reader's language)
+        -> technician coordination          (ranking, assignment or emergency calls, safety gate)
+        -> executive financial summary      (cost of acting versus assumed cost of not acting)
+
+Three kinds of user, three views of the same engine state:
+
+    Senior maintenance manager   technical detail, approvals, the engine's decision log
+    Field technician             only their own task, call, checklist
+    Executive                    fleet risk and money, no technical noise
+
+What it is built from:
+
+    Python 3.11 . FastAPI . SQLAlchemy (SQLite locally) . pandas / NumPy
+    XGBoost, LightGBM, scikit-learn (CatBoost was benchmarked, never selected)
+    React + TypeScript + Vite + Tailwind (the existing "cgx-connect" frontend)
+    Databricks (prepared): Apps, Asset Bundles, Foundation Model API, Unity Catalog, MLflow, Lakebase
+
+What it is NOT, and must never be presented as:
+
+    - not production-ready
+    - not a failure-probability model (the "risk index" is an anomaly index)
+    - not a remaining-useful-life model (that field is always "unavailable", on purpose)
+    - not connected to real telephony or a real workforce system (calls are simulated)
+
+
+====================================================================================================
+ 2. THE ONE RULE THAT SHAPES EVERYTHING: REAL, MODEL, RULE, SIMULATED
+====================================================================================================
+
+Every number on screen belongs to exactly one of four categories. Know which is which. Judges
+will ask, and the credibility of the whole project rests on answering without hesitation.
+
+  [REAL]   Historical measurements from the public CARE to Compare dataset: temperatures, wind,
+           power, rotor speed, operating status. Replayed row by row. The source timestamp is
+           always shown next to the value.
+
+  [MODEL]  Output of our trained models on those rows: expected value, residual, evidence
+           score, risk index, alert level, and the advisory level of the general detector.
+           An alert fires only when a score crosses a calibrated threshold. Nothing is forced.
+
+  [RULE]   Deterministic engine logic over the inputs above: which maintenance windows are
+           eligible, how technicians are ranked, whether dispatch is allowed, whether work may
+           start. Same inputs always give the same answer. No AI involved.
+
+  [SIM]    Simulated operations, always labelled: the technician roster and locations, phone
+           calls and their answers, electricity prices, cost figures, the past-months financial
+           ledger, rated power (assumed), wind beyond the end of the dataset, and the outcome of
+           the maintenance ("completed" does not change the replayed sensor data).
+
+One more thing that confuses people: DISPLAY TIME. The dataset is from 2022-2024. The app shifts
+the replay cursor so it reads as "now". The real source timestamp is shown beside it. Charts and
+maintenance windows are therefore laid out on today's calendar.
+
+
+====================================================================================================
+ 3. ARCHITECTURE: THE BIG PICTURE
+====================================================================================================
+
+  +-----------------------------------------------------------------------------------------------+
+  |  OFFLINE  (already done; results stored in ml/artifacts/)                                     |
+  |                                                                                               |
+  |  public datasets --> Bronze (raw) --> Silver (cleaned, clocks aligned) --> Gold (features)    |
+  |                                            |                                                  |
+  |                         model benchmark -> training -> alert-design benchmark -> calibration  |
+  |                                            |                                                  |
+  |        ml/artifacts/  models + thresholds + metrics + replay pack + model_manifest.json       |
+  +-----------------------------------------------+-----------------------------------------------+
+                                                  | loaded once at start, every file SHA-256 checked
+  +-----------------------------------------------v-----------------------------------------------+
+  |  ONLINE  backend/app  (one FastAPI process)                                                   |
+  |                                                                                               |
+  |   services/replay.py        replay cursor + inference (primary models AND advisory models)    |
+  |   services/fleet.py         turbine state, prediction contract, explanation, dispatch gate    |
+  |   intelligence/orchestrator.py        <-- THE CONDUCTOR: alerts -> plans -> dispatch -> close |
+  |   intelligence/maintenance_optimizer.py   window ranking                                      |
+  |   intelligence/technician_dispatch.py     eligibility gates + ranking                         |
+  |   services/tasks.py         task state machine with the safety gate                           |
+  |   intelligence/llm_agent.py assistant: typed tools -> Databricks LLM endpoint                 |
+  |   services/finance.py, reports.py, snapshot.py, auth.py, demo.py, assumptions.py              |
+  |   database/db.py            operational state + audit log (SQLAlchemy)                        |
+  |   api/routes.py             /api/*  and  /api/engine/*  (the frontend's contract)             |
+  +-----------------------------------------------+-----------------------------------------------+
+                                                  | same origin: FastAPI also serves the built UI
+  +-----------------------------------------------v-----------------------------------------------+
+  |  FRONTEND  Frontend/cgx-connect  (React)   polls GET /api/engine/snapshot every 2 seconds     |
+  |            technician view  .  senior view  .  executive view  .  demo panel  .  assistant    |
+  +-----------------------------------------------------------------------------------------------+
+
+Design decisions worth knowing:
+
+  * ONE SCORING PATH. ml/inference/engine.py is used by training, evaluation AND the backend.
+    What was evaluated is exactly what serves. Verified on Farm C: 0 mismatching rows.
+
+  * SENSOR DATA NEVER TOUCHES THE DATABASE. The database holds only workflow state (alerts,
+    plans, tasks, calls, notices, jobs, reports, audit). Sensor rows and model outputs live in
+    memory, computed from the replay pack.
+
+  * THE FRONTEND IS A VIEW. It holds no business logic in live mode. It reads one snapshot,
+    scoped to the caller's role by the server, and sends commands. After every command it
+    re-reads the snapshot.
+
+  * ONE PROCESS, ONE WRITE LOCK. Every state-changing step takes db.WRITE_LOCK. Together with
+    database uniqueness constraints this makes duplicate dispatch impossible.
+
+  * THE LLM IS A NARRATOR, NOT A DECISION MAKER. It can only call typed, role-checked tools that
+    return engine output. It cannot touch the database, cannot compute money, cannot grant
+    safety clearance, and cannot start an emergency.
+
+
+====================================================================================================
+ 4. THE DATA
+====================================================================================================
+
+4.1 Datasets
+
+  CARE to Compare   Zenodo 10.5281/zenodo.10958774, CC BY-SA 4.0. Anonymised 10-minute SCADA
+                    data from three wind farms. Each "dataset" is one turbine: about a year of
+                    training rows plus a prediction window containing one labelled event
+                    (an anomaly with a text description, or normal operation).
+
+                    Farm A  onshore, Portugal   5 turbines   22 datasets   12 anomaly / 10 normal
+                    Farm B  offshore, Germany   9 turbines   15 datasets    6 anomaly /  9 normal
+                    Farm C  offshore, Germany  22 turbines   58 datasets   27 anomaly / 31 normal
+
+                    A and B: training, calibration, validation, test.
+                    C: never touched until the design was frozen, then evaluated once.
+
+  Siemens 2 MW      Mendeley 10.17632/3sys4562ny.2, CC BY 4.0. External case study only, never
+                    trained on. Result: the documented failure was NOT detected (it is not
+                    visible in that dataset's channels). We keep it as an honest negative.
+
+  Greek wind farm   Zenodo 10.5281/zenodo.14546480, CC BY 4.0. Downloaded and inspected only.
+
+4.2 Monitored channels (meanings taken from the dataset's official description, nothing guessed)
+
+  Farm A   generator bearing drive end*, generator bearing non-drive end*, gearbox
+           high-speed-shaft bearing*, gearbox oil, hydraulic oil, generator stator, HV transformer
+  Farm B   rotor (main) bearing 1*, rotor bearing 2*, generator bearing 1*, generator bearing 2*,
+           gearbox bearing*, gearbox oil, transformer cell, drive-train vibration (axis Z)
+           (* = bearing channel)
+
+  Inputs to the models: wind speed, power, rotor speed, generator speed, ambient temperature.
+
+4.3 The pipeline (Bronze -> Silver -> Gold)
+
+  Bronze  raw files, downloaded with resume and checksum verification (ml/datasets/download.py).
+
+  Silver  ml/datasets/preprocess.py. The important finding: timestamps are anonymised PER
+          DATASET, so two datasets of the same turbine carry the same sensor rows under
+          different clocks. A naive time split would leak test rows into training. Silver
+          aligns datasets by hashing the raw sensor tuple, so each turbine has one true
+          timeline. Invalid readings are masked.
+
+  Gold    ml/features/build_features.py. 28 features, all CAUSAL (they only look backwards):
+          current values, lags (10 min, 1 h), rolling means over 1 h / 6 h / 24 h / 72 h,
+          rolling std and min/max of power, deviation of power and rotor speed from the
+          turbine's own power curve, 24 h operating fraction. The target's own history is
+          deliberately NOT a feature: a model that sees the past temperature would simply
+          follow a fault instead of flagging it.
+
+4.4 Leakage control
+
+  Fit rows   = rows of official training parts, outside every prediction window, normal status.
+  Events     = each assigned to "validation" (design choices) or "test" (reported only).
+               Overlapping events of one turbine never straddle the two.
+  Thresholds = calibrated on HEALTHY data only, never fitted to labelled events (phase 2).
+  Farm C     = untouched final check, run once, script refuses a second run without --force.
+
+
+====================================================================================================
+ 5. THE MACHINE-LEARNING CORE
+====================================================================================================
+
+5.1 The idea: normal-behaviour modelling
+
+  We do not train a "failure classifier". There are far too few failures for that (see 5.5).
+  Instead, for each monitored channel we train a regressor that answers:
+
+      "Given the wind, the power, the speeds and the ambient temperature right now and over
+       the last hours, what should this temperature be if the turbine is healthy?"
+
+  It is trained ONLY on healthy data. At run time:
+
+      residual = measured - expected - (this turbine's usual offset)
+      z        = residual / (this turbine's robust sigma)       <- standardised residual
+
+  A healthy turbine has z scattered around zero. A persistent, unusual z is the evidence.
+
+5.2 One model per channel, family chosen by benchmark
+
+  ml/training/benchmark_nbm.py compared, on healthy data: the phase-1 XGBoost, tuned XGBoost,
+  XGBoost quantile (median) regression, LightGBM, CatBoost, and "regime" models (three XGBoost
+  models for idle / partial / high load). A challenger replaced the baseline only if it
+  improved validation error by at least 3 % AND cross-validated error by at least 2 %.
+
+  Result: 8 of 15 channels changed family.
+
+      Farm A   generator bearing DE     XGBoost quantile (median)
+               generator bearing NDE    XGBoost quantile (median)
+               gearbox HSS bearing      regime-specific XGBoost
+               gearbox oil              XGBoost (baseline kept)
+               hydraulic oil            XGBoost quantile (median)
+               generator stator         LightGBM
+               transformer              regime-specific XGBoost
+      Farm B   rotor bearing 1 and 2    XGBoost (baseline kept)
+               generator bearing 1      XGBoost quantile (median)
+               generator bearing 2      XGBoost (baseline kept)
+               gearbox bearing, gearbox oil, transformer cell   XGBoost (baseline kept)
+               drive-train vibration    XGBoost quantile (median)
+
+  Typical error on bearing channels: 1 to 3 degrees C mean absolute error.
+
+5.3 Channel reliability
+
+  A channel is RELIABLE if its model explains healthy data well: R-squared of at least 0.70 on
+  out-of-fold and forward validation. Unreliable channels:
+
+      Farm A   hydraulic oil, transformer
+      Farm B   generator bearing 1, generator bearing 2, transformer cell, vibration
+
+  Unreliable channels count half towards a yellow alert and can NEVER cause a red alert.
+
+5.4 Storage and integrity
+
+  Models are saved in native, non-executable formats (XGBoost .json, LightGBM .txt).
+  ml/artifacts/model_manifest.json lists every file with its SHA-256. At start the backend
+  refuses any file that is missing from the manifest or does not match. This is why you cannot
+  "just edit a threshold" in a config file: the load fails, by design.
+
+5.5 What is deliberately NOT trained
+
+  Failure probability   Gate: at least 30 independent documented bearing failures. Available: 7.
+                        Not trained. API returns null. UI shows "Unavailable".
+  Remaining useful life Gate: at least 20 run-to-failure lifecycles with verified failure times.
+                        Available: 6 short episodes with unverified times. Not trained.
+
+  An "experimental degradation trend" (slope of the 24 h mean z over 72 h) is shown, labelled as
+  not a time-to-failure estimate. Nothing in the engine uses it for a decision.
+
+
+====================================================================================================
+ 6. FROM MODEL OUTPUT TO ALERT: THE TWO DETECTORS
+====================================================================================================
+
+6.1 PRIMARY: the phase-2 "evidence" detector (ml/inference/evidence.py)
+
+  This is the only detector that sets the risk level and can lead to dispatch.
+
+  Step by step, per turbine, on a regular 10-minute grid:
+
+    1. Per channel: T = absolute value of the 24-hour rolling mean of z.
+       (At least 6 hours of valid readings are required inside the 24 hours.)
+       NOTE "absolute value": a channel that is persistently COLDER than expected counts
+       exactly like one that is hotter. This matters in the demo, see section 13.4.
+
+    2. Normalise: E = T / (that channel's healthy 99th percentile on this turbine).
+       E = 1.0 means "as extreme as the most extreme 1 % of healthy data".
+
+    3. Yellow score = maximum over channels of (E x weight),
+       weight 1.0 for reliable channels, 0.5 for unreliable ones.
+       The channel that wins is the "leading channel".
+
+    4. Red score = maximum of E over RELIABLE BEARING channels only.
+
+    5. Persistence: yellow uses the 12-hour rolling median of the yellow score,
+                    red uses the 24-hour rolling median of the red score.
+
+    6. Hysteresis: a level is entered when the persistent score reaches its threshold, and left
+       only after 6 consecutive hours below 0.8 x the threshold. Rows without evidence hold
+       the current level.
+
+  Thresholds are not tuned on failures. They are set so that, on the HEALTHY timeline, the
+  logic raises at most a budgeted number of alerts:
+
+      yellow budget   4    alerts per turbine-year
+      red budget      0.25 critical alerts per turbine-year
+
+  Farm A thresholds: yellow 1.30, red 2.43.
+
+  Risk index (the 0-100 % number in the UI): a display mapping of the persistent score.
+  Healthy median -> 0, yellow threshold -> 0.35, red state -> 0.75 or more.
+  IT IS NOT A PROBABILITY. Say "risk index", never "X % chance of failure".
+
+6.2 ADVISORY: the phase-1 general detector (added in phase 3)
+
+  Phase 2 cut false alarms about four-fold, but at a price: the bearing detector now misses
+  most non-bearing faults (hydraulic, transformer, gearbox) that phase 1 used to catch. So the
+  phase-1 detector is kept as a second, advisory-only pathway.
+
+      what it is     the complete phase-1 model set (its own XGBoost models) plus its detector:
+                     Farm A "combined" (Isolation Forest on residual features),
+                     Farm B "cusum" (CUSUM change detection)
+      loaded from    ml/baselines/rotoriq-20261128-3054db734d, same SHA-256 gate
+      cost           one extra inference pass, about 3 seconds per scenario
+      its levels     none / informational / senior review
+      what it does   writes an Advisory row; for "senior review" also a notice to the senior
+      what it can    NEVER do: create a plan, a task or a call. The code path has no access to
+                     planning or dispatch, and tests assert it.
+
+  Why advisory only: on healthy data it raised 31 (Farm A) and 10 (Farm B) alerts per
+  turbine-year. That is noise for dispatch, but useful as "something else is odd, have a look".
+
+  If the advisory artifacts are missing or fail verification, the advisory pathway reports
+  "unavailable" and everything else keeps working.
+
+6.3 Results you can quote (from ml/artifacts, see docs/TECHNICAL_EVIDENCE.md)
+
+                                                     Farm A          Farm B
+                                                  before  after   before  after
+    alerts per turbine-year, healthy data          31.1    3.9     10.1    4.0
+    critical alerts per turbine-year, healthy      2.64    0.16    2.02    0.24
+    false alarms / turbine-year, normal test       36.9    9.2     24.5    6.1
+    test bearing events detected                  1 of 1  1 of 1  1 of 1  1 of 1
+    test anomalies of any kind detected           3 of 5  1 of 5  2 of 2  1 of 2
+
+    Untouched Farm C (22 turbines, different type): 3.8 alerts and 0.07 critical alerts per
+    turbine-year on healthy data; 4.2 false alarms per turbine-year in 29 normal windows;
+    0 false critical. Farm C has no documented bearing failure.
+
+    Documented bearing events (validation + test, Farms A and B): 6. Alerting now: 5.
+
+
+====================================================================================================
+ 7. THE ORCHESTRATOR: HOW AN ALERT BECOMES COORDINATED WORK
+====================================================================================================
+
+File: backend/app/intelligence/orchestrator.py. This is the conductor. It is fully
+deterministic. The LLM never calls into it except through the validated tools of section 9.
+
+7.1 The heartbeat: one replay step
+
+    POST /api/demo/advance          (the demo panel's "+6 h", "advance until yellow", ...)
+        |
+        v
+    replay.advance()                moves the cursor through rows that were scored at scenario
+        |                           start (all features are causal, so reading the cached frame
+        |                           up to the cursor equals scoring row by row as data arrives)
+        |
+        +--> transitions            level changes of the PRIMARY detector, per turbine
+        |        |
+        |        v
+        |    orchestrator.process_transitions()   -> _raise() for every upward change
+        |
+        +--> general_transitions    level changes of the ADVISORY detector
+                 |
+                 v
+             orchestrator.process_advisories()    -> Advisory rows only
+
+    The frontend polls GET /api/engine/snapshot every 2 seconds and redraws.
+
+7.2 Raising an alert: _raise()
+
+    One alert per level, per turbine, per run (database uniqueness constraint).
+    It records the evidence in the alert (channel, measured, expected, residual, thresholds,
+    model version), writes an audit row, and emits the first engine events:
+
+        step 1  Sensor anomaly detected
+        step 2  Abnormal behaviour localised: <component>
+        step 3  Risk evaluated - YELLOW / RED
+        step 4  Remaining useful life: unavailable   (said explicitly, every time)
+
+    Then it branches:
+
+        YELLOW ................................................ planned workflow (7.3)
+        RED, evidence not good enough ......................... withheld, goes to planning (7.4)
+        RED, evidence good, human authorization required ...... wait for the senior (7.5)
+        RED, evidence good, no authorization required ......... emergency workflow (7.6)
+
+7.3 Yellow: the planned workflow
+
+        step 5   Maintenance windows analysed            (optimiser, section 8.1)
+        step 6   Financial and safety constraints evaluated
+        step 7   Qualified technicians ranked            (section 8.2)
+        step 8   Technician selected (provisional)
+        step 9   Approval requested from senior          <-- STOPS HERE. Nothing is dispatched.
+
+    The senior approves a window (UI button, API, or through the assistant as the senior).
+    approve_plan() re-checks everything at that moment: only the senior role, the plan must
+    still await approval, the window must be eligible and not already started, an eligible
+    technician must exist. Then:
+
+        step 10  Assignment communicated to <technician>    task created and offered
+        step 11  Stakeholders notified                      technician, executive, dashboards
+        step 12  Technician progress                        accepted -> travelling -> arrived
+                                                            -> SAFETY CLEARANCE -> in progress
+                                                            -> completed
+        step 13  Final maintenance report generated
+
+    If the technician declines: the task is re-offered to the next eligible technician who has
+    not declined. If none is left: escalated to the senior, automatic assignment stops.
+
+7.4 Red, but the evidence gate says no ("dispatch withheld")
+
+    fleet.dispatch_eligibility() allows an automatic emergency start only if ALL hold:
+
+        - the level is critical
+        - the leading channel is a BEARING channel
+        - that channel's model is RELIABLE (R-squared at least 0.70)
+        - the CURRENT reading of that channel is present (not a sensor gap)
+        - AUTO_DISPATCH_ENABLED is 1
+
+    Otherwise: event "Automatic emergency dispatch withheld", critical notice to the senior,
+    audit row, and the case is planned like a yellow alert, awaiting approval.
+
+7.5 Red, human authorization required (phase 3)
+
+    Active when DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1, and always when
+    FOREWIND_OPERATIONS_MODE is anything other than "simulated".
+
+    The engine creates NOTHING: no plan, no task, no call. It records the pending
+    authorization in the alert, emits "Emergency dispatch awaiting human authorization",
+    notifies the senior and the executive, and writes an audit row.
+
+    The senior decides (banner on the Engine page, or
+    POST /api/alerts/{id}/dispatch-authorization):
+
+        authorize  -> recorded with who, when, why and the evidence at that moment,
+                      then the emergency workflow starts (7.6)
+        decline    -> recorded, nobody is called, the case becomes a plan awaiting approval
+
+    Other roles get 403, and the refused attempt is audited too. A decision cannot be taken
+    twice (409). Authorization is NOT safety clearance.
+
+7.6 Red: the emergency workflow
+
+        step 6   Emergency priority overrides financial optimisation   (windows bypassed)
+        step 7   Eligible technicians ranked by response time          (on-call only, by ETA)
+        step 8   First candidate
+        step 9   Emergency protocol initiated
+
+    A simulated call rings the first candidate. The call queue is FIXED when the incident
+    starts: the top EMERGENCY_MAX_ATTEMPTS (default 3) eligible on-call technicians.
+
+        accept   -> task accepted, an emergency job is opened, stakeholders notified
+        decline  -> next candidate rings
+        timeout  -> next candidate rings
+        queue exhausted -> ESCALATED: automated dispatch stops, senior takes manual control
+
+    Only the technician being called can answer. Late or duplicate answers are rejected.
+    If the turbine already has a task where a technician is engaged, no second dispatch
+    starts; the senior is alerted instead. An unstarted planned task is cancelled.
+
+    After acceptance the same task state machine applies. An emergency does NOT bypass the
+    safety checklist.
+
+7.7 The full chain of gates before anyone works on a turbine
+
+        critical level
+          -> reliable bearing channel with a current reading        [RULE, phase 2]
+          -> human authorization, when configured                   [HUMAN, phase 3]
+          -> bounded call sequence, at most 3 attempts              [SIM calls]
+          -> technician accepts                                     [HUMAN / SIM]
+          -> technician arrives on site
+          -> every item of the safety checklist confirmed on site   [HUMAN, hard gate]
+          -> work may start
+
+    No step can be skipped by the assistant, by an approval, or by an authorization.
+
+7.8 What the orchestrator writes
+
+        Alert        one per level, turbine and run
+        Advisory     general-detector advisories (never read by planning or dispatch)
+        Plan         windows, candidates, status (awaiting_approval / approved / rejected / superseded)
+        Task         the single active task per turbine (unique key: run + turbine)
+        TaskHistory  every state change with actor and note
+        Call         the simulated emergency call sequence with transcript
+        Job          the financial record of a task
+        Notice       role-scoped notifications (the bell in the UI)
+        EngineEvent  the 13-step decision log shown on the Engine page
+        Report       generated reports
+        AuditLog     who did what, including refused attempts. Never cleared by a reset.
+
+
+====================================================================================================
+ 8. THE SUPPORTING ENGINES
+====================================================================================================
+
+8.1 Maintenance-window optimiser  (intelligence/maintenance_optimizer.py)  [RULE]
+
+    Candidates: for today and the next 7 days, two 8-hour windows per day starting 07:00 and
+    11:00 (inside the 07:00-19:00 daylight policy). That is 16 windows.
+
+    For each window:
+
+        lost revenue = sum over the hours of   expected power (kW) x 1 h x price (EUR/kWh)
+
+        expected power  = the turbine's own power curve (learned from real training data)
+                          applied to the wind in that hour
+        wind            = dataset rows AHEAD of the replay cursor ("hindcast": real wind, but
+                          not a forecast); beyond the end of the dataset a labelled synthetic
+                          profile
+        price           = synthetic day-ahead-like curve (or PRICE_SOURCE=csv:<file>)
+        kW              = normalised power x ASSUMED rated power (A 2,000 kW; B 5,000 kW,
+                          a placeholder)
+
+    A window is ELIGIBLE only if every hard constraint holds:
+
+        forecast available . wind at most 12 m/s . no storm gusts . inside daylight hours
+        finished at least 24 h before the service-by deadline (alert + 7 days, a POLICY)
+        a qualified technician is available that day . at least 6 h mobilisation lead time
+
+    Eligible windows are ranked by lost revenue. The cheapest is recommended.
+    Every window, eligible or not, says "site clearance pending". The optimiser can never
+    declare a window safe. All limits are demonstration policy, not SKF-approved limits.
+
+    Important for the demo: windows are laid out on TODAY's calendar, so the number of
+    eligible windows changes with the time of day. Tested at 112 start times across a week:
+    always at least one eligible (1 to 5).
+
+8.2 Technician ranking  (intelligence/technician_dispatch.py)  [RULE over SIM roster]
+
+    Eligibility gates first, in this order. A technician is rejected with a stated reason if:
+
+        missing the required skill, a required certificate or required equipment
+        no site access . off shift . not available that day (planned)
+        not on the on-call rota (emergency) . already declined . assigned elsewhere
+
+    Required: skill "Drivetrain bearing replacement"; certificates GWO Basic Safety, GWO
+    Working at Heights, Bearing installation; equipment hydraulic bearing puller, torque kit,
+    fall-arrest set.
+
+    Then ranking:
+
+        emergency   score = 1000 - ETA minutes                 (fastest response wins)
+        planned     score = 100 - 0.22 x ETA - 0.55 x weekly workload hours + 4 x rating
+
+    ETA is an ESTIMATE: straight-line distance on the schematic map x 1.3 detour factor,
+    divided by average speed, plus mobilisation time. It is not a routed driving time.
+
+    The synthetic roster (six people):
+        T-01 Omar Haddad    North depot, van, on call
+        T-02 Lena Brandt    Central hub, 4x4, on call
+        T-03 Mateo Silva    South hub, 4x4, on call
+        T-04 Aisha Rahman   Mobile crew, not qualified for bearing replacement (shows a rejection)
+        T-05 Jonas Weber    Transfer pad, helicopter, on call
+        T-06 Priya Nair     off shift (shows a rejection)
+
+8.3 Task state machine  (services/tasks.py)  [RULE]
+
+        proposed -> awaiting_approval -> approved -> assigned -> awaiting_response
+                 -> accepted | declined -> travelling -> arrived -> awaiting_safety_clearance
+                 -> in_progress -> completed            (plus: escalated, cancelled)
+
+    Hard rules enforced inside transition(), so no caller can get around them:
+
+        - planned maintenance cannot be assigned without senior approval
+        - "in_progress" is refused unless EVERY checklist item is confirmed AND a clearance
+          timestamp exists
+        - clearance can only be confirmed while "awaiting_safety_clearance" (on site)
+        - one active task per turbine
+        - optimistic concurrency version on every task
+
+    The safety checklist (four items): permit-to-work signed . turbine locked out, tagged out,
+    rotor lock engaged . wind at nacelle height within the limit . fall-protection and rescue
+    plan briefed.
+
+8.4 Finance  (services/finance.py)  [RULE over SIM assumptions]
+
+    The LLM never computes money. Two sources, clearly separated:
+
+        jobs created in this session    planned job 41,800 EUR . emergency job 58,600 EUR
+                                        + lost revenue from the optimiser
+        a SYNTHETIC past-months ledger  so executive charts are not empty; labelled synthetic;
+                                        switch off with FOREWIND_SEED_DEMO_LEDGER=0
+
+    "Avoided cost" is the ASSUMED cost of an unplanned failure (236,000 EUR; 80 % of it for an
+    emergency job). It is a hypothetical, not a measured saving. Say so.
+
+    GET /api/assumptions lists every assumed value and the environment variable that
+    overrides it.
+
+8.5 Reports  (services/reports.py)
+
+    Built from recorded facts: the workflow log, the sensor evidence and the job costs. A
+    maintenance summary is generated automatically when a task completes.
+
+8.6 Snapshot  (services/snapshot.py)
+
+    GET /api/engine/snapshot is the single read the UI needs. It is scoped ON THE SERVER:
+
+        technician   own assignment, own call, own notices; no finance, no colleagues
+        executive    fleet, finance, business notices; no phone numbers or locations
+        senior       everything, including the advisories
+
+    The single-incident UI shows one "focus" incident: the replay's focus turbine first, then
+    unresolved, most severe, most recent. Alerts on other turbines are under GET /api/alerts.
+
+
+====================================================================================================
+ 9. THE AI ASSISTANT
+====================================================================================================
+
+File: backend/app/intelligence/llm_agent.py
+
+9.1 How one question is answered
+
+    question + role (from the server-side identity, never from the request)
+        |
+        +-- LLM NOT configured --> one tool chosen by keyword, its output printed as rows,
+        |                          labelled "Deterministic engine output (no LLM)"
+        |
+        +-- LLM configured:
+              system prompt for the role + hard rules + earlier turns + the question
+              + ONLY the tools this role may use
+                    |
+                    v
+              POST {DATABRICKS_HOST}/serving-endpoints/{LLM_ENDPOINT}/invocations
+                    |
+              model asks for a tool? --> authorise again, validate arguments (pydantic, extra
+                    |                    fields forbidden), check the turbine exists, run the
+                    |                    engine service, send the JSON result back
+                    |                    (loop: at most 5 round trips, 6 tool calls each)
+                    v
+              final text, labelled "Language model . tools: ..."
+
+        Any endpoint failure (timeout, HTTP error, malformed body) --> the deterministic answer,
+        prefixed with a warning that the LLM could not be used.
+
+9.2 The 19 tools and who may use them
+
+    senior (18)      turbine status, sensor readings, anomaly score, failure prediction*,
+                     remaining useful life*, explain prediction, maintenance windows, request
+                     approval, eligible technicians, technician ranking, assign approved task
+                     (WRITE), emergency workflow state, incident report, executive report,
+                     financial summary, task status, engine activity, general advisories
+    executive (7)    turbine status, failure prediction*, remaining useful life*, executive
+                     report, financial summary, task status, engine activity
+    technician (4)   turbine status, sensor readings, explain prediction (own task's turbine
+                     only), my task
+
+    * always answer "unavailable": no validated model exists.
+
+    Consequences: a technician can reach no finance and no colleague data. An executive cannot
+    approve, dispatch or read raw sensors. Only the senior's own session can approve through
+    the assistant, and the optimiser's eligibility rules still apply. Nobody can grant safety
+    clearance or start an emergency through the assistant: no such tool exists.
+
+9.3 Multi-turn memory (phase 3)
+
+    The last 6 exchanges (user text and final answer text only) are kept in process memory per
+    identity, role and replay run, and sent as context. Tool results are NOT kept: the prompt
+    tells the model to fetch every number again. A failed turn is not remembered. A reset, a
+    new scenario, or POST /api/agent/reset starts a new conversation. Lost on restart.
+
+9.4 Status, stated plainly
+
+    No request has ever reached a real endpoint. Everything is tested against an in-process
+    mock transport. The complete live check is ready:
+
+        python scripts/check_llm.py            wire protocol, about 10 seconds
+        python scripts/check_llm.py --full     + every role on the real engine, 2 to 4 minutes
+
+    --full verifies: real tool calling, a sensor explanation, a maintenance-window explanation
+    asked as a follow-up without naming the turbine (multi-turn), a technician-selection
+    explanation, an executive financial summary, that the executive cannot approve, that
+    clearance cannot be granted, that the technician gets only technician tools, the
+    "unavailable" state, and the labelled fallback on a broken endpoint. A transcript is
+    written to logs/.
+
+
+====================================================================================================
+ 10. ROLES, SECURITY AND THE AUDIT TRAIL
+====================================================================================================
+
+  Authentication modes (FOREWIND_AUTH_MODE)
+
+      demo         role comes from the X-Demo-Role header (the role switcher in the UI).
+                   This is NOT authentication. Local and hackathon use only.
+      databricks   role comes from X-Forwarded-Email (set by Databricks Apps), mapped through
+                   FOREWIND_USER_ROLES. The demo header is ignored.
+
+  Enforced on the server for every request: role checks, technician scope, pydantic validation
+  of every input, SQL only through SQLAlchemy, no code-execution endpoint, model files loaded
+  only after SHA-256 verification, secrets only from the environment (never logged, never
+  returned, never placed in a prompt).
+
+  Operations mode (FOREWIND_OPERATIONS_MODE)
+
+      simulated    the demo. Calls and assignments are simulated and labelled.
+      real         a GUARD configuration, not an operational capability: human authorization is
+                   always required and the demo panel's simulated actors are refused (403).
+                   No telephony or workforce system is integrated in either mode.
+
+  Audit log (GET /api/audit, senior only). Recorded actions include:
+
+      alert.raise . alert.acknowledge . advisory.raise . advisory.acknowledge
+      plan.create . plan.recompute . plan.approve . plan.reject
+      dispatch.withheld . dispatch.authorization_requested . dispatch.authorize
+      dispatch.decline . dispatch.emergency_start
+      task.accept . task.decline . task.advance . task.complete
+      call.accept . call.decline . call.timeout
+      agent.tool.<name>            every tool call of the assistant, allowed or refused
+      technician.availability . demo.start . demo.simulate.<action>
+
+  Refused attempts are recorded with ok = false. A demo reset never clears the audit log.
+
+
+====================================================================================================
+ 11. THE WEB APPLICATION, PAGE BY PAGE
+====================================================================================================
+
+  Top right: role switcher (demo only). Bottom left: "Demo mode" panel. Bell: notices.
+
+  SENIOR
+    Operations Centre (dashboard)   fleet map, risk counts, watchlist, "Historical replay" badge
+    Turbine management              list and detail: measured vs expected chart, residual,
+                                    detector score, risk index, source timestamp
+    Predictive maintenance          turbines with alerts, prediction detail, sensor
+                                    contributions, "Inspect reasoning", the GENERAL ANOMALY
+                                    ADVISORIES card (advisory only), alert history
+    Maintenance optimisation        ranked windows with every constraint check, lost revenue,
+                                    approve / reject / recompute
+    Technician management           roster, ranking, rejection reasons
+    Reports                         generate and read reports
+    Unified intelligence engine     the 13-stage decision pipeline, the decision timeline with
+                                    supporting information, the live incident card, and (when
+                                    configured) the AUTHORIZATION banner
+    Assistant                       technical assistant
+
+  TECHNICIAN
+    Home (availability)             own status; incoming simulated emergency call
+    Task                            accept / decline, travel, arrive, safety checklist, start,
+                                    complete with notes and findings
+    Assistant                       practical help on the own task only
+
+  EXECUTIVE
+    Executive dashboard             fleet risk, critical alerts, headline money
+    Financial intelligence          spend, avoided cost, monthly ledger, assumptions
+    Asset overview                  fleet from a business angle
+    Assistant                       plain-language risk and money
+
+  THE DEMO PANEL
+    Auto: yellow / Auto: red        play a whole scenario with pauses; Stop auto-run ends it
+     1  Start healthy-operation replay
+     2  Replay 24 h of the anomaly event
+     3  Advance until model raises yellow
+     4  Display optimized windows
+     5  Approve maintenance
+     6  Simulate technician dispatch
+     7  Advance until model raises red
+     8  Simulate emergency calls:  Accept | Decline->2nd | No reply
+     9  Complete maintenance
+    10  Show updated executive financials
+    11  Reset demonstration
+    plus  +6 h / +1 day / +3 days   and the current CARE event, source time and progress
+
+
+====================================================================================================
+ 12. HOW TO RUN IT
+====================================================================================================
+
+12.1 Requirements
+
+    Python 3.10 or newer, Node 18 or newer.
+    The trained models and the replay data must be present in ml/artifacts/ (they are on this
+    machine). Model binaries are git-ignored: on a fresh clone, copy ml/artifacts/ and
+    ml/baselines/ from this machine, or retrain (hours).
+
+12.2 First time
+
+    python scripts/forewind.py setup              virtual env, Python and frontend dependencies, .env
+
+12.3 Start (the normal way)
+
+    python scripts/forewind.py start-all          builds the UI, serves UI + API
+
+    Open  http://127.0.0.1:8787          (API docs: http://127.0.0.1:8787/docs)
+
+    Loading and verifying the models takes 20 to 80 seconds. The app starts on the healthy
+    replay. Stop with Ctrl+C.
+
+12.4 Check before presenting (second terminal, while the app runs)
+
+    python scripts/forewind.py demo-check         three scenarios, twice, compared; then reset
+
+    It must end with "DEMO CHECK PASSED". Every line it prints is tagged REAL / MODEL / RULE /
+    SIM / AI, which makes it a good cheat sheet for the numbers.
+
+12.5 Other commands
+
+    python scripts/forewind.py verify-installation     artifacts, API health, one end-to-end run
+    python scripts/forewind.py run-tests               pytest + type-check + production build
+    python scripts/forewind.py e2e                     Playwright browser tests (app must run)
+    python scripts/forewind.py evidence                rebuild docs/TECHNICAL_EVIDENCE.md
+    python scripts/forewind.py evaluate-models         print the stored evaluation summary
+    python scripts/forewind.py databricks-preflight    read-only deployment checks
+    python scripts/forewind.py check-llm --full        live LLM check (needs credentials)
+
+    Development with hot reload:
+        python scripts/forewind.py start-backend       engine on :8787
+        python scripts/forewind.py start-frontend      Vite on http://localhost:5173
+
+12.6 Windows notes
+
+    - pip needs the operating-system certificate store: the setup command handles it.
+    - Build the frontend through the script (or PowerShell), not from Git Bash: Git Bash
+      rewrites the "/api/engine" setting into a Windows path.
+    - Wrappers: scripts\forewind.ps1 and scripts/forewind.sh.
+
+12.7 Show the human-authorization gate (optional)
+
+    PowerShell:   $env:DISPATCH_REQUIRE_HUMAN_AUTHORIZATION = "1"
+                  python scripts/forewind.py start-all
+    or put DISPATCH_REQUIRE_HUMAN_AUTHORIZATION=1 into .env and restart.
+
+12.8 Connect the real LLM (when credentials exist)
+
+    In .env:    DATABRICKS_HOST=https://<workspace-host>
+                LLM_ENDPOINT=<endpoint-name>
+                DATABRICKS_TOKEN=<token>
+    Then:       python scripts/check_llm.py --full        must print PASS
+                restart the app; GET /api/readiness shows "llm_configured": true
+
+
+====================================================================================================
+ 13. HOW TO SHOW IT
+====================================================================================================
+
+13.1 The three scenarios (all are held-out test events, replayed from the dataset)
+
+    HEALTHY   CARE Farm B event 74, normal operation, turbine B-11
+              stays green; risk index between 0.00 and 0.15
+
+    YELLOW    CARE Farm B event 53, "Rotor Bearing 2 - Damage", turbine B-06
+              yellow at source time 2024-01-01 20:10
+              860 hours before the end of the labelled event; never reaches red
+
+    RED       CARE Farm A event 40, "Generator bearing failure", turbine A-10
+              yellow at 2023-01-07 19:50   (425 h before the end of the label)
+              red    at 2023-01-19 20:10   (137 h before the end of the label)
+              general detector: informational 2022-12-26, senior review 2023-01-19 10:50
+
+    These numbers are identical on every run.
+
+13.2 Before you start
+
+    [ ] app running, http://127.0.0.1:8787 open, browser zoom so the demo panel fits
+    [ ] demo-check passed within the last hour
+    [ ] Demo panel -> 11 Reset demonstration
+    [ ] role = Senior, page = Operations Centre
+    [ ] know which mode the assistant is in (LLM or deterministic) so you announce it yourself
+
+13.3 The four-minute script
+
+    0:00  HEALTHY (30 s)
+          Demo panel -> "1 Start healthy-operation replay". Nine Farm B turbines, all green.
+          SAY: "These are real ten-minute SCADA records from a public dataset. The models
+                were trained on healthy data and never saw this period."
+          Optional: Predictive maintenance -> the General anomaly advisories card.
+          SAY: "A second, noisier detector runs alongside. It can only advise."
+
+    0:30  YELLOW (90 s)
+          Demo panel -> "Auto: yellow". It plays, with pauses:
+            - the replay advances through real data until the model raises yellow on B-06
+            - Maintenance optimisation: ranked windows, every constraint visible
+            - senior approval (the Auto run plays the senior)
+            - technician view: accept, travel, arrive, safety checklist, start, complete
+            - executive view: Financial intelligence
+          SAY, while it runs:
+            "Nothing forced the alert. The replay ran until the score crossed a threshold
+             that was calibrated on healthy data only."
+            "Remaining useful life says Unavailable. We refuse to invent a failure date:
+             there are far too few failures to train or validate such a model."
+            "Nothing is dispatched before a human approves. And approval is not safety
+             clearance: work stays locked until the checklist is confirmed on site."
+
+    2:00  RED (90 s)
+          Demo panel -> "Auto: red" (Farm A, turbine A-10). It plays:
+            - red level, financial optimisation bypassed
+            - on-call technicians ranked by response time
+            - simulated call: first declines, second accepts
+            - travel, arrive, safety checklist STILL required, completion
+            - executive dashboard
+          Open "Unified intelligence engine" to show the decision timeline.
+          SAY: "A red alert may start the call-out by itself only when it rests on a reliable
+                bearing channel with a current reading. Otherwise it goes to a human."
+               "Even in an emergency the engine never authorises unsafe work."
+               "The calls are simulated. There is no telephony behind this."
+
+    3:30  ASSISTANT AND CLOSE (30 s)
+          Senior -> Assistant: "Why was this turbine flagged?"
+          Executive -> Assistant: "Give me the financial summary."
+          Point at the line under the answer: "Language model . tools: ..." or
+          "Deterministic engine output (no LLM)".
+          SAY: "The assistant cannot decide anything. It can only read what the engine
+                computed, through tools checked against the user's role."
+          Finish: Demo panel -> "11 Reset demonstration".
+
+    Manual alternative: demo panel steps 1 to 11 in order. Slower, but you control the pace.
+
+13.4 Say these things honestly. They make the project stronger, not weaker.
+
+    * THE ALERTS ARE STATISTICAL DEVIATIONS, NOT DIAGNOSES. In both demo events the leading
+      bearing channel reads COLDER than the model expects at the alert row:
+          B-06 rotor bearing             26.1 C measured, 32.9 C expected
+          A-10 gearbox HSS bearing       16.0 C measured, 23.2 C expected
+      The detector scores a persistent deviation in either direction. The dataset labels the
+      events as bearing damage. Our model does not identify the mechanism. Do NOT say
+      "we detected the bearing overheating".
+
+    * On event 40 the first yellow is led by the gearbox oil channel, and the red level rests
+      on the gearbox bearing channel, not on the generator bearing the label names.
+
+    * LEAD TIMES ARE MEASURED TO THE END OF THE DATASET'S LABEL WINDOW, not to a failure.
+      "860 hours before the end of the labelled event" is correct. "860 hours before failure"
+      is not.
+
+    * Six documented bearing events in validation and test; five alert. The two demo events
+      were visible during phase 1. No untouched data confirms bearing detection.
+
+    * About four alerts per turbine-year on healthy data. That is why a human stays in the
+      loop. Background turbines can show yellow during a replay.
+
+    * Prices, costs, technicians and calls are simulated. "Avoided cost" is an assumption.
+
+    * The Siemens external failure was not detected.
+
+    * Not deployed on Databricks yet; no live LLM call yet. Prepared, checked locally, blocked
+      on credentials.
+
+13.5 Likely questions and short answers
+
+    "How accurate is it?"
+        We can state the false-alarm rate with confidence: about 4 per turbine-year on healthy
+        data, confirmed on an untouched farm. We cannot state detection accuracy: six bearing
+        events is too few, and we say so.
+
+    "Is that a 43 % chance of failure?"
+        No. It is an anomaly index. We have no calibrated failure probability and the app
+        returns "unavailable" for it.
+
+    "When will it fail?"
+        We do not predict that. Planning uses a configurable service-by policy instead.
+
+    "Why two detectors?"
+        Cutting false alarms four-fold made the bearing detector miss other fault types. The
+        older detector still catches some of them, so it advises, but it is too noisy to
+        dispatch anyone.
+
+    "What stops the AI from doing something dangerous?"
+        It has no tool for it. Tools are typed, role-checked twice, validated and audited.
+        Approval, authorization and safety clearance are engine rules outside the model.
+
+    "Is the data real?"
+        Sensor values yes, a public dataset replayed. Operations around it are simulated and
+        labelled on screen.
+
+    "Does it run on Databricks?"
+        It is packaged for Databricks Apps and passes a local preflight. It has not been
+        deployed because we had no workspace credentials.
+
+    "What would production need?"
+        More labelled failures, a real telephony and workforce integration, validated safety
+        limits from the operator, persistent storage, and a deployment we have actually run.
+
+13.6 If something goes wrong on stage
+
+    Auto run stalls              Stop auto-run, then 11 Reset demonstration, start again
+    A toast says "Action failed" the view was stale; the app re-reads state by itself; retry
+    Page looks empty             the engine is still loading models (up to 80 s after start)
+    Everything is broken         restart: Ctrl+C, python scripts/forewind.py start-all
+    No browser at all            run python scripts/forewind.py demo-check and narrate its
+                                 output: it tells the whole story in tagged lines
+
+
+====================================================================================================
+ 14. CONFIGURATION REFERENCE  (.env, copied from .env.example; real environment variables win)
+====================================================================================================
+
+  Auth and storage
+    FOREWIND_AUTH_MODE                  demo | databricks
+    FOREWIND_USER_ROLES                 a@x=senior,b@x=executive,c@x=technician:T-01
+    FOREWIND_DEFAULT_ROLE               role for unmapped users in databricks mode (empty = 403)
+    DATABASE_URL                       default: SQLite file in backend/var/
+    FOREWIND_STORAGE                    lakebase = use an attached Lakebase resource
+
+  Safeguards
+    AUTO_DISPATCH_ENABLED              1 | 0 (0 = never call out automatically)
+    DISPATCH_REQUIRE_HUMAN_AUTHORIZATION   0 | 1
+    FOREWIND_OPERATIONS_MODE            simulated | real
+    EMERGENCY_MAX_ATTEMPTS             3
+    GENERAL_DETECTOR_ENABLED           1 | 0
+
+  Assistant
+    DATABRICKS_HOST, LLM_ENDPOINT, DATABRICKS_TOKEN
+        (or DATABRICKS_CLIENT_ID + DATABRICKS_CLIENT_SECRET)
+    LLM_TIMEOUT_S 45 . LLM_TOTAL_TIMEOUT_S 90 . LLM_HISTORY_TURNS 6 . LLM_TEMPERATURE 0.1
+
+  Maintenance policy (SIMULATED, not SKF-approved)
+    MAINT_WIND_LIMIT_MS 12 . MAINT_GUST_LIMIT_MS 17 . MAINT_DURATION_H 8 . MAINT_MIN_LEAD_H 6
+    MAINT_DAYLIGHT_START_H 7 . MAINT_DAYLIGHT_END_H 19 . MAINT_PLANNING_HORIZON_D 7
+    MAINT_YELLOW_SERVICE_BY_D 7 . MAINT_SAFETY_MARGIN_H 24
+    WEATHER_SOURCE hindcast | synthetic . MISSING_FORECAST_POLICY synthetic | ineligible
+    PRICE_SOURCE synthetic | csv:<path>
+
+  Assumptions (SIMULATED)
+    FOREWIND_RATED_KW A=2000,B=5000 . FIN_PLANNED_JOB_COST 41800
+    FIN_EMERGENCY_JOB_COST 58600 . FIN_REACTIVE_FAILURE_COST 236000
+    FOREWIND_SEED_DEMO_LEDGER 1
+
+  Settings are read at start. Restart after changing them.
+
+
+====================================================================================================
+ 15. API QUICK REFERENCE  (full list: docs/API_REFERENCE.md, interactive: /docs)
+====================================================================================================
+
+  Header in demo mode:  X-Demo-Role: senior | executive | technician   (+ X-Demo-Tech: T-01)
+  Errors are always {"error": "..."}: 403 role, 404 unknown, 409 invalid workflow move,
+  422 invalid input, 503 engine unavailable.
+
+  System       GET  /api/health  /api/readiness  /api/models/status  /api/models/metrics
+               GET  /api/assumptions  /api/data/status  /api/audit
+  Turbines     GET  /api/turbines  /api/turbines/{id}  .../sensors  .../history
+               GET  .../prediction  .../explanation  .../anomalies  .../general-anomaly
+  Alerts       GET  /api/alerts          POST /api/alerts/{id}/acknowledge
+               POST /api/alerts/{id}/dispatch-authorization   {decision: authorize|decline}
+  Advisories   GET  /api/advisories      POST /api/advisories/{id}/acknowledge
+  Maintenance  GET  /api/maintenance/windows?turbine_id=   /api/maintenance/plans
+               POST /api/maintenance/optimize   .../plans/{id}/approve   .../plans/{id}/reject
+  Technicians  GET  /api/technicians  /api/technicians/ranking?turbine_id=&emergency=
+  Tasks        GET  /api/tasks   POST /api/tasks/{id}/respond | transition | complete
+  Assistant    POST /api/agent/chat {message}    POST /api/agent/reset
+               GET  /api/agent/activity  /api/agent/calls
+  Reports      GET  /api/reports         POST /api/reports/generate
+  Demo         GET  /api/demo/scenarios
+               POST /api/demo/start {scenario_id}
+               POST /api/demo/advance {hours} | {until: yellow|red} | {simulate: <action>}
+               POST /api/demo/script/{scenario_id}     POST /api/demo/reset
+  Frontend     GET  /api/engine/snapshot   (the one read the UI polls)
+
+  Try it:
+    curl -H "x-demo-role: senior" http://127.0.0.1:8787/api/readiness
+    curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/script/completed
+    curl -X POST -H "x-demo-role: senior" http://127.0.0.1:8787/api/demo/reset
+
+
+====================================================================================================
+ 16. DATABRICKS DEPLOYMENT: STATUS AND STEPS
+====================================================================================================
+
+  STATUS: NOT DEPLOYED. Nothing has been validated against a workspace. Full detail:
+  docs/DATABRICKS_DEPLOYMENT.md.
+
+  What is ready
+    - app.yaml and databricks.yml (Asset Bundle with the app and an optional training job)
+    - the app starts with "python -m backend.app" and listens on DATABRICKS_APP_PORT
+    - the LLM endpoint is declared as an app resource; the app's own service principal
+      authenticates (no token secret needed)
+    - three model files over the 10 MB per-file limit ship gzip-compressed and are
+      hash-verified after inflation
+    - the UI ships pre-built; nothing is built on Databricks
+    - default storage: SQLite on the app's disk. Free, but NOT persistent across restarts.
+      Lakebase is opt-in and paid.
+
+  What you need
+    1. a workspace with Databricks Apps, and its URL
+    2. a login:  databricks auth login --host https://<workspace-url>
+    3. permission to create apps and to grant Can Query on the LLM endpoint
+    4. an approved chat endpoint with function calling
+    5. authorization for the costs: app compute, LLM tokens, Lakebase only if wanted
+
+  Steps
+    python scripts/forewind.py build-frontend
+    python scripts/forewind.py pack-artifacts
+    python scripts/forewind.py databricks-preflight      must end with PREFLIGHT PASSED
+    databricks bundle validate -t dev
+    databricks bundle deploy -t dev
+    databricks bundle run forewind_app -t dev
+    databricks apps get forewind                         shows the URL
+
+  A copy of the Databricks CLI (v1.28.0) is in the git-ignored tools/ folder; the preflight
+  finds it there.
+
+  Roles on Databricks: in "databricks" auth mode the role switcher is off. To present all three
+  views from one account, set FOREWIND_AUTH_MODE to "demo" in app.yaml (every signed-in
+  workspace user can then act as any role), or map three accounts in FOREWIND_USER_ROLES.
+
+  Unverified risks for the first deployment: the LightGBM system library on the Apps runtime,
+  cold-start time, install time of the full requirements file.
+
+
+====================================================================================================
+ 17. TESTS AND WHAT THEY PROVE
+====================================================================================================
+
+  Run on 30 Nov 2026:
+
+    pytest backend/tests ml/tests                        132 passed
+    frontend type-check and production build             passed
+    Playwright, default configuration                    16 passed
+    Playwright, human authorization required             3 passed
+    verify-installation                                  passed
+    demo-check                                           passed, two identical runs
+    yellow scenario at 112 start times over a week       approval never failed
+    databricks-preflight                                 local checks passed
+    check_llm --full                                     NOT RUN (not configured)
+
+  Where the tests live
+
+    ml/tests/                          model loading, hash verification, reproducible scoring,
+                                       alert-logic units, partition independence
+    backend/tests/test_api.py          API contracts, roles, snapshot scoping
+    backend/tests/test_engine_units.py optimiser, ranking, state machine units
+    backend/tests/test_workflows_auto.py   yellow and red workflows end to end
+    backend/tests/test_phase2_backend.py   the reliable-channel dispatch gate
+    backend/tests/test_llm_agent.py    the assistant against a MOCK endpoint
+    backend/tests/test_phase3.py       advisory pathway, authorization gate, reset,
+                                       multi-turn memory, packaging
+    backend/tests/test_check_llm_harness.py   the live-check script itself, on a test double
+    e2e/tests/                         browser tests: pages, Auto runs, calls, checklist,
+                                       advisories, authorization
+
+  All backend tests use the real app, the real trained models and the real replay data. Only
+  the LLM endpoint is a mock, and those tests are named so.
+
+
+====================================================================================================
+ 18. REPOSITORY MAP
+====================================================================================================
+
+  backend/app/
+    main.py                  FastAPI app, startup (load models, start healthy replay), errors
+    __main__.py              entry point for Databricks Apps
+    config.py                every setting, read from the environment
+    api/routes.py            all endpoints
+    schemas/models.py        request and response schemas
+    database/db.py           tables, sessions, audit, storage (SQLite / Postgres / Lakebase)
+    intelligence/
+      orchestrator.py        THE CONDUCTOR (section 7)
+      maintenance_optimizer.py
+      technician_dispatch.py
+      llm_agent.py           the assistant
+    services/
+      replay.py              replay cursor, inference for both detectors
+      fleet.py               prediction contract, explanation, dispatch gate, general anomaly
+      tasks.py               task state machine
+      snapshot.py            the role-scoped snapshot for the UI
+      demo.py                scenario control and the simulated human actors
+      finance.py  reports.py  assumptions.py  auth.py
+  backend/tests/             see section 17
+
+  ml/
+    datasets/                download, inspect, preprocess (Bronze -> Silver)
+    features/                build_features.py (Gold)
+    training/                benchmarks, training, calibration, Farm C evaluation, comparison
+    inference/engine.py      the single scoring path
+    inference/evidence.py    the alert logic
+    artifacts/               models, thresholds, metrics, replay pack, model_manifest.json
+    baselines/               the phase-1 artifact set (now also the advisory detector)
+    notebooks/               Databricks notebooks for the optional training job
+
+  Frontend/cgx-connect/      the React app (src/pages, src/store, src/services)
+  e2e/                       Playwright tests
+  scripts/
+    forewind.py               the task runner (every command in section 12)
+    demo_check.py            the reproducible three-scenario run
+    check_llm.py             the live LLM check
+    databricks_preflight.py  read-only deployment checks
+    build_evidence.py        generates docs/TECHNICAL_EVIDENCE.md
+  docs/
+    PHASE3_REPORT.md         final readiness report            <- start here
+    TECHNICAL_EVIDENCE.md    numbers for the presentation (generated)
+    DEMO_GUIDE.md            the walkthrough
+    DATABRICKS_DEPLOYMENT.md . LLM_INTEGRATION.md . ARCHITECTURE.md . API_REFERENCE.md
+    PHASE2_REPORT.md . MODEL_TRAINING.md . MODEL_EVALUATION.md . DATASET_REPORT.md
+    EXTERNAL_VALIDATION.md
+  app.yaml, databricks.yml   Databricks configuration
+  .env.example               every setting with a comment
+
+
+====================================================================================================
+ 19. TROUBLESHOOTING
+====================================================================================================
+
+  "Engine unavailable" / 503
+      Models did not load. GET /api/models/status shows the reason. Usual causes: ml/artifacts/
+      missing on a fresh clone, or a file changed so its hash no longer matches.
+
+  Advisory card says nothing / general detector unavailable
+      ml/baselines/rotoriq-20261128-3054db734d binaries missing. Everything else still works.
+      GET /api/readiness shows the reason.
+
+  "Frontend build not found"
+      Run python scripts/forewind.py start-all once (it builds), not start-backend alone.
+
+  Port 8787 already in use
+      Another copy is running. Stop it, or set FOREWIND_PORT to another port.
+
+  Assistant says "LLM not configured"
+      Expected without credentials. See 12.8.
+
+  Assistant answers start with a warning triangle
+      The endpoint is configured but failed. The reason is in the answer and in the backend
+      log. HTTP 400 usually means a model without tool support.
+
+  "Simulated human actions are disabled in real operations mode"
+      FOREWIND_OPERATIONS_MODE is not "simulated". The demo panel cannot play people in that
+      mode. Set it back for the demo.
+
+  Red scenario: nobody is called
+      DISPATCH_REQUIRE_HUMAN_AUTHORIZATION is on. Authorize on the Engine page.
+
+  Yellow scenario: approval fails with "no eligible window"
+      Not seen in 112 tested start times, but possible in principle because windows depend on
+      the clock. Use "Recompute" on the Maintenance optimisation page, or present red first.
+
+  A change in .env has no effect
+      Settings are read at start. Restart the app.
+
+
+====================================================================================================
+ 20. KNOWN LIMITATIONS AND OPEN ITEMS
+====================================================================================================
+
+  Model
+    - six documented bearing events; no independent estimate of detection accuracy
+    - most non-bearing anomalies are missed by the primary detector (hence the advisory one)
+    - the risk index is not a probability; no failure probability; no remaining useful life
+    - six channels are unreliable and cannot raise a critical alert
+    - evidence only while a turbine is in a normal operating status
+    - external Siemens failure not detected
+
+  Operations
+    - calls, roster, prices, costs and outcomes are simulated; rated power is assumed
+    - safety limits are demonstration policy
+    - "real" operations mode is a guard, not an integration
+
+  Platform
+    - not deployed on Databricks; Unity Catalog, MLflow registration, the training job and
+      Lakebase are unvalidated
+    - no live LLM call has been made
+    - assistant memory is in process memory and is lost on restart
+    - on Databricks Apps the default SQLite storage loses workflow state and the audit log
+      on restart
+
+  Small leftovers
+    - "No reply" with fewer than three eligible technicians shows an error toast for the last
+      attempt
+    - one dropped local HTTP connection was seen once on Windows; a retry succeeded
+
+  What unblocks the rest
+    1. a workspace URL and a credential           -> preflight, deploy, acceptance checks
+    2. an approved chat endpoint                  -> check_llm --full
+    3. authorization for paid resources
+    4. a decision on how the three roles are shown on Databricks
+
+
+====================================================================================================
+ 21. GLOSSARY
+====================================================================================================
+
+  Advisory            output of the general detector; informational or senior review; never
+                      leads to dispatch
+  Bronze/Silver/Gold  raw data / cleaned and clock-aligned data / model features
+  CARE to Compare     the public SCADA dataset the system is trained and demonstrated on
+  Causal feature      a feature computed only from the past
+  Channel             one monitored sensor signal, e.g. a bearing temperature
+  Evidence (E)        a channel's 24 h mean residual divided by its healthy 99th percentile
+  False-alarm budget  the number of alerts per turbine-year the thresholds are calibrated to
+  Focus turbine       the turbine a replay scenario is about
+  Hindcast            recorded wind after the replay cursor, used in place of a forecast
+  Hysteresis          a level is left only after staying below 0.8 x threshold for 6 hours
+  Lead time           hours from the first alert to the END OF THE LABEL WINDOW (not failure)
+  Leading channel     the channel with the highest weighted evidence
+  Normal-behaviour model   a regressor predicting the healthy value of a channel
+  Out-of-fold         predictions made by a model that did not see those rows in training
+  Persistence         rolling median over 12 h (yellow) or 24 h (red)
+  Reliable channel    its normal-behaviour model reaches R-squared 0.70 on healthy data
+  Replay              feeding historical rows through the engine as if they arrived now
+  Residual            measured value minus expected value
+  Risk index          display number from 0 to 1 derived from the evidence; not a probability
+  RUL                 remaining useful life; not modelled, always "unavailable"
+  SCADA               the turbine's supervisory data: 10-minute sensor statistics
+  Turbine-year        one turbine observed for one year; the unit of alert rates
+  z                   standardised residual: residual divided by the turbine's robust sigma
+
+====================================================================================================
+  End of handbook. Numbers come from ml/artifacts/ and from the demo-check run of 30 Nov 2026.
+  If a number here ever disagrees with docs/TECHNICAL_EVIDENCE.md, the generated file wins.
+====================================================================================================

@@ -1,4 +1,4 @@
-"""RotorIQ unified intelligence engine — FastAPI application.
+"""Forewind unified intelligence engine — FastAPI application.
 
     uvicorn backend.app.main:app --port 8787
 
@@ -28,7 +28,7 @@ from .services.replay import replay
 from .services.tasks import TransitionError
 
 logging.basicConfig(level=logging.INFO, format='{"ts":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":%(message)r}')
-log = logging.getLogger("rotoriq.api")
+log = logging.getLogger("forewind.api")
 
 
 @asynccontextmanager
@@ -62,7 +62,7 @@ class SafeJSONResponse(JSONResponse):
         return super().render(_clean(content))
 
 
-app = FastAPI(title="RotorIQ Unified Intelligence Engine", version="1.0.0", lifespan=lifespan, default_response_class=SafeJSONResponse,
+app = FastAPI(title="Forewind Unified Intelligence Engine", version="1.0.0", lifespan=lifespan, default_response_class=SafeJSONResponse,
               description="Predictive-maintenance engine for wind turbines (Team CGX). Historical replay of real CARE to Compare SCADA data scored by trained models; "
                           "operations (technicians, calls, prices, costs) are simulated and labelled as such.")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()], allow_methods=["GET", "POST", "OPTIONS"],
@@ -123,7 +123,7 @@ DIST = settings.frontend_dist
 
 @app.get("/healthz", include_in_schema=False)
 def healthz():
-    return {"status": "ok", "app": "rotoriq"}
+    return {"status": "ok", "app": "forewind"}
 
 
 @app.get("/{path:path}", include_in_schema=False)

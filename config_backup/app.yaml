@@ -1,19 +1,19 @@
-# Databricks Apps configuration for RotorIQ (single app: FastAPI engine + the existing React frontend, same origin).
+# Databricks Apps configuration for Forewind (single app: FastAPI engine + the existing React frontend, same origin).
 # Deployment builds the frontend first (root package.json -> `npm run build`), installs requirements.txt, then runs:
 command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 env:
-  - name: ROTORIQ_AUTH_MODE          # role from the forwarded Databricks identity; the demo role switcher is disabled
+  - name: FOREWIND_AUTH_MODE          # role from the forwarded Databricks identity; the demo role switcher is disabled
     value: databricks
-  - name: ROTORIQ_USER_ROLES         # TODO(workspace): "a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01"
+  - name: FOREWIND_USER_ROLES         # TODO(workspace): "a@corp.com=senior,b@corp.com=executive,c@corp.com=technician:T-01"
     value: ""
-  - name: ROTORIQ_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
+  - name: FOREWIND_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
     value: senior
   - name: DATABASE_URL               # Lakebase (Postgres) connection string from an app resource / secret
-    valueFrom: rotoriq-lakebase-url
+    valueFrom: forewind-lakebase-url
   - name: DATABRICKS_HOST
-    valueFrom: rotoriq-workspace-host
+    valueFrom: forewind-workspace-host
   - name: DATABRICKS_TOKEN           # token allowed to query the serving endpoint below
-    valueFrom: rotoriq-serving-token
+    valueFrom: forewind-serving-token
   - name: LLM_ENDPOINT               # approved Foundation Model / AI Gateway chat endpoint (tool calling)
     value: databricks-meta-llama-3-3-70b-instruct
   - name: MISSING_FORECAST_POLICY

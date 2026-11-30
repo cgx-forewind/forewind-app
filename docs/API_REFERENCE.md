@@ -1,9 +1,9 @@
-# RotorIQ API reference
+# Forewind API reference
 
 Interactive OpenAPI: `http://127.0.0.1:8787/docs` (generated from the pydantic schemas in `backend/app/schemas/models.py`).
 
 - **Auth** — demo mode: header `X-Demo-Role: senior|executive|technician` (+ optional `X-Demo-Tech: T-01`).
-  Databricks mode: `X-Forwarded-Email` set by the platform, mapped with `ROTORIQ_USER_ROLES`.
+  Databricks mode: `X-Forwarded-Email` set by the platform, mapped with `FOREWIND_USER_ROLES`.
 - **Errors** — always `{"error": "<message>"}`; `401` not signed in, `403` role not allowed, `404` unknown id,
   `409` invalid workflow move (state machine, safety gate, duplicate), `422` invalid input, `503` engine unavailable.
 - **Lists** — `?limit=&offset=` → `{total, limit, offset, items}`.
@@ -136,6 +136,6 @@ unchanged.
 - `GET /api/engine/snapshot` adds `advisories` (senior only), `dispatchAuthorization` and `operations`; existing keys
   are unchanged. Frontend commands: `POST /api/engine/dispatch/decide`, `POST /api/engine/advisories/{id}/acknowledge`.
 - `POST /api/demo/advance` `{simulate: authorize_dispatch | decline_dispatch}` plays the senior's decision. Every
-  `simulate` action returns 403 when `ROTORIQ_OPERATIONS_MODE=real`.
+  `simulate` action returns 403 when `FOREWIND_OPERATIONS_MODE=real`.
 - Audit actions added: `alert.raise`, `advisory.raise`, `advisory.acknowledge`, `dispatch.authorization_requested`,
   `dispatch.authorize`, `dispatch.decline`, `dispatch.emergency_start`, `demo.start`, `demo.simulate.<action>`.

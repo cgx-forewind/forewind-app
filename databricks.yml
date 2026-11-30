@@ -1,16 +1,16 @@
 # Databricks Asset Bundle — prepared, NOT deployed (no workspace credentials were available when this was written).
 #   python scripts/databricks_preflight.py               # local + (when logged in) read-only workspace checks
 #   databricks bundle validate -t dev && databricks bundle deploy -t dev
-#   databricks bundle run rotoriq_app -t dev             # start the app (serves the locally trained, verified models)
-#   databricks bundle run rotoriq_training -t dev        # OPTIONAL: Bronze -> Silver -> Gold -> train -> register
+#   databricks bundle run forewind_app -t dev             # start the app (serves the locally trained, verified models)
+#   databricks bundle run forewind_training -t dev        # OPTIONAL: Bronze -> Silver -> Gold -> train -> register
 # Requires Databricks CLI >= 0.239 (apps resources in bundles). Nothing here creates a paid resource by itself except
 # the app's own compute and, if you run it, the serverless training job. Lakebase is opt-in (see below).
 bundle:
-  name: rotoriq
+  name: forewind
 
 variables:
   catalog: { default: main, description: Unity Catalog catalog (training job only) }
-  schema: { default: rotoriq, description: Schema for Bronze/Silver/Gold tables and the registered models (training job only) }
+  schema: { default: forewind, description: Schema for Bronze/Silver/Gold tables and the registered models (training job only) }
   volume: { default: raw, description: UC Volume that holds the downloaded datasets (training job only) }
   llm_endpoint:
     default: databricks-meta-llama-3-3-70b-instruct
@@ -18,7 +18,7 @@ variables:
 
 # Bundle sync honours .gitignore, which excludes model binaries and the frontend build; `include` brings them back.
 # Databricks Apps rejects any file over 10 MB: the three larger model files ship gzip-compressed
-# (python scripts/rotoriq.py pack-artifacts) and are verified against the model manifest after inflation.
+# (python scripts/forewind.py pack-artifacts) and are verified against the model manifest after inflation.
 sync:
   include:
     - ml/artifacts/**
@@ -59,8 +59,8 @@ targets:
 
 resources:
   jobs:
-    rotoriq_training:
-      name: rotoriq-training
+    forewind_training:
+      name: forewind-training
       tasks:
         - task_key: bronze_ingest
           notebook_task:
@@ -85,19 +85,19 @@ resources:
             client: "2"
             dependencies: ["-r ../requirements.txt"]
   apps:
-    rotoriq_app:
-      name: rotoriq
-      description: RotorIQ predictive-maintenance engine + web app (Team CGX)
+    forewind_app:
+      name: forewind
+      description: Forewind predictive-maintenance engine + web app (Team CGX)
       source_code_path: .
       resources:
         # app.yaml reads this through `valueFrom: serving-endpoint`; grants the app's service principal Can Query
         - name: serving-endpoint
-          description: Chat endpoint used by the RotorIQ assistant (tool calling)
+          description: Chat endpoint used by the Forewind assistant (tool calling)
           serving_endpoint:
             name: ${var.llm_endpoint}
             permission: CAN_QUERY
         # OPT-IN, PAID: Lakebase for persistent operational state. Requires an existing database instance and
-        # explicit authorization. Uncomment, set the instance name, and enable ROTORIQ_STORAGE in app.yaml.
+        # explicit authorization. Uncomment, set the instance name, and enable FOREWIND_STORAGE in app.yaml.
         # - name: database
         #   description: Operational store (alerts, plans, tasks, audit log)
         #   database:

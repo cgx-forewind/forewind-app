@@ -1,4 +1,4 @@
-# RotorIQ architecture
+# Forewind architecture
 
 ```
                         ┌──────────────────────── Layer 1: Unified Intelligence Engine (Python) ───────────────────────┐
@@ -23,7 +23,7 @@
                         └───────────────────────────────────────────────┬───────────────────────────────────────────────┘
                                                                         │ same origin (FastAPI serves dist/) or Vite proxy
                         ┌───────────────────────────────────────────────▼───────────────────────────────────────────────┐
-                        │ Layer 2: existing RotorIQ web app (React) — technician / senior / executive role experiences  │
+                        │ Layer 2: existing Forewind web app (React) — technician / senior / executive role experiences  │
                         └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -64,7 +64,7 @@
 ## Security model
 
 - Roles are resolved server-side (`services/auth.py`). Demo mode uses an explicit header and is refused unless
-  `ROTORIQ_AUTH_MODE=demo`; Databricks mode maps `X-Forwarded-Email` and ignores the demo header.
+  `FOREWIND_AUTH_MODE=demo`; Databricks mode maps `X-Forwarded-Email` and ignores the demo header.
 - Technician responses are filtered on the server (own task/call/notices only; no finance, no colleagues).
 - All inputs are validated by pydantic; SQL goes through SQLAlchemy; there is no code-execution endpoint.
 - LLM: tool allow-list per role, validated arguments, tool results treated as data, no DB/shell access, audit rows.
@@ -99,7 +99,7 @@ replay rows ─┬─► PRIMARY  phase-2 models + evidence detector ─► gree
   (`fleet.dispatch_eligibility`) → human authorization when configured (`orchestrator.decide_dispatch`) → bounded
   simulated call sequence → technician acceptance → on-site safety checklist (`tasks.transition`). No step can be
   skipped by the assistant, an approval or an authorization.
-- **Operations mode** (`ROTORIQ_OPERATIONS_MODE`): `simulated` for the demo; any other value enforces the human
+- **Operations mode** (`FOREWIND_OPERATIONS_MODE`): `simulated` for the demo; any other value enforces the human
   authorization and refuses the simulated actors. No telephony or workforce system is integrated in either mode.
 - **Assistant memory.** `llm_agent` keeps the last user / assistant texts per identity, role and replay run in
   process memory; tool results are never replayed, so numbers are always fetched again.

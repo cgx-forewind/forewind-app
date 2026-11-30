@@ -1,6 +1,6 @@
 # Dataset report
 
-Everything below was read from the downloaded files (`python scripts/rotoriq.py download-data` + `prepare-data`).
+Everything below was read from the downloaded files (`python scripts/forewind.py download-data` + `prepare-data`).
 Machine-readable provenance: `data/manifests/*.json` (source, version, licence, timestamp, checksums, inspection).
 
 ## Summary
@@ -69,7 +69,7 @@ event**, 957 mostly undocumented columns → not modelled.
    training part of another. Silver therefore aligns datasets by hashing the raw sensor tuple
    (1,109,454 overlapping rows in A, 597,990 in B; **0 inconsistent rows after alignment**).
 2. **Power is normalised** by rated power (A: p99.5 = 0.976, B: 1.029). kW/MWh need an assumed rating
-   (`ROTORIQ_RATED_KW`, default A = 2,000 kW, B = 5,000 kW — labelled as an assumption in the UI and API).
+   (`FOREWIND_RATED_KW`, default A = 2,000 kW, B = 5,000 kW — labelled as an assumption in the UI and API).
 3. **Farm A status ids are label-derived.** The paper states they were built from the fault logbook (14 days before
    each fault = 4, 3 days after = 3). In the four Farm A anomaly prediction windows inspected (events 0, 22, 40,
    73), 46–100 % of rows carry a non-normal status (3 or 4) even while the turbine is producing power. The status column is therefore used only to clean *training* data in Farm A and

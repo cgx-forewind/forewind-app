@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-const API = (process.env.ROTORIQ_URL ?? "http://127.0.0.1:8787") + "/api";
+const API = (process.env.FOREWIND_URL ?? "http://127.0.0.1:8787") + "/api";
 const H = (role: string, tech?: string) => ({ "x-demo-role": role, "content-type": "application/json", ...(tech ? { "x-demo-tech": tech } : {}) });
 const SENIOR = H("senior");
 
@@ -179,7 +179,7 @@ test("Auto: yellow runs alert → senior approval → dispatch → safety cleara
   const notes = ts[0].history.map((h: Json) => h.note);
   expect(notes.indexOf("safety clearance confirmed")).toBeGreaterThan(hist.indexOf("arrived"));
   expect(notes.indexOf("safety clearance confirmed")).toBeLessThan(hist.indexOf("in_progress"));
-  expect(ts[0].history.find((h: Json) => h.to === "approved").actor).toBe("demo-senior@rotoriq.local");
+  expect(ts[0].history.find((h: Json) => h.to === "approved").actor).toBe("demo-senior@forewind.local");
   const focusAlerts = (await alerts(page)).filter((a: Json) => a.turbine_id === s.scenario.turbineId);
   expect(focusAlerts.map((a: Json) => [a.level, a.status])).toEqual([["yellow", "resolved"]]);
   expect((await plans(page)).filter((p: Json) => p.turbine_id === s.scenario.turbineId).map((p: Json) => p.status)).toEqual(["approved"]);

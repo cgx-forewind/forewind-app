@@ -1,13 +1,13 @@
 # Databricks Asset Bundle — prepared, NOT deployed (no workspace credentials were available when this was written).
 #   databricks bundle validate -t dev && databricks bundle deploy -t dev
-#   databricks bundle run rotoriq_training -t dev        # Bronze -> Silver -> Gold -> train -> register
-#   databricks bundle run rotoriq_app -t dev             # start the app
+#   databricks bundle run forewind_training -t dev        # Bronze -> Silver -> Gold -> train -> register
+#   databricks bundle run forewind_app -t dev             # start the app
 bundle:
-  name: rotoriq
+  name: forewind
 
 variables:
   catalog: { default: main, description: Unity Catalog catalog }
-  schema: { default: rotoriq, description: Schema for Bronze/Silver/Gold tables and the registered models }
+  schema: { default: forewind, description: Schema for Bronze/Silver/Gold tables and the registered models }
   volume: { default: raw, description: UC Volume that holds the downloaded datasets }
 
 targets:
@@ -17,8 +17,8 @@ targets:
 
 resources:
   jobs:
-    rotoriq_training:
-      name: rotoriq-training
+    forewind_training:
+      name: forewind-training
       tasks:
         - task_key: bronze_ingest
           notebook_task:
@@ -43,7 +43,7 @@ resources:
             client: "2"
             dependencies: ["-r ../requirements.txt"]
   apps:
-    rotoriq_app:
-      name: rotoriq
-      description: RotorIQ predictive-maintenance engine + web app (Team CGX)
+    forewind_app:
+      name: forewind
+      description: Forewind predictive-maintenance engine + web app (Team CGX)
       source_code_path: .

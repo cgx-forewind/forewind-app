@@ -44,17 +44,17 @@ def _s(name: str, default: str = "") -> str:
 @dataclass(frozen=True)
 class Settings:
     # --- paths
-    artifacts_dir: Path = field(default_factory=lambda: Path(_s("ROTORIQ_ARTIFACTS_DIR", str(ROOT / "ml" / "artifacts"))))
-    frontend_dist: Path = field(default_factory=lambda: Path(_s("ROTORIQ_FRONTEND_DIST", str(ROOT / "Frontend" / "cgx-connect" / "dist"))))
+    artifacts_dir: Path = field(default_factory=lambda: Path(_s("FOREWIND_ARTIFACTS_DIR", str(ROOT / "ml" / "artifacts"))))
+    frontend_dist: Path = field(default_factory=lambda: Path(_s("FOREWIND_FRONTEND_DIST", str(ROOT / "Frontend" / "cgx-connect" / "dist"))))
     # SQLite is for local development only. On Databricks set DATABASE_URL to the Lakebase (Postgres) connection string.
-    database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'rotoriq.sqlite').as_posix()}"))
+    database_url: str = field(default_factory=lambda: _s("DATABASE_URL", f"sqlite:///{(ROOT / 'backend' / 'var' / 'forewind.sqlite').as_posix()}"))
 
     # --- auth
     # demo        : role comes from the X-Demo-Role header (role switcher). NOT authentication. Local/hackathon demo only.
-    # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through ROTORIQ_USER_ROLES.
-    auth_mode: str = field(default_factory=lambda: _s("ROTORIQ_AUTH_MODE", "demo"))
-    user_roles: str = field(default_factory=lambda: _s("ROTORIQ_USER_ROLES", ""))  # "a@x.com=senior,b@x.com=executive,c@x.com=technician:T-01"
-    default_role: str = field(default_factory=lambda: _s("ROTORIQ_DEFAULT_ROLE", ""))  # databricks mode: role for unmapped users ("" = 403)
+    # databricks  : role comes from X-Forwarded-Email (set by Databricks Apps) mapped through FOREWIND_USER_ROLES.
+    auth_mode: str = field(default_factory=lambda: _s("FOREWIND_AUTH_MODE", "demo"))
+    user_roles: str = field(default_factory=lambda: _s("FOREWIND_USER_ROLES", ""))  # "a@x.com=senior,b@x.com=executive,c@x.com=technician:T-01"
+    default_role: str = field(default_factory=lambda: _s("FOREWIND_DEFAULT_ROLE", ""))  # databricks mode: role for unmapped users ("" = 403)
     cors_origins: str = field(default_factory=lambda: _s("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"))
 
     # --- LLM (Databricks Foundation Model / AI Gateway endpoint, OpenAI-compatible chat API). No other provider is supported.
@@ -89,10 +89,10 @@ class Settings:
     max_call_attempts: int = field(default_factory=lambda: _i("EMERGENCY_MAX_ATTEMPTS", 3))
 
     # Rated power ASSUMPTIONS per CARE farm (power is published normalised). Format "A=2000,B=5000".
-    rated_kw_raw: str = field(default_factory=lambda: _s("ROTORIQ_RATED_KW", "A=2000,B=5000"))
-    seed_demo_ledger: bool = field(default_factory=lambda: _s("ROTORIQ_SEED_DEMO_LEDGER", "1") == "1")
+    rated_kw_raw: str = field(default_factory=lambda: _s("FOREWIND_RATED_KW", "A=2000,B=5000"))
+    seed_demo_ledger: bool = field(default_factory=lambda: _s("FOREWIND_SEED_DEMO_LEDGER", "1") == "1")
 
-    site_name: str = field(default_factory=lambda: _s("SITE_NAME", "RotorIQ — no scenario running"))
+    site_name: str = field(default_factory=lambda: _s("SITE_NAME", "Forewind — no scenario running"))
 
     @property
     def rated_kw(self) -> dict:

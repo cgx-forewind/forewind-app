@@ -1,25 +1,25 @@
 #!/usr/bin/env python
-"""RotorIQ task runner (Windows / Linux / macOS). Run with any Python >= 3.10:
+"""Forewind task runner (Windows / Linux / macOS). Run with any Python >= 3.10:
 
-    python scripts/rotoriq.py setup                 create .venv, install Python + frontend dependencies
-    python scripts/rotoriq.py download-data         CARE + Siemens + Greek (resumable, checksum-verified)
-    python scripts/rotoriq.py prepare-data          inspect + Bronze -> Silver -> Gold
-    python scripts/rotoriq.py train-models [--quick]   train, calibrate, evaluate, build the replay pack
-    python scripts/rotoriq.py evaluate-models       print the evaluation summary produced by training
-    python scripts/rotoriq.py evaluate-untouched    one-shot evaluation of the frozen procedure on Wind Farm C
-    python scripts/rotoriq.py compare-baseline      baseline-versus-improved tables
-    python scripts/rotoriq.py check-llm [--full]    live round trip to the Databricks LLM endpoint (--full: every role, on the engine)
-    python scripts/rotoriq.py start-backend         FastAPI engine on :8787
-    python scripts/rotoriq.py start-frontend        existing React app (Vite dev server on :5173, proxies /api)
-    python scripts/rotoriq.py start-all             build the frontend and serve UI + API from :8787
-    python scripts/rotoriq.py run-tests             model + backend tests (pytest), frontend type-check + build
-    python scripts/rotoriq.py e2e                   Playwright browser tests against a running :8787
-    python scripts/rotoriq.py verify-installation   artifacts, API health and an end-to-end replay scenario
-    python scripts/rotoriq.py demo-check            run the three demo scenarios twice and compare them (needs :8787 running)
-    python scripts/rotoriq.py evidence              rebuild docs/TECHNICAL_EVIDENCE.md from the stored artifacts
-    python scripts/rotoriq.py pack-artifacts        gzip model files over the 10 MB Databricks Apps limit
-    python scripts/rotoriq.py databricks-preflight  read-only deployment checks (local + workspace when logged in)
-    python scripts/rotoriq.py all [--quick]         setup -> download -> prepare -> train -> tests -> verify
+    python scripts/forewind.py setup                 create .venv, install Python + frontend dependencies
+    python scripts/forewind.py download-data         CARE + Siemens + Greek (resumable, checksum-verified)
+    python scripts/forewind.py prepare-data          inspect + Bronze -> Silver -> Gold
+    python scripts/forewind.py train-models [--quick]   train, calibrate, evaluate, build the replay pack
+    python scripts/forewind.py evaluate-models       print the evaluation summary produced by training
+    python scripts/forewind.py evaluate-untouched    one-shot evaluation of the frozen procedure on Wind Farm C
+    python scripts/forewind.py compare-baseline      baseline-versus-improved tables
+    python scripts/forewind.py check-llm [--full]    live round trip to the Databricks LLM endpoint (--full: every role, on the engine)
+    python scripts/forewind.py start-backend         FastAPI engine on :8787
+    python scripts/forewind.py start-frontend        existing React app (Vite dev server on :5173, proxies /api)
+    python scripts/forewind.py start-all             build the frontend and serve UI + API from :8787
+    python scripts/forewind.py run-tests             model + backend tests (pytest), frontend type-check + build
+    python scripts/forewind.py e2e                   Playwright browser tests against a running :8787
+    python scripts/forewind.py verify-installation   artifacts, API health and an end-to-end replay scenario
+    python scripts/forewind.py demo-check            run the three demo scenarios twice and compare them (needs :8787 running)
+    python scripts/forewind.py evidence              rebuild docs/TECHNICAL_EVIDENCE.md from the stored artifacts
+    python scripts/forewind.py pack-artifacts        gzip model files over the 10 MB Databricks Apps limit
+    python scripts/forewind.py databricks-preflight  read-only deployment checks (local + workspace when logged in)
+    python scripts/forewind.py all [--quick]         setup -> download -> prepare -> train -> tests -> verify
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ FE = ROOT / "Frontend" / "cgx-connect"
 WIN = os.name == "nt"
 VPY = ROOT / ".venv" / ("Scripts/python.exe" if WIN else "bin/python")
 NPM = shutil.which("npm.cmd" if WIN else "npm") or "npm"
-PORT = os.environ.get("ROTORIQ_PORT", "8787")
+PORT = os.environ.get("FOREWIND_PORT", "8787")
 
 
 def run(cmd, cwd=ROOT, env=None, check=True):
@@ -155,7 +155,7 @@ def databricks_preflight():
 
 
 def demo_check():
-    sys.exit(py("scripts/demo_check.py", *sys.argv[2:], check=False, env={"ROTORIQ_PORT": PORT}))
+    sys.exit(py("scripts/demo_check.py", *sys.argv[2:], check=False, env={"FOREWIND_PORT": PORT}))
 
 
 def evidence():
@@ -164,7 +164,7 @@ def evidence():
 
 def start_all():
     build_frontend()
-    print(f"\nRotorIQ: http://127.0.0.1:{PORT}  (API docs: /docs)\n", flush=True)
+    print(f"\nForewind: http://127.0.0.1:{PORT}  (API docs: /docs)\n", flush=True)
     start_backend()
 
 
@@ -183,7 +183,7 @@ def e2e():
     if not (d / "node_modules").exists():
         run([NPM, "install", "--no-audit", "--no-fund"], cwd=d)
         run([shutil.which("npx.cmd" if WIN else "npx") or "npx", "playwright", "install", "chromium"], cwd=d)
-    sys.exit(run([shutil.which("npx.cmd" if WIN else "npx") or "npx", "playwright", "test"], cwd=d, env={"ROTORIQ_URL": f"http://127.0.0.1:{PORT}"}, check=False))
+    sys.exit(run([shutil.which("npx.cmd" if WIN else "npx") or "npx", "playwright", "test"], cwd=d, env={"FOREWIND_URL": f"http://127.0.0.1:{PORT}"}, check=False))
 
 
 def _get(path, method="GET", body=None, role="senior"):

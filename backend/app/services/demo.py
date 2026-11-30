@@ -1,6 +1,6 @@
 """Demo / historical-replay control. Sensor replays are real dataset values scored by the trained models; the
 "simulate" helpers only play the HUMAN side (technician answers, travel, completion) and are labelled simulated.
-Demo control is available to the demo role switcher only (ROTORIQ_AUTH_MODE=demo) or to the senior role.
+Demo control is available to the demo role switcher only (FOREWIND_AUTH_MODE=demo) or to the senior role.
 """
 from __future__ import annotations
 
@@ -21,14 +21,14 @@ VARIANTS = {
                   "script": ["until:yellow", "approve", "tech_accept", "tech_travel", "tech_arrive", "tech_clear", "tech_start", "tech_complete"]},
 }
 BASE_SCRIPTS = {"healthy": ["hours:48"], "yellow": ["until:yellow"], "red": ["until:red"]}
-SENIOR = User(email="demo-senior@rotoriq.local", role="senior", demo=True)
+SENIOR = User(email="demo-senior@forewind.local", role="senior", demo=True)
 
 
 def seed_technicians() -> None:
     with db.session() as s:
         if s.query(Technician).count() == 0:
             for t in SEED_TECHNICIANS:
-                s.add(Technician(**t, site_access=["ALL"], synthetic=True, user_email=f"{t['id'].lower()}@rotoriq.local"))
+                s.add(Technician(**t, site_access=["ALL"], synthetic=True, user_email=f"{t['id'].lower()}@forewind.local"))
 
 
 def scenarios() -> list[dict]:
@@ -92,13 +92,13 @@ def advance(hours: float | None = None, until: str | None = None) -> dict:
 
 
 def _tech_user(tech_id: str) -> User:
-    return User(email=f"sim-{tech_id.lower()}@rotoriq.local", role="technician", tech_id=tech_id, demo=True)
+    return User(email=f"sim-{tech_id.lower()}@forewind.local", role="technician", tech_id=tech_id, demo=True)
 
 
 def simulate(action: str) -> dict:
     """Play the human side of the workflow (simulated). Every step goes through the same validated services as the UI."""
     if settings.real_operations:
-        raise TransitionError("Simulated human actions are disabled in real operations mode (ROTORIQ_OPERATIONS_MODE=real): "
+        raise TransitionError("Simulated human actions are disabled in real operations mode (FOREWIND_OPERATIONS_MODE=real): "
                               "approvals, call answers and safety confirmations must come from the signed-in people themselves.", 403)
     with db.session() as s:
         db.audit(s, "demo-control", "system", f"demo.simulate.{action[:30]}", replay.run_id, simulated=True)

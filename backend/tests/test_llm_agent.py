@@ -26,12 +26,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path(tempfile.mkdtemp()).as_posix()}/llm.sqlite")
-os.environ["ROTORIQ_AUTH_MODE"] = "demo"
+os.environ["FOREWIND_AUTH_MODE"] = "demo"
 
 from ml.common import ARTIFACTS  # noqa: E402
 
 if not (ARTIFACTS / "model_manifest.json").exists():
-    pytest.skip("models not trained — run scripts/rotoriq.py train-models", allow_module_level=True)
+    pytest.skip("models not trained — run scripts/forewind.py train-models", allow_module_level=True)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -325,7 +325,7 @@ def test_mock_transport_category_risk_explanation(c, fake):
     _, res = run_one_tool(fake, SENIOR_U, "explain_prediction", {"turbine_id": focus})
     truth = json.loads(json.dumps(fleet.explanation(focus), default=str))
     assert res["primary_contributing_features"] == truth["primary_contributing_features"] and res["risk_index"] == truth["risk_index"]
-    assert res["model_version"].startswith("rotoriq-") and res["residual"] == truth["residual"]
+    assert res["model_version"].startswith(("forewind-", "rotoriq-")) and res["residual"] == truth["residual"]
 
 
 def test_mock_transport_category_maintenance_optimisation(c, fake):

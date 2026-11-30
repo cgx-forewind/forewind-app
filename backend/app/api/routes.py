@@ -52,7 +52,7 @@ def _page(items: list, limit: int, offset: int) -> dict:
 # ------------------------------------------------------------------ system
 @api.get("/health", tags=["system"])
 def health():
-    return {"status": "ok", "service": "rotoriq-engine"}
+    return {"status": "ok", "service": "forewind-engine"}
 
 
 @api.get("/readiness", tags=["system"])

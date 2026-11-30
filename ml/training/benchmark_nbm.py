@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ml.common import ARTIFACTS, FARMS, GOLD, NBM_FEATURES, ROOT, SEED  # noqa: E402
 from ml.training.lib import dump, regression_metrics  # noqa: E402
 
-N_JOBS = int(__import__('os').environ.get('ROTORIQ_N_JOBS', 6))
+N_JOBS = int(__import__('os').environ.get('FOREWIND_N_JOBS', 6))
 CAP = 150_000
 MIN_VAL_GAIN, MIN_CV_GAIN = 0.03, 0.02
 XGB_BASE = dict(learning_rate=0.05, subsample=0.8, colsample_bytree=0.8, random_state=SEED, tree_method="hist", n_jobs=N_JOBS, objective="reg:squarederror")
