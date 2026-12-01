@@ -30,6 +30,12 @@ env:
   # container default (UTC) the windows and their figures would sit one hour away from the local run.
   - name: TZ
     value: Europe/Berlin
+  # Runtime data (models, advisory detector, replay pack, dataset manifests) is read from this Unity Catalog volume at
+  # start (uploaded by `python scripts/databricks_native.py --steps runtime`). The app's service principal needs
+  # USE CATALOG, USE SCHEMA and READ VOLUME; without them the app runs on the identical files shipped in the repo and
+  # /api/readiness -> runtime_data says why.
+  - name: FOREWIND_UC_VOLUME
+    value: /Volumes/team_skf/forewind/raw
   # Operational storage. Default: SQLite on the app's local disk — no paid resource, but NOT persistent (state and
   # audit log are lost on restart / redeploy). For Lakebase: attach the database resource in databricks.yml, then
   # uncomment the next lines (LAKEBASE_INSTANCE = the instance name; PGHOST/PGUSER/... are injected by the platform).

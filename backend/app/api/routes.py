@@ -15,7 +15,7 @@ from ..intelligence import llm_agent
 from ..intelligence import maintenance_optimizer as opt
 from ..intelligence import orchestrator as orch
 from ..schemas import models as m
-from ..services import demo, finance, fleet, reports, snapshot, tasks
+from ..services import demo, finance, fleet, reports, snapshot, tasks, uc_data
 from ..services.auth import User, current_user, require
 from ..services.replay import DATA_SOURCE, replay
 
@@ -64,7 +64,7 @@ def readiness(response: Response):
             "llm_configured": settings.llm_configured, "auth_mode": settings.auth_mode,
             "operations_mode": settings.operations_mode, "human_dispatch_authorization": settings.human_dispatch_authorization,
             "general_detector": {"available": bool(replay.general), "model_version": replay.general_version, "reason": replay.general_error, "role": "advisory only"},
-            "storage": db.storage_info()}
+            "storage": db.storage_info(), "runtime_data": uc_data.STATUS}
 
 
 @api.get("/assumptions", tags=["system"])

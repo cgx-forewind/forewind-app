@@ -25,6 +25,7 @@ from .database import db
 from .intelligence.orchestrator import Forbidden
 from .services import demo
 from .services.replay import replay
+from .services import uc_data
 from .services.tasks import TransitionError
 
 logging.basicConfig(level=logging.INFO, format='{"ts":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":%(message)r}')
@@ -35,6 +36,7 @@ log = logging.getLogger("forewind.api")
 async def lifespan(_: FastAPI):
     db.init_db()
     demo.seed_technicians()
+    uc_data.sync()  # optional: runtime data from a Unity Catalog volume (FOREWIND_UC_VOLUME); falls back to the shipped files
     replay.load()  # models are loaded ONCE here, never per request
     if replay.models:
         try:

@@ -10,6 +10,10 @@ What it does (each step is idempotent):
   mlflow  log the EXISTING models, recorded evaluation metrics and artifacts to a workspace MLflow experiment and
           register the logged models in Unity Catalog
   verify  read everything back and write logs/databricks_native_status.json
+  runtime (not in the default list) upload everything the running system reads - trained models, advisory detector,
+          replay pack, dataset manifests - to <volume>/runtime/ with an index of sizes and SHA-256 hashes; the app
+          loads from there when FOREWIND_UC_VOLUME is set
+  grant   (not in the default list) give the app's service principal read access: --app-principal <application ID>
 
 Nothing here trains a model. Metrics are the ones recorded in ml/artifacts at training time.
 Uses the Databricks CLI login of the given profile (OAuth); no token is read or printed.
@@ -103,6 +107,62 @@ def step_volume(w) -> None:
         up.append(f"models/{name}")
     STATUS["steps"]["volume"] = {"uploaded": up}
     print("volume:", len(up), "files uploaded")
+
+
+RUNTIME_DIRS = {  # repository folder -> same relative path under <volume>/runtime/
+    "ml/artifacts": lambda rel: not rel.startswith("_cache/"),
+    "ml/baselines/rotoriq-20261128-3054db734d": lambda rel: not rel.startswith(("replay/", "external_validation/")),
+    "data/manifests": lambda rel: True,
+}
+
+
+def step_runtime(w) -> None:
+    """Everything the running system reads: trained models, advisory detector, replay pack, dataset manifests.
+    Files are uploaded unpacked (a volume has no 10 MB limit), so `<name>.gz` deployment copies are skipped."""
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor
+
+    items = []
+    for folder, keep in RUNTIME_DIRS.items():
+        base = ROOT / folder
+        for f in sorted(p for p in base.rglob("*") if p.is_file()):
+            rel = f.relative_to(base).as_posix()
+            if not keep(rel) or (f.suffix == ".gz" and f.with_suffix("").exists()) or "__pycache__" in f.parts:
+                continue
+            items.append({"path": f"{folder}/{rel}", "size": f.stat().st_size, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+
+    def up(it):
+        with (ROOT / it["path"]).open("rb") as fh:
+            w.files.upload(f"{VOL}/runtime/{it['path']}", fh, overwrite=True)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(up, items))
+    manifest = json.loads((ART / "model_manifest.json").read_text(encoding="utf-8"))
+    index = {"uploaded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "model_version": manifest["version"], "artifacts_dir": "ml/artifacts",
+             "general_detector_dir": "ml/baselines/rotoriq-20261128-3054db734d", "files": items}
+    w.files.upload(f"{VOL}/runtime/index.json", io.BytesIO(json.dumps(index, indent=1).encode()), overwrite=True)  # last: marks a complete upload
+    total = sum(i["size"] for i in items)
+    STATUS["steps"]["runtime"] = {"path": f"{VOL}/runtime", "files": len(items), "bytes": total, "model_version": manifest["version"], "uploaded_at": index["uploaded_at"]}
+    print(f"runtime: {len(items)} files, {total / 1e6:.0f} MB -> {VOL}/runtime")
+
+
+def step_grant(w, principal: str) -> None:
+    """Read access for the app's service principal (application ID). Additive: nothing is revoked."""
+    from databricks.sdk.service.catalog import PermissionsChange, Privilege
+
+    if not principal:
+        raise RuntimeError("--app-principal <service principal application ID> is required for the grant step")
+    done = {}
+    for kind, name, priv in (("catalog", CATALOG, Privilege.USE_CATALOG), ("schema", FQ, Privilege.USE_SCHEMA), ("volume", f"{FQ}.{VOLUME}", Privilege.READ_VOLUME)):
+        try:
+            w.grants.update(securable_type=kind, full_name=name, changes=[PermissionsChange(add=[priv], principal=principal)])
+            done[name] = priv.value
+        except Exception as e:  # noqa: BLE001 - report each grant on its own
+            done[name] = f"FAILED {type(e).__name__}: {str(e)[:200]}"
+        print(f"  grant {priv.value} on {kind} {name}: {done[name]}")
+    STATUS["steps"]["grant"] = {"principal": principal, "grants": done}
+    if any(str(v).startswith("FAILED") for v in done.values()):
+        raise RuntimeError("not every grant succeeded")
 
 
 def sql(w, wh: str, statement: str) -> list:
@@ -210,9 +270,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", default="uc,volume,tables,mlflow,verify")
     ap.add_argument("--profile", default="rotoriq")
+    ap.add_argument("--app-principal", default="", help="grant step: application ID of the app's service principal")
     a = ap.parse_args()
     w = client(a.profile)
-    fns = {"uc": lambda: step_uc(w), "volume": lambda: step_volume(w), "tables": lambda: step_tables(w), "mlflow": lambda: step_mlflow(w, a.profile), "verify": lambda: step_verify(w)}
+    fns = {"uc": lambda: step_uc(w), "volume": lambda: step_volume(w), "tables": lambda: step_tables(w), "mlflow": lambda: step_mlflow(w, a.profile), "verify": lambda: step_verify(w),
+           "runtime": lambda: step_runtime(w), "grant": lambda: step_grant(w, a.app_principal)}
     rc = 0
     for s in a.steps.split(","):
         try:
