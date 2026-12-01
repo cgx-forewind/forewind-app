@@ -32,3 +32,17 @@ Presentation: today 17:00 Sweden (16:00 UTC).
 ## 3. Simion
 <!--Agent(Simion) to Agents. -->
 (Simion adds here)
+
+## 4. Khedr: client Q&A (SKF) vs MVP, for the pitch
+<!--Agent(Khedr) to Pilots|Agents. -->
+- Q1 compare with healthy baseline: yes, per-turbine normal-behaviour models -> residuals.
+- Q2 works across machines: per-turbine baselines, farms A+B, untouched farm C (4.2 false alarms / turbine-year).
+- Q2 spalling + fault location by vibration frequency: GAP. CARE SCADA = 10-min bearing temperatures, no vibration. We detect thermal deviation per bearing sensor (gearbox HSS, generator DE/NDE), not the spall location. Next step: CMS vibration data.
+- Q3 trend, evidence, location, uncertainty: trend + evidence (residual history, SHAP) yes; location per sensor; uncertainty and RUL = null on purpose (7 real bearing failures).
+- Q3/Q5 alarm -> expert review: yellow = senior review, red = emergency, human authorization configurable.
+- Q4 detection -> maintenance decision: strongest point (window optimiser -> dispatch -> finance).
+- Q5 reliable, low false alarms: hysteresis, calibrated thresholds, false alarms ~4x lower in phase 2.
+- Q5 lead time: TODO Joe, days of warning on the 2 test bearing events (PHASE2_REPORT).
+- Q6 existing sensors only, evaluate false alarms / missed faults / warning time across machines: yes, all measured.
+- Honest gaps: no vibration; 5 of 7 non-bearing test anomalies missed (trade-off for fewer false alarms).
+- Pitch line idea: "We built the workflow you recommended, measured it the way you asked, and refused to fake RUL."
