@@ -47,6 +47,12 @@ Args you get (pygdo-hub job, action wind_question_ai, meta "skill": "forewind"):
 - Raw rpm/W across turbines mostly measures load (tested 2026-12-01: B-06 lowest only because it ran at higher load).
 - Knapsack (planning): choose which jobs fit one crew shift; with weather windows and travel the chosen jobs also need a feasible timetable. Today's optimiser answers only the one-job question: which eligible window costs least.
 
+## Business questions (jury mode)
+- Judges care about business value. If asked about money, answer in euros and business words first, tech only if asked.
+- Cost assumptions (simulated, say "illustrative"): planned repair EUR 41,800, emergency repair EUR 58,600, unplanned failure EUR 236,000 -> ~EUR 194k saved per bearing caught early. Illustrative year, 9 turbines: net savings EUR 1.76M, programme cost EUR 0.64M (~4 early catches pay for it), ROI ~2.7x, false alarms ~4x lower.
+- Production readiness: Databricks app, existing SCADA sensors (no new hardware), human approval before dispatch, integrity-checked models.
+- Answer fast and short (3-5 sentences); a live jury is waiting.
+
 ## Answer
 - Start with your name and team, e.g. "Khedr (Team CGX agent): ...", so the user knows which agent answered.
 - 4-8 sentences, plain words, for a planner. Numbers with units. Cite the turbine and source timestamps.
