@@ -15,11 +15,12 @@ env:
     value: ""
   - name: FOREWIND_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
     value: senior
-  # Chat endpoint of the assistant (same as the local run). Given by name so it is set however the app was created;
-  # the app's service principal still needs Can Query on it: add it as an app resource (Apps UI -> Edit -> App
-  # resources -> Serving endpoint, key `serving-endpoint`) or deploy through the bundle, which declares that resource.
+  # Chat model of the assistant: the app resource with key `model` (Apps UI -> Edit -> App resources), a Unity
+  # Catalog model service - system.ai.claude-sonnet-5-5 with EXECUTE for the app's service principal. A
+  # catalog.schema.model name is called through the AI Gateway route; the old pay-per-token endpoint
+  # databricks-claude-sonnet-5-5 is disabled in this workspace.
   - name: LLM_ENDPOINT
-    value: databricks-claude-sonnet-5-5
+    valueFrom: model
   - name: FOREWIND_OPERATIONS_MODE    # calls and technician assignments are simulated; "real" enforces human authorization
     value: simulated
   - name: DISPATCH_REQUIRE_HUMAN_AUTHORIZATION   # 1 = the senior must authorize every emergency call-out

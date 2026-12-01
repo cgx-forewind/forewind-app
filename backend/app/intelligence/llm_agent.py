@@ -474,8 +474,14 @@ def _llm(messages: list, tools: list, deadline: float | None = None) -> dict:
     """One chat-completions round trip (OpenAI-compatible Databricks serving endpoint). Returns the assistant message.
     Raises LLMError (secret-free) on timeout, transport error, HTTP error or a response that is not a chat completion."""
     base = _base_url()
-    url = f"{base}/serving-endpoints/{quote(settings.llm_endpoint, safe='')}/invocations"
     body: dict = {"messages": messages, "max_tokens": settings.llm_max_tokens}
+    if re.fullmatch(r"[\w-]+\.[\w-]+\.[\w.-]+", settings.llm_endpoint):
+        # a Unity Catalog model service (catalog.schema.model, e.g. system.ai.claude-sonnet-5-5): served by the
+        # AI Gateway chat-completions route, with the model named in the body
+        url = f"{base}/ai-gateway/mlflow/v1/chat/completions"
+        body["model"] = settings.llm_endpoint
+    else:
+        url = f"{base}/serving-endpoints/{quote(settings.llm_endpoint, safe='')}/invocations"
     # some served models reject sampling parameters: LLM_TEMPERATURE= (empty) omits it, and a 400 naming the
     # parameter drops it for the rest of the process (see below)
     if settings.llm_temperature != "" and settings.llm_endpoint not in _no_temperature:

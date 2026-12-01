@@ -13,8 +13,8 @@ variables:
   schema: { default: forewind, description: Schema for Bronze/Silver/Gold tables and the registered models (training job only) }
   volume: { default: raw, description: UC Volume that holds the downloaded datasets (training job only) }
   llm_endpoint:
-    default: databricks-claude-sonnet-5-5
-    description: Approved chat serving endpoint with function calling (Foundation Model API or AI Gateway route)
+    default: system.ai.claude-sonnet-5-5
+    description: Chat model with function calling - a Unity Catalog model service (catalog.schema.model), called through AI Gateway
 
 # Bundle sync honours .gitignore, which excludes model binaries and the frontend build; `include` brings them back.
 # Databricks Apps rejects any file over 10 MB: the three larger model files ship gzip-compressed
@@ -57,7 +57,7 @@ targets:
     mode: development
     default: true
     variables:
-      llm_endpoint: databricks-claude-sonnet-5-5
+      llm_endpoint: system.ai.claude-sonnet-5-5
       catalog: team_skf
 
 resources:
@@ -93,12 +93,14 @@ resources:
       description: Forewind predictive-maintenance engine + web app (Team CGX)
       source_code_path: .
       resources:
-        # app.yaml reads this through `valueFrom: serving-endpoint`; grants the app's service principal Can Query
-        - name: serving-endpoint
-          description: Chat endpoint used by the Forewind assistant (tool calling)
-          serving_endpoint:
-            name: ${var.llm_endpoint}
-            permission: CAN_QUERY
+        # app.yaml reads this through `valueFrom: model`; grants the app's service principal EXECUTE on the
+        # Unity Catalog model service (same resource as on the app forewind1)
+        - name: model
+          description: Chat model used by the Forewind assistant (tool calling)
+          uc_securable:
+            securable_full_name: ${var.llm_endpoint}
+            securable_type: MODEL_SERVICE
+            permission: EXECUTE
         # OPT-IN, PAID: Lakebase for persistent operational state. Requires an existing database instance and
         # explicit authorization. Uncomment, set the instance name, and enable FOREWIND_STORAGE in app.yaml.
         # - name: database
