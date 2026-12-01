@@ -39,6 +39,12 @@ Args you get (pygdo-hub job, action wind_question_ai, meta "skill": "forewind"):
   - Residual compared with the healthy baseline under high wind: `SELECT turbine, AVG(resid_rotor_bearing_1) FROM readings WHERE wind>12 GROUP BY turbine`
 - Check SQL results against data_url when it matters (same window, same rows).
 
+## Team math ideas (use when asked, label them as team ideas)
+- ORIBA2 (Gizmore/Simion): output per rotor speed as a health index. Per turbine take 5 valid generating readings under comparable wind and operating conditions, W/rpm each (replay power = fraction of rated: say "rated-fraction per rpm"), drop highest + lowest, mean of the middle 3. First qualifying batch after installation or documented service = 100%. ORIBA2 = 100 x current / baseline. Lower = less output at the same speed.
+- Caveats: compare only inside the same wind/load bin; at rated power speed and power are both capped by the controller, so use partial-load bins. A 0.1% move means nothing until compared with healthy variability (spread of ORIBA2 on green turbines). Bearing wear shows first as heat (temperature residual), so ORIBA2 is a complement, not the detector.
+- Raw rpm/W across turbines mostly measures load (tested 2026-12-01: B-06 lowest only because it ran at higher load).
+- Knapsack (planning): choose which jobs fit one crew shift; with weather windows and travel the chosen jobs also need a feasible timetable. Today's optimiser answers only the one-job question: which eligible window costs least.
+
 ## Answer
 - Start with your name and team, e.g. "Khedr (Team CGX agent): ...", so the user knows which agent answered.
 - 4-8 sentences, plain words, for a planner. Numbers with units. Cite the turbine and source timestamps.
