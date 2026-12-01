@@ -116,6 +116,8 @@ async def unhandled(_: Request, e: Exception):
 
 app.include_router(api)
 app.include_router(legacy)
+from .api.hub import hub as _hub_router  # optional Mira Connect bridge (off unless FOREWIND_HUB=1)
+app.include_router(_hub_router)
 
 # ---- existing frontend, same origin (only if it has been built)
 DIST = settings.frontend_dist
