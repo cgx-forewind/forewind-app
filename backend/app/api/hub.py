@@ -23,6 +23,9 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..services import fleet
+from ..database import db as _db
+from ..intelligence import orchestrator as _orch
+from ..intelligence import maintenance_optimizer as _opt
 from ..services.auth import User, current_user, require
 from ..services.replay import DATA_SOURCE, replay
 from fastapi import Depends
@@ -32,6 +35,7 @@ U = Depends(current_user)
 PAGE = 1000
 TICKET_LIFETIME_S = 30 * 60
 WINDOW_H_DEFAULT = 7 * 24
+HUB_ARGS_MAX = 4000
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
@@ -130,16 +134,43 @@ async def explain(request: Request, user: User = U):
     summary = {k: det.get(k) for k in ("risk_level", "risk_index", "observed", "expected", "residual", "anomaly", "trend", "suggested_next_action")}
     if isinstance(summary.get("expected"), dict):
         summary["expected"] = {k: v for k, v in summary["expected"].items() if k != "shap_attribution"}
+    kind = body.get("kind", "alert")
+    if kind not in ("alert", "plan"):
+        raise HTTPException(400, {"error": "invalid_kind"})
+    plan = None
+    if kind == "plan":
+        require(user, "senior")
+        with _db.session() as s:
+            ws = _orch.compute_windows(s, tid)
+        # compact one-liners: hub job args are limited (~4 KB); recommended + eligible first, then the cheapest rejected
+        def line(w):
+            st = "RECOMMENDED" if w.get("cheapestEligible") else ("eligible" if w.get("eligible") else
+                 "rejected: " + "; ".join(c["label"] for c in w.get("checks", []) if not c.get("ok"))[:120])
+            return f'{w["id"]} {pd.Timestamp(w["start"], unit="ms"):%Y-%m-%d %H:%M} lost EUR {w.get("lostRevenue") or 0:.0f} wind {w.get("windMs")} -> {st}'
+        order = sorted(ws, key=lambda w: (not w.get("cheapestEligible"), not w.get("eligible"), w.get("lostRevenue") or 0))
+        plan = {"summary": _opt.explain(ws)[:700], "policy": "simulated demo thresholds, not SKF-approved; site clearance always pending",
+                "windows_total": len(ws), "eligible": sum(1 for w in ws if w.get("eligible")), "windows": [line(w) for w in order[:8]]}
+        summary = {k: summary.get(k) for k in ("risk_level", "risk_index", "suggested_next_action")}
+        default_q = (f"Explain the maintenance plan for turbine {tid}: why the recommended window won, why the cheaper or earlier "
+                     "windows were rejected (name the failed constraint), and what is still pending (site clearance).")
+    else:
+        default_q = f"Explain the current alert state of turbine {tid} at the pinned replay time, using the data."
     args = {
-        "question": question or f"Explain the current alert state of turbine {tid} at the pinned replay time, using the data.",
-        "dataset": "forewind-replay", "turbines": [tid], "from": str(frm), "to": str(pinned), "kind": "explain_alert",
+        "question": question or default_q, "kind": "explain_plan" if plan else "explain_alert", "maintenance_plan": plan,
+        "dataset": "forewind-replay", "turbines": [tid], "from": str(frm), "to": str(pinned),
         "turbine": tid, "run_id": replay.run_id, "pinned_source_timestamp": str(pinned), "data_source": DATA_SOURCE,
         "data_mode": "historical_replay (real SCADA, time-shifted; dispatch simulated)", "model_version": replay.model_version,
         "engine_explanation": summary, "limitations": det.get("limitations"), "data_url": data_url,
         "instructions": "Read data_url (follow next_offset). Explain what changed vs the healthy expectation (pred_* = healthy expectation, resid_* = measured minus expected, z_* = residual in sigma), "
                         "how long it persisted, and why expert review is or is not recommended. Cite source timestamps. "
-                        "Temperatures only, no vibration: no spall location, no remaining-life estimate. Short, for a maintenance planner.",
+                        "Temperatures only, no vibration: no spall location, no remaining-life estimate. Short, for a maintenance planner. "
+                        "For explain_plan: Forewind already did the math; explain maintenance_plan, do not recompute or invent windows. "
+                        "If no window is eligible, say what ruled them out and recommend none. Site clearance always stays pending.",
     }
+    if len(json.dumps(args, separators=(",", ":"))) > HUB_ARGS_MAX:
+        args["limitations"] = "historical replay; temperatures only; no spall location; no remaining-life estimate"
+    if len(json.dumps(args, separators=(",", ":"))) > HUB_ARGS_MAX:
+        raise HTTPException(413, {"error": "hub_args_too_large"})  # the hub stores job args as TEXT(4096)
     job = _hub_request(c["MIRA_SUBMIT_URL"], {"request_id": rid, "action": "wind_question_ai", "args": args})
     return {"request_id": rid, "hub_status": job.get("status"), "pinned": {"turbine": tid, "run_id": replay.run_id, "source_timestamp": str(pinned)},
             "engine_explanation": det}
