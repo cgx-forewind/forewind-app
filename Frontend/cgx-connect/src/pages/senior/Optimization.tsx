@@ -3,6 +3,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContai
 import { CalendarClock, CheckCircle2, ShieldAlert, ThumbsDown, ThumbsUp, Trophy, XCircle, Wind, Zap, Users, Sparkles } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { AiExplain, EmptyState, KpiCard, PageHeader, SimTag } from "@/components/common/bits";
+import { HubExplain } from "@/components/common/HubExplain";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -150,6 +151,7 @@ export default function Optimization() {
       </Card>
 
       <AiExplain title="Why this recommendation"><p>The engine evaluated {windows.length} windows. The cheapest overall ({eur(Math.min(...windows.map((w) => w.lostRevenue)))}) is {windows.find((w) => w.lostRevenue === Math.min(...windows.map((x) => x.lostRevenue)))?.eligible ? "eligible" : "rejected because it fails a safety constraint"}. Among eligible windows, {best ? `${fmtDate(best.start)} has the lowest expected lost revenue while keeping ${best.safetyMarginH} h before the ${policy ? "service-by policy deadline" : "lower-bound failure date"}.` : "none satisfies all constraints."} {num(windows[0].checks.length, 0)} checks are applied per window{isLive ? " (simulated demo limits; wind = hindcast from the dataset or labelled synthetic; prices synthetic)" : ""}; no window is shown as safe until on-site clearance is confirmed.</p></AiExplain>
+      {isLive && sc.turbineId && <HubExplain turbine={sc.turbineId} kind="plan" />}
       <Sparkles className="hidden" />
 
       <Dialog open={rej} onOpenChange={setRej}>

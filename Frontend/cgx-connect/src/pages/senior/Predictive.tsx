@@ -14,6 +14,7 @@ import { api } from "@/services/api";
 import { useAsync } from "@/hooks/useAsync";
 import { RESIDUAL_SIGMA, degToRisk, degToRul } from "@/engine/telemetry";
 import { tokens } from "@/lib/tokens";
+import { HubExplain } from "@/components/common/HubExplain";
 
 export default function Predictive() {
   const fleet = useStore((s) => s.fleet);
@@ -95,6 +96,7 @@ export default function Predictive() {
       </div>
 
       <AiExplain title="Technical explanation"><p>{p.explanation.join(" ")}</p></AiExplain>
+      {isLive && t.risk !== "green" && <HubExplain turbine={sel} kind="alert" />}
 
       {isLive && (
         <Card data-testid="general-advisories">
