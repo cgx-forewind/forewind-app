@@ -67,7 +67,9 @@ def start(scenario_id: str) -> dict:
         with db.session() as s:
             orch.event(s, 1, "Replay started — monitoring", "done",
                        f"Historical replay of CARE event {st['event_id']} ({st['care_description'] or 'normal operation'}), turbine {st['focus_turbine_id']}. "
-                       f"Models {st['model_version']} scored the scenario in {st['inference_seconds']} s.", [("Source start", st["source_start"]), ("Partition", st["partition"])], actor="system")
+                       f"Models {st['model_version']} scored the scenario in {st['inference_seconds']} s."
+                       + (f" The replay starts at a configured point inside the event window (which begins {st['source_window_start']}); earlier alert episodes of this event are not replayed."
+                          if st.get("configured_start") else ""), [("Source start", st["source_start"]), ("Partition", st["partition"])], actor="system")
         # alerts that are already active at the first cursor position
         init = [{"turbine_id": t, "ts": replay.cursor, "from": "green", "to": {1: "yellow", 2: "red"}[int(r["level"])], "risk_index": float(r["risk_index"]) if r["risk_index"] == r["risk_index"] else None}
                 for t in replay.turbines() if (r := replay.latest(t)) is not None and int(r["level"]) >= 1]

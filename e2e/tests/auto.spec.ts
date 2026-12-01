@@ -244,6 +244,145 @@ test("Auto: red runs emergency dispatch (decline → next candidate accepts) →
   expect(w.errors, w.errors.join("\n")).toEqual([]);
 });
 
+/** Click-through mode: waits until the panel offers `label` as the next step, then presses "Next step". */
+async function nextStep(page: Page, label: RegExp) {
+  const panel = page.getByRole("region", { name: "Demo controls" });
+  await expect(panel.getByText(label)).toBeVisible({ timeout: 90_000 });
+  await panel.getByRole("button", { name: "Next step" }).click();
+}
+
+test("click-through: Auto: yellow sends the same steps only on 'Next step' and never switches the view itself", async ({ page }) => {
+  test.setTimeout(240_000);
+  test.skip(!!(await scenarioAvailable(page, "yellow")), "yellow replay unavailable");
+  const w = watch(page);
+  await page.goto("/#/senior/predictive");
+  const panel = await openPanel(page);
+  await panel.getByRole("switch", { name: /Click through the Auto runs/ }).click();
+  await panel.getByRole("button", { name: "Auto: yellow", exact: true }).click();
+
+  // the first step runs with the click; then nothing happens until the presenter presses Next
+  await expect(panel.getByText(/Next: Replay 24 h of the anomaly event/)).toBeVisible({ timeout: 60_000 });
+  await expect(panel).toContainText("step 2 of 7");
+  await page.waitForTimeout(7_000);
+  expect(w.sent()).toEqual(['/demo/start {"scenario_id":"healthy"}']);
+  await expect(page).toHaveURL(/#\/senior\/predictive/);
+  for (const name of ["Auto: yellow", "+6 h", "Accept"]) await expect(panel.getByRole("button", { name, exact: true })).toBeDisabled();
+
+  await nextStep(page, /Next: Replay 24 h/);
+  await nextStep(page, /Next: Advance until the model raises yellow/);
+  await nextStep(page, /Next: Display optimized windows/);
+  await expect(panel.getByText(/Next: Senior approves the plan/)).toBeVisible({ timeout: 90_000 });
+  expect((await snap(page)).approval).toBe("pending");
+  expect(await tasks(page)).toEqual([]);
+  await expect(panel.getByRole("button", { name: "Senior · Optimization" })).toBeVisible(); // suggestion only
+  await expect(page).toHaveURL(/#\/senior\/predictive/);
+
+  // the presenter switches to the technician themself; the approval is then played by the demo control (simulated senior)
+  await page.evaluate(() => { window.location.hash = "#/tech/task"; });
+  await expect(page.getByText("No task assigned")).toBeVisible({ timeout: 20_000 });
+  await nextStep(page, /Next: Senior approves the plan/);
+  await expect(page.getByRole("button", { name: "Accept" }).first()).toBeVisible({ timeout: 30_000 }); // the offer reaches the open technician page
+  // the showcase start point gives the optimiser a real choice: several eligible windows, the cheapest far below the dearest
+  const el = (await snap(page)).windows.filter((x: Json) => x.eligible).map((x: Json) => x.lostRevenue as number);
+  expect(el.length).toBeGreaterThanOrEqual(5);
+  expect(Math.min(...el) * 10).toBeLessThan(Math.max(...el));
+
+  // with the panel closed the next step stays one click away
+  await panel.getByRole("button", { name: "Close demo controls" }).click();
+  await page.getByRole("button", { name: /Next: Technician accepts and travels/ }).click();
+  await expect.poll(async () => (await snap(page)).assignment?.status, { timeout: 30_000 }).toBe("travelling");
+  await openPanel(page);
+  await nextStep(page, /Next: Arrival, safety clearance, completion/);
+  await expect(panel.getByText("Scenario complete")).toBeVisible({ timeout: 60_000 });
+  await panel.getByRole("button", { name: "Executive · Financial" }).click(); // the suggested view opens only on request
+  await expect(page).toHaveURL(/#\/exec\/financial/);
+  await panel.getByRole("button", { name: "Finish" }).click();
+  await expect(panel.getByRole("button", { name: "Stop auto-run" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Auto: yellow", exact: true })).toBeEnabled();
+
+  const sent = w.sent().filter((x) => !x.startsWith("/engine/notices")); // opening a page may mark notices read
+  const order = ['/demo/start {"scenario_id":"healthy"}', '/demo/start {"scenario_id":"yellow"}', '/demo/advance {"hours":24}', '/demo/advance {"until":"yellow"}',
+    '/demo/advance {"simulate":"approve"}', '/demo/advance {"simulate":"tech_accept"}', '/demo/advance {"simulate":"tech_travel"}', '/demo/advance {"simulate":"tech_arrive"}',
+    '/demo/advance {"simulate":"tech_clear"}', '/demo/advance {"simulate":"tech_start"}', '/demo/advance {"simulate":"tech_complete"}'];
+  expect(sent.map((x) => order.find((o) => x.startsWith(o)) ?? x), sent.join(" | ")).toEqual(order);
+  expect(w.failed(), JSON.stringify(w.failed())).toEqual([]);
+  const s = await expectRolesInSync(page, "click-through yellow finished");
+  expect(s.scenario.phase).toBe("completed");
+  expect((await tasks(page)).length).toBe(1);
+  expect(w.errors, w.errors.join("\n")).toEqual([]);
+});
+
+test("click-through: steps done by hand in the app advance the run without 'Next step'", async ({ page }) => {
+  test.setTimeout(240_000);
+  test.skip(!!(await scenarioAvailable(page, "yellow")), "yellow replay unavailable");
+  const w = watch(page);
+  await page.goto("/#/senior/dashboard");
+  const panel = await openPanel(page);
+  await panel.getByRole("switch", { name: /Click through the Auto runs/ }).click();
+  await panel.getByRole("button", { name: "Auto: yellow", exact: true }).click();
+  await nextStep(page, /Next: Replay 24 h/);
+  await nextStep(page, /Next: Advance until the model raises yellow/);
+  await nextStep(page, /Next: Display optimized windows/);
+  await expect(panel.getByText(/Next: Senior approves the plan/)).toBeVisible({ timeout: 90_000 });
+
+  // the senior approves on the Optimization page → the panel moves to the dispatch step by itself
+  expect((await post(page, "/engine/plans/approve", { windowId: (await snap(page)).selectedWindowId })).status()).toBe(204);
+  await expect(panel.getByText(/Next: Technician accepts and travels/)).toBeVisible({ timeout: 30_000 });
+  // the technician accepts and sets off in the Technician view → the panel moves to the completion step by itself
+  await panel.getByRole("button", { name: "Technician · Task" }).click();
+  await page.getByRole("button", { name: "Accept", exact: true }).and(page.locator(":enabled")).click(); // the task's button, not the panel's locked "Accept"
+  await page.getByRole("button", { name: /Mark as travelling/ }).click();
+  await expect(panel.getByText(/Next: Arrival, safety clearance, completion/)).toBeVisible({ timeout: 30_000 });
+  await nextStep(page, /Next: Arrival, safety clearance, completion/);
+  await expect(panel.getByText("Scenario complete")).toBeVisible({ timeout: 60_000 });
+  const sent = w.sent().filter((x) => x.startsWith("/demo/advance") && x.includes("simulate"));
+  expect(sent.map((x) => x.replace(/.*"simulate":"(\w+)".*/, "$1")), sent.join(" | ")).toEqual(["tech_arrive", "tech_clear", "tech_start", "tech_complete"]);
+  expect(w.failed(), JSON.stringify(w.failed())).toEqual([]);
+  expect((await tasks(page)).length).toBe(1);
+});
+
+test("click-through: Auto: red — the presenter answers the call in the technician view; the run skips that step and Stop ends a waiting run", async ({ page }) => {
+  test.setTimeout(240_000);
+  test.skip(!!(await scenarioAvailable(page, "red")), "red replay unavailable");
+  const w = watch(page);
+  await page.goto("/#/senior/engine");
+  const panel = await openPanel(page);
+  await panel.getByRole("switch", { name: /Click through the Auto runs/ }).click();
+
+  // Stop while the run waits for a click: nothing more is sent and the controls unlock
+  await panel.getByRole("button", { name: "Auto: red", exact: true }).click();
+  await expect(panel.getByText(/Next: Advance until the model raises red/)).toBeVisible({ timeout: 60_000 });
+  await panel.getByRole("button", { name: "Stop auto-run" }).click();
+  await expect(panel.getByRole("button", { name: "Next step" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Auto: red", exact: true })).toBeEnabled();
+  await page.waitForTimeout(3_000);
+  expect(w.sent()).toEqual(['/demo/start {"scenario_id":"healthy"}']);
+
+  w.reqs.length = 0;
+  await panel.getByRole("button", { name: "Auto: red", exact: true }).click();
+  await nextStep(page, /Next: Advance until the model raises red/);
+  await expect(panel.getByText(/Next: Emergency call: 1st declines, 2nd accepts/)).toBeVisible({ timeout: 90_000 });
+  await expect(page).toHaveURL(/#\/senior\/engine/);
+  await panel.getByRole("button", { name: "Technician · Home" }).click();
+  await page.getByRole("button", { name: "Answer call" }).click(); // by hand, as the technician
+  await expect.poll(async () => (await snap(page)).call?.status, { timeout: 30_000 }).toBe("connected");
+  // answered by hand → the run moves on by itself: no click on "Next step", no second call command
+  await nextStep(page, /Next: Arrival, safety clearance, completion/);
+  await expect(panel.getByText("Scenario complete")).toBeVisible({ timeout: 60_000 });
+  await panel.getByRole("button", { name: "Finish" }).click();
+
+  const sent = w.sent().filter((x) => !x.startsWith("/engine/notices"));
+  const order = ['/demo/start {"scenario_id":"healthy"}', '/demo/start {"scenario_id":"red"}', '/demo/advance {"until":"red"}', "/engine/calls/respond",
+    '/demo/advance {"simulate":"tech_travel"}', '/demo/advance {"simulate":"tech_arrive"}', '/demo/advance {"simulate":"tech_clear"}',
+    '/demo/advance {"simulate":"tech_start"}', '/demo/advance {"simulate":"tech_complete"}'];
+  expect(sent.map((x) => order.find((o) => x.startsWith(o)) ?? x), sent.join(" | ")).toEqual(order);
+  expect(w.failed(), JSON.stringify(w.failed())).toEqual([]);
+  const cs = await calls(page);
+  expect(cs.length).toBe(1);
+  expect(cs[0].attempts.map((a: Json) => a.outcome)).toEqual(["answered"]);
+  expect((await snap(page)).scenario.phase).toBe("completed");
+});
+
 test("manual steps: a yellow alert is not dispatched before approval; double clicks create no duplicates", async ({ page }) => {
   test.setTimeout(240_000);
   test.skip(!!(await scenarioAvailable(page, "yellow")), "yellow replay unavailable");

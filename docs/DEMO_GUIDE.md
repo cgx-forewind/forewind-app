@@ -64,6 +64,20 @@ or **Deterministic engine output (no LLM)**. Finish with Demo panel → **11 Res
 Manual alternative to the Auto runs: Demo panel steps 1–11 in order; **Stop auto-run** ends an Auto run after the
 step in flight.
 
+Presenting it yourself: switch **Click-through** on in the Demo panel before pressing an Auto button. The run sends
+the same steps in the same order, but each one waits for **Next step**, and the view is never switched for you — pick
+the role and page yourself (the panel only suggests where a step is best seen). With the panel closed, a **Next: …**
+button stays next to "Demo mode". Anything you do by hand in the app (approve the plan, answer the call, finish the
+task) is recognised straight away: the run moves on to the following step without a click on **Next step**. The
+setting is remembered in the browser.
+
+Yellow start point: the yellow replay always starts at source time 2024-01-21 18:00 (`FOREWIND_REPLAY_START`), a
+healthy stretch 32 h before the model's alert episode of 2024-01-23 02:20. The week after that alert has near-calm
+days next to windy ones, so *Optimization* shows about ten eligible windows from roughly EUR 20 to EUR 2,000 of lost
+revenue, plus windows rejected for wind, lead time and the service-by deadline. Exact figures move a little with the
+time of day the demo is run, because windows are placed on the real calendar. The model's earlier alert episodes of
+this event (the first on 2024-01-01) are not replayed; set the variable to empty to start at the event window again.
+
 ## Reset and reliability
 
 - **Reset demonstration** (or `POST /api/demo/reset`) restarts the healthy replay, clears alerts, advisories, plans,

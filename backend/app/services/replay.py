@@ -48,6 +48,7 @@ class Replay:
         self.by_turbine: dict[str, pd.DataFrame] = {}
         self.cursor: pd.Timestamp | None = None
         self.start_ts: pd.Timestamp | None = None
+        self.window_start_ts: pd.Timestamp | None = None  # start of the event window; start_ts may be a configured later point
         self.end_ts: pd.Timestamp | None = None
         self.run_id: str = "none"
         self.inference_seconds: float | None = None
@@ -147,6 +148,17 @@ class Replay:
             self.scenario = sc
             self.start_ts = pd.Timestamp(sc["source_window"][0])
             self.end_ts = pd.Timestamp(sc["source_window"][1])
+            self.window_start_ts = self.start_ts
+            want = settings.replay_start.get(scenario_id)
+            if want:  # configured starting point inside the event window (FOREWIND_REPLAY_START); anything else is ignored
+                try:
+                    at = pd.Timestamp(want)
+                except ValueError:
+                    at = None
+                if at is not None and self.start_ts <= at < self.end_ts:
+                    self.start_ts = at
+                else:
+                    log.warning("FOREWIND_REPLAY_START for %s (%r) is not inside the event window %s .. %s - ignored", scenario_id, want, self.start_ts, self.end_ts)
             self.cursor = self.start_ts
             self.run_id = f"{scenario_id}-{int(time.time())}"
             log.info("scenario %s started: %d rows scored in %.2fs", scenario_id, len(scored), self.inference_seconds)
@@ -214,6 +226,7 @@ class Replay:
                 "farm": sc["farm"], "site": sc["site"], "event_id": sc["event_id"], "focus_turbine_id": sc["focus_turbine_id"],
                 "care_label": sc["care_label"], "care_description": sc["care_description"], "partition": sc["partition"],
                 "source_cursor": str(self.cursor), "source_start": str(self.start_ts), "source_end": str(self.end_ts),
+                "source_window_start": str(self.window_start_ts), "configured_start": bool(self.start_ts != self.window_start_ts),
                 "progress": float((self.cursor - self.start_ts) / max(self.end_ts - self.start_ts, pd.Timedelta(minutes=10))),
                 "at_end": bool(self.cursor >= self.end_ts), "time_shift_note": "display time = source time shifted so that the replay cursor is 'now'",
                 "model_version": self.model_version, "inference_seconds": self.inference_seconds,

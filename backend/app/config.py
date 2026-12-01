@@ -128,9 +128,20 @@ class Settings:
 
     site_name: str = field(default_factory=lambda: _s("SITE_NAME", "Forewind — no scenario running"))
 
+    # Where a replay scenario starts inside its event window (source time), "scenario=YYYY-MM-DD HH:MM[,scenario=...]".
+    # Default for the yellow event: a healthy stretch 32 h before the detector's alert episode of 2024-01-23 02:20, whose
+    # following week has near-calm days next to windy ones, so the optimiser has many eligible windows with clearly
+    # different lost revenue. Only the starting point is chosen - the alert is still raised by the model output, and
+    # the detector's earlier alert episodes of the same event are simply not replayed. "" = start of the event window.
+    replay_start_raw: str = field(default_factory=lambda: _s("FOREWIND_REPLAY_START", "yellow=2024-01-21 18:00"))
+
     @property
     def rated_kw(self) -> dict:
         return {k.strip(): float(v) for k, v in (x.split("=") for x in self.rated_kw_raw.split(",") if "=" in x)}
+
+    @property
+    def replay_start(self) -> dict:
+        return {k.strip(): v.strip() for k, v in (x.split("=", 1) for x in self.replay_start_raw.split(",") if "=" in x)}
 
     @property
     def real_operations(self) -> bool:

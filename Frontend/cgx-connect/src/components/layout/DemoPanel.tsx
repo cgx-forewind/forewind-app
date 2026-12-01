@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { PlayCircle, X, Play, RotateCcw, Flame, TriangleAlert, CalendarCheck, ThumbsUp, Truck, Phone, CheckCircle2, Landmark, Activity, WifiOff, Wand2, Square } from "lucide-react";
+import { PlayCircle, X, Play, RotateCcw, Flame, TriangleAlert, CalendarCheck, ThumbsUp, Truck, Phone, CheckCircle2, Landmark, Activity, WifiOff, Wand2, Square, ChevronRight, MousePointerClick } from "lucide-react";
+import type { Role } from "@/types";
 import { useStore, roleHome } from "@/store/useStore";
 import { go } from "@/lib/router";
 import { Button } from "@/components/ui/button";
@@ -11,9 +12,18 @@ import { api } from "@/services/api";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type View = { role: Role; hash: string; name: string };
+type AutoStep = { label: string; ms: number; view?: View; fn?: () => unknown | Promise<unknown>; done?: () => boolean };
+type Pending = { label: string; view?: View; n: number; total: number; busy?: boolean; last?: boolean };
+const MANUAL_KEY = "forewind.demo.clickThrough";
+
 export function DemoPanel() {
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = useState<null | "yellow" | "red">(null);
+  // click-through: the Auto runs send the same commands, but wait for "Next step" and leave the role / page to the presenter
+  const [manual, setManual] = useState(() => { try { return localStorage.getItem(MANUAL_KEY) === "1"; } catch { return false; } });
+  const [pending, setPending] = useState<Pending | null>(null);
+  const next = useRef<null | (() => void)>(null); // resolves the step the click-through run is waiting on
   const stop = useRef(false);
   const runId = useRef(0); // identifies the current auto-run so a stopped run can never resume or clear a newer one
   const s = useStore();
@@ -21,41 +31,107 @@ export function DemoPanel() {
   const adv = async (hours: number) => { try { await api.demoAdvance({ hours }); await s.refresh(); } catch (e) { s.toast({ tone: "critical", title: "Replay", body: (e as Error).message }); } };
   const phase = `${s.scenario.kind === "none" ? "Normal operation" : s.scenario.kind === "yellow" ? "Yellow scenario" : "Red scenario"}${s.scenario.turbineId ? ` · ${s.scenario.turbineId}` : ""} · ${s.scenario.phase}`;
 
+  const show = (v: View) => { s.setRole(v.role); go(v.hash); };
+  const halt = () => { stop.current = true; setAuto(null); setPending(null); const r = next.current; next.current = null; r?.(); };
+  const proceed = () => { const r = next.current; if (!r) return; next.current = null; setPending((p) => p && { ...p, busy: true }); r(); };
+  const toggleManual = (v: boolean) => { setManual(v); try { localStorage.setItem(MANUAL_KEY, v ? "1" : "0"); } catch { /* storage unavailable */ } };
+
   const run = async (kind: "yellow" | "red") => {
     stop.current = false;
     const id = ++runId.current;
     setAuto(kind);
     const st = useStore.getState();
+    const now = useStore.getState; // fresh state: in click-through mode the presenter may have acted in the app meanwhile
     const live = () => !stop.current && runId.current === id;
+    // approval is a senior command; when the presenter is looking at another role the demo control plays the senior (simulated)
+    const approve = async () => {
+      if (!isLive || now().role === "senior") return st.approvePlan();
+      try { await api.demoAdvance({ simulate: "approve" }); await now().refresh(); return true; }
+      catch (e) { st.toast({ tone: "critical", title: "Action failed", body: (e as Error).message }); return false; }
+    };
+    const V = {
+      seniorHome: { role: "senior", hash: roleHome.senior, name: "Senior · Dashboard" },
+      optimization: { role: "senior", hash: "#/senior/optimization", name: "Senior · Optimization" },
+      engine: { role: "senior", hash: "#/senior/engine", name: "Senior · Engine" },
+      techTask: { role: "technician", hash: "#/tech/task", name: "Technician · Task" },
+      techHome: { role: "technician", hash: "#/tech/home", name: "Technician · Home" },
+      financial: { role: "executive", hash: "#/exec/financial", name: "Executive · Financial" },
+      execHome: { role: "executive", hash: roleHome.executive, name: "Executive · Dashboard" },
+    } satisfies Record<string, View>;
+    const completed = () => now().scenario.phase === "completed";
+    const underway = () => completed() || ["travelling", "arrived", "cleared", "in_progress"].includes(now().assignment?.status ?? "");
+    // view = where the automatic run switches to before the step; fn = the command; ms = automatic pause afterwards;
+    // done = already done by hand in the app (click-through mode skips the command instead of sending it twice)
+    const steps: AutoStep[] = kind === "yellow" ? [
+      { label: isLive ? "Start healthy-operation replay" : "Start normal operation", view: V.seniorHome, fn: () => st.startNormal(), ms: 1500 },
+      { label: isLive ? "Replay 24 h of the anomaly event" : "Simulate gradual degradation", fn: () => st.simulateDegradation(), ms: 5200 },
+      { label: isLive ? "Advance until the model raises yellow" : "Trigger yellow alert", fn: () => st.triggerYellow(), ms: 2500 },
+      { label: "Display optimized windows", fn: () => st.showWindows(), ms: 3200 },
+      { label: "", view: V.optimization, ms: 3000 },
+      { label: "Senior approves the plan", fn: approve, ms: 2500, done: () => now().approval === "approved" || !!now().assignment },
+      { label: "Technician accepts and travels (simulated)", view: V.techTask, fn: () => st.simulateDispatch(), ms: 3200, done: underway },
+      { label: "Arrival, safety clearance, completion (simulated)", view: V.engine, fn: () => st.completeMaintenance(), ms: 2800, done: completed },
+      { label: "", view: V.financial, ms: 0 },
+    ] : [
+      { label: isLive ? "Start healthy-operation replay" : "Start normal operation", view: V.engine, fn: () => st.startNormal(), ms: 1200 },
+      { label: isLive ? "Advance until the model raises red" : "Trigger red alert", fn: () => st.triggerRed(), ms: 2500 },
+      { label: "Emergency call: 1st declines, 2nd accepts (simulated)", view: V.techHome, fn: () => st.simulateEmergencyCalls("decline_then_accept"), ms: 7500,
+        done: () => !!now().assignment && now().call?.status !== "ringing" },
+      { label: "", view: V.engine, ms: 3000 },
+      { label: "Arrival, safety clearance, completion (simulated)", fn: () => st.completeMaintenance(), ms: 2500, done: completed },
+      { label: "", view: V.execHome, ms: 0 },
+    ];
     // every step is awaited (live mode: the backend call + snapshot refresh); a failed step ends the run instead of
     // firing the following steps against a state that was never reached
-    const step = async (fn: () => unknown | Promise<unknown>, ms: number) => {
-      if (!live()) return false;
-      if ((await fn()) === false) return false;
-      await sleep(ms);
-      return live();
-    };
-    if (kind === "yellow") {
-      go(roleHome.senior); st.setRole("senior");
-      (await step(() => st.startNormal(), 1500)) &&
-        (await step(() => st.simulateDegradation(), 5200)) &&
-        (await step(() => st.triggerYellow(), 2500)) &&
-        (await step(() => st.showWindows(), 3200)) &&
-        (await step(() => { go("#/senior/optimization"); }, 3000)) &&
-        (await step(() => st.approvePlan(), 2500)) &&
-        (await step(() => { st.setRole("technician"); go("#/tech/task"); return st.simulateDispatch(); }, 3200)) &&
-        (await step(() => { st.setRole("senior"); go("#/senior/engine"); return st.completeMaintenance(); }, 2800)) &&
-        (await step(() => { st.setRole("executive"); go("#/exec/financial"); }, 0));
+    if (!manual) {
+      for (const x of steps) {
+        if (!live()) break;
+        if (x.view) show(x.view);
+        if (x.fn && (await x.fn()) === false) break;
+        await sleep(x.ms);
+      }
     } else {
-      st.setRole("senior"); go("#/senior/engine");
-      (await step(() => st.startNormal(), 1200)) &&
-        (await step(() => st.triggerRed(), 2500)) &&
-        (await step(() => { st.setRole("technician"); go("#/tech/home"); return st.simulateEmergencyCalls("decline_then_accept"); }, 7500)) &&
-        (await step(() => { st.setRole("senior"); go("#/senior/engine"); }, 3000)) &&
-        (await step(() => st.completeMaintenance(), 2500)) &&
-        (await step(() => { st.setRole("executive"); go("#/exec/dashboard"); }, 0));
+      // click-through: same commands in the same order, but each one waits for "Next step" and the view is never switched —
+      // the presenter chooses the role / page; `view` is only offered as a suggestion
+      // a step that the presenter performs by hand in the app (approve, answer the call, work the task) releases the
+      // wait by itself: the run moves on to the following step without a click on "Next step"
+      const wait = (p: Pending, done?: () => boolean) => new Promise<void>((res) => {
+        let unsub = () => {};
+        const finish = () => { unsub(); res(); };
+        next.current = finish;
+        setPending(p);
+        if (!done) return;
+        const check = () => {
+          if (next.current !== finish || !done()) return;
+          next.current = null;
+          setPending((x) => x && { ...x, busy: true });
+          finish();
+        };
+        unsub = useStore.subscribe(check);
+        check();
+      });
+      const total = steps.filter((x) => x.fn).length;
+      let n = 0;
+      let view: View | undefined;
+      let ok = true;
+      for (const x of steps) {
+        if (!live()) break;
+        view = x.view ?? view;
+        if (!x.fn) continue;
+        n++;
+        if (n === 1) setPending({ label: x.label, view, n, total, busy: true }); // the click on "Auto: …" is the first click
+        else await wait({ label: x.label, view, n, total }, x.done);
+        if (!live()) break;
+        if (x.done) {
+          if (isLive) await now().refresh(); // decide on the authoritative state, not on a snapshot from before the presenter's own action
+          if (!live()) break;
+          if (x.done()) continue;
+        }
+        if ((await x.fn()) === false) { ok = false; break; }
+      }
+      if (ok && live()) await wait({ label: "Scenario complete", view, n: total, total, last: true });
     }
-    if (runId.current === id) setAuto(null);
+    if (runId.current === id) { setAuto(null); setPending(null); }
   };
 
   const Step = ({ n, icon, label, onClick, tone = "default" }: { n: number; icon: React.ReactNode; label: string; onClick: () => void; tone?: "default" | "warn" | "crit" }) => (
@@ -65,14 +141,26 @@ export function DemoPanel() {
     </button>
   );
 
+  const nextLabel = pending?.busy ? "Running…" : pending?.last ? "Finish" : "Next step";
+  // a click-through run must stay operable over the full-screen technician call overlay (z-80)
+  const z = auto && pending ? "z-[90]" : "z-40";
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} aria-label="Open demo controls" className="no-print fixed bottom-[4.75rem] left-3 z-40 flex h-10 items-center gap-2 rounded-full bg-navy px-4 text-xs font-semibold text-white shadow-pop transition hover:bg-slate-800 sm:bottom-4 sm:left-4">
-        <PlayCircle className="h-4 w-4" /> Demo mode
-      </button>
+      <div className={cn("no-print fixed bottom-[4.75rem] left-3 flex max-w-[92vw] items-center gap-2 sm:bottom-4 sm:left-4", z)}>
+        <button onClick={() => setOpen(true)} aria-label="Open demo controls" className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-navy px-4 text-xs font-semibold text-white shadow-pop transition hover:bg-slate-800">
+          <PlayCircle className="h-4 w-4" /> Demo mode
+        </button>
+        {/* click-through run with the panel closed: keep the next step one click away without covering the page */}
+        {auto && pending && (
+          <button onClick={proceed} disabled={pending.busy} className="flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-ai px-4 text-xs font-semibold text-white shadow-pop transition hover:bg-[#6d2fd6] disabled:opacity-60">
+            <span className="truncate">{pending.busy ? `Running: ${pending.label}` : pending.last ? "Finish" : `Next: ${pending.label}`}</span>
+            {!pending.busy && <ChevronRight className="h-4 w-4 shrink-0" />}
+          </button>
+        )}
+      </div>
     );
   return (
-    <section aria-label="Demo controls" className="no-print fixed bottom-[4.75rem] left-3 z-40 flex max-h-[78vh] w-[min(92vw,21rem)] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-pop animate-slideUp sm:bottom-4 sm:left-4">
+    <section aria-label="Demo controls" className={cn("no-print fixed bottom-[4.75rem] left-3 flex max-h-[78vh] w-[min(92vw,21rem)] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-pop animate-slideUp sm:bottom-4 sm:left-4", z)}>
       <div className="flex items-center justify-between bg-navy px-4 py-3 text-white">
         <div><p className="text-sm font-semibold">Interactive demo</p><p className="text-[11px] text-white/60">{isLive ? "Historical replay · real sensor data" : "Shared state across all roles"}</p></div>
         <button onClick={() => setOpen(false)} aria-label="Close demo controls" className="rounded-md p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
@@ -94,7 +182,19 @@ export function DemoPanel() {
           <Button size="sm" variant="ai" disabled={!!auto} onClick={() => void run("yellow")}><Wand2 className="h-3.5 w-3.5" /> Auto: yellow</Button>
           <Button size="sm" variant="ai" disabled={!!auto} onClick={() => void run("red")}><Wand2 className="h-3.5 w-3.5" /> Auto: red</Button>
         </div>
-        {auto && <Button size="sm" variant="outline" className="w-full" onClick={() => { stop.current = true; setAuto(null); }}><Square className="h-3 w-3" /> Stop auto-run</Button>}
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+          <label htmlFor="click-through" className="text-sm leading-tight"><MousePointerClick className="mr-1.5 inline h-4 w-4 text-muted" />Click-through<span className="block text-[10px] text-muted">I press Next or do the step myself, and pick the view</span></label>
+          <Switch id="click-through" checked={manual} disabled={!!auto} onCheckedChange={toggleManual} aria-label="Click through the Auto runs step by step" />
+        </div>
+        {auto && pending && (
+          <div className="rounded-lg border border-ai/30 bg-ai-soft p-2.5" aria-live="polite">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-ai-ink">{pending.last ? "Click-through" : `Click-through · step ${pending.n} of ${pending.total}`}</p>
+            <p className="mt-0.5 text-sm font-medium">{pending.busy ? "Running: " : pending.last ? "" : "Next: "}{pending.label}</p>
+            {pending.view && <p className="mt-1 text-[11px] text-muted">Best seen in <button className="font-semibold text-primary underline" onClick={() => show(pending.view!)}>{pending.view.name}</button></p>}
+            <Button size="sm" variant="ai" className="mt-2 w-full" disabled={pending.busy} onClick={proceed}>{nextLabel}{!pending.busy && <ChevronRight className="h-3.5 w-3.5" />}</Button>
+          </div>
+        )}
+        {auto && <Button size="sm" variant="outline" className="w-full" onClick={halt}><Square className="h-3 w-3" /> Stop auto-run</Button>}
         <p className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Normal workflow (yellow)</p>
         <div className="space-y-1.5">
           <Step n={1} icon={<Play className="h-3.5 w-3.5" />} label={isLive ? "Start healthy-operation replay" : "Start normal operation"} onClick={s.startNormal} />
@@ -121,7 +221,7 @@ export function DemoPanel() {
         <div className="space-y-1.5">
           <Step n={9} icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Complete maintenance" onClick={s.completeMaintenance} />
           <Step n={10} icon={<Landmark className="h-3.5 w-3.5" />} label="Show updated executive financials" onClick={() => { s.setRole("executive"); go("#/exec/financial"); }} />
-          <Step n={11} icon={<RotateCcw className="h-3.5 w-3.5" />} label="Reset demonstration" onClick={() => { stop.current = true; setAuto(null); s.reset(); }} />
+          <Step n={11} icon={<RotateCcw className="h-3.5 w-3.5" />} label="Reset demonstration" onClick={() => { halt(); s.reset(); }} />
         </div>
         {!isLive && <div className="flex items-center justify-between rounded-lg border border-line px-3 py-2">
           <label htmlFor="off" className="flex items-center gap-2 text-sm"><WifiOff className="h-4 w-4 text-muted" />Simulate offline</label>
