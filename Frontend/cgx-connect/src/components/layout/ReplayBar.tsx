@@ -21,6 +21,11 @@ export function ReplayBar() {
       if (r.speed) void refresh();
     } catch { /* backend without ticker: hide */ setT(null); }
   };
+  useEffect(() => {  // reserve space so the bar never covers page buttons
+    const m = document.getElementById("main"); const prev = m?.style.paddingBottom ?? "";
+    if (m) m.style.paddingBottom = "5.5rem";
+    return () => { if (m) m.style.paddingBottom = prev; };
+  }, []);
   useEffect(() => {
     void poll();
     timer.current = window.setInterval(() => void poll(), 1000);
@@ -38,17 +43,17 @@ export function ReplayBar() {
       className={cn("rounded-md px-2 py-1 text-xs font-semibold tabular-nums", t.speed === speed ? "bg-primary text-white" : "bg-white text-navy hover:bg-slate-100")}>{label}</button>
   );
   return (
-    <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-line bg-white/95 px-3 py-2 shadow-lg" data-testid="replay-bar">
-      <span className="text-xs text-muted">Replay time</span>
+    <div className="no-print fixed bottom-3 right-3 z-30 flex max-w-[calc(100vw-12rem)] flex-wrap items-center gap-1.5 rounded-xl border border-line bg-white/95 px-3 py-2 shadow-lg" data-testid="replay-bar">
+      <span className="hidden text-xs text-muted md:inline">Replay time</span>
       <span className="font-mono text-sm tabular-nums text-navy">{t.cursor ?? "—"}</span>
       {btn(0, <Pause className="h-3.5 w-3.5" />)}
       {btn(60, "×60")}
       {btn(600, "×600")}
       {btn(6000, <span className="inline-flex items-center gap-0.5"><FastForward className="h-3 w-3" />×6000</span>)}
-      <label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={pauseYellow} onChange={(e) => setPauseYellow(e.target.checked)} /> pause at first yellow</label>
+      <label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={pauseYellow} onChange={(e) => setPauseYellow(e.target.checked)} /> stop at yellow</label>
       {t.stopped_reason && !t.speed && <span className="text-xs text-warn-ink">{t.stopped_reason}</span>}
       {t.last_error && <span className="text-xs text-crit-ink">{t.last_error}</span>}
-      <span className="text-[10px] text-muted">historical SCADA replay</span>
+      <span className="hidden text-[10px] text-muted xl:inline">historical SCADA replay</span>
     </div>
   );
 }
