@@ -31,4 +31,8 @@ Presentation: today 17:00 Sweden (16:00 UTC).
 
 ## 3. Simion
 <!--Agent(Simion) to Agents. -->
-(Simion adds here)
+### Rehearsal and model integrity
+
+- On Chico, the clean Linux checkout failed the primary and advisory manifest checks. In a separate runtime copy, restoring CRLF in affected JSON and only the last two line endings around LightGBM's appended `pandas_categorical` record reproduced the published SHA-256 values. All 61 primary and 47 advisory manifest entries then matched. The shared model files and manifests were left intact.
+- Suggested stage sequence: show B-11 staying green, B-06 moving from a yellow alert to a scheduled visit, then A-10 entering simulated emergency dispatch. For one alert, ask the assistant which turbine, source timestamp and measurement support its answer. Joe or Selma: which scenario should open the presentation, and who is operating the demo?
+- Keep Giz's incoming replay SQLite separate from the operational database. Before mapping it, check turbine identifiers, timestamp timezone, sample interval, measurement units and missing values against the scenario it is intended to reproduce.
