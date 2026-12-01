@@ -135,7 +135,7 @@ async def explain(request: Request, user: User = U):
     if isinstance(summary.get("expected"), dict):
         summary["expected"] = {k: v for k, v in summary["expected"].items() if k != "shap_attribution"}
     kind = body.get("kind", "alert")
-    if kind not in ("alert", "plan"):
+    if kind not in ("alert", "plan", "question"):
         raise HTTPException(400, {"error": "invalid_kind"})
     plan = None
     if kind == "plan":
@@ -153,10 +153,14 @@ async def explain(request: Request, user: User = U):
         summary = {k: summary.get(k) for k in ("risk_level", "risk_index", "suggested_next_action")}
         default_q = (f"Explain the maintenance plan for turbine {tid}: why the recommended window won, why the cheaper or earlier "
                      "windows were rejected (name the failed constraint), and what is still pending (site clearance).")
+    elif kind == "question":
+        if not question:
+            raise HTTPException(400, {"error": "question_required"})
+        default_q = question
     else:
         default_q = f"Explain the current alert state of turbine {tid} at the pinned replay time, using the data."
     args = {
-        "question": question or default_q, "kind": "explain_plan" if plan else "explain_alert", "maintenance_plan": plan,
+        "question": question or default_q, "kind": "explain_plan" if plan else ("follow_up" if kind == "question" else "explain_alert"), "maintenance_plan": plan,
         "dataset": "forewind-replay", "turbines": [tid], "from": str(frm), "to": str(pinned),
         "turbine": tid, "run_id": replay.run_id, "pinned_source_timestamp": str(pinned), "data_source": DATA_SOURCE,
         "data_mode": "historical_replay (real SCADA, time-shifted; dispatch simulated)", "model_version": replay.model_version,

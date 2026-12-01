@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/misc";
 import { cn, fmtTime } from "@/lib/utils";
 import { SimTag } from "./bits";
 import { isLive } from "@/config";
+import { HubExplain } from "./HubExplain";
 
 const persona: Record<Role, { title: string; sub: string; greet: string }> = {
   senior: { title: "Engine Assistant", sub: "Technical · sensors, maths, recommendations", greet: "Ask about sensor data, model reasoning, windows, technician selection, or reports." },
@@ -19,6 +20,7 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
   const msgs = useStore((s) => s.chats[role]);
   const busy = useStore((s) => s.chatBusy);
   const send = useStore((s) => s.sendChat);
+  const focus = useStore((s) => s.scenario?.turbineId);
   const [text, setText] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
           <Input aria-label="Message the assistant" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the unified engine…" />
           <Button type="submit" variant="ai" size="icon" aria-label="Send" disabled={busy || !text.trim()}><Send className="h-4 w-4" /></Button>
         </form>
+        {isLive && role !== "technician" && focus && <div className="mt-2"><HubExplain turbine={focus} kind="question" /></div>}
       </div>
     </div>
   );
