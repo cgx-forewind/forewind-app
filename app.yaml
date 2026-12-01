@@ -15,14 +15,21 @@ env:
     value: ""
   - name: FOREWIND_DEFAULT_ROLE       # hackathon convenience: every signed-in user is a senior. Remove for real use.
     value: senior
-  - name: LLM_ENDPOINT               # resolves to the endpoint NAME of the serving-endpoint resource (Can Query)
-    valueFrom: serving-endpoint
+  # Chat endpoint of the assistant (same as the local run). Given by name so it is set however the app was created;
+  # the app's service principal still needs Can Query on it: add it as an app resource (Apps UI -> Edit -> App
+  # resources -> Serving endpoint, key `serving-endpoint`) or deploy through the bundle, which declares that resource.
+  - name: LLM_ENDPOINT
+    value: databricks-claude-sonnet-5-5
   - name: FOREWIND_OPERATIONS_MODE    # calls and technician assignments are simulated; "real" enforces human authorization
     value: simulated
   - name: DISPATCH_REQUIRE_HUMAN_AUTHORIZATION   # 1 = the senior must authorize every emergency call-out
     value: "0"
   - name: MISSING_FORECAST_POLICY
     value: synthetic
+  # Same clock as the local demo machine: maintenance windows are placed on site-time working hours, so with the
+  # container default (UTC) the windows and their figures would sit one hour away from the local run.
+  - name: TZ
+    value: Europe/Berlin
   # Operational storage. Default: SQLite on the app's local disk — no paid resource, but NOT persistent (state and
   # audit log are lost on restart / redeploy). For Lakebase: attach the database resource in databricks.yml, then
   # uncomment the next lines (LAKEBASE_INSTANCE = the instance name; PGHOST/PGUSER/... are injected by the platform).
