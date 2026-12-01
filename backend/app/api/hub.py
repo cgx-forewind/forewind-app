@@ -36,7 +36,7 @@ U = Depends(current_user)
 PAGE = 1000
 TICKET_LIFETIME_S = 30 * 60
 WINDOW_H_DEFAULT = 7 * 24
-HUB_ARGS_MAX = 4000
+HUB_ARGS_MAX = 60000  # pygdo-hub 9f477d6 accepts up to 64 KB
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
@@ -181,7 +181,7 @@ async def explain(request: Request, user: User = U):
     if len(json.dumps(args, separators=(",", ":"))) > HUB_ARGS_MAX:
         args["limitations"] = "historical replay; temperatures only; no spall location; no remaining-life estimate"
     if len(json.dumps(args, separators=(",", ":"))) > HUB_ARGS_MAX:
-        raise HTTPException(413, {"error": "hub_args_too_large"})  # the hub stores job args as TEXT(4096)
+        raise HTTPException(413, {"error": "hub_args_too_large"})  # pygdo-hub limit 64 KB
     job = _hub_request(c["MIRA_SUBMIT_URL"], {"request_id": rid, "action": "wind_question_ai", "args": args})
     return {"request_id": rid, "hub_status": job.get("status"), "pinned": {"turbine": tid, "run_id": replay.run_id, "source_timestamp": str(pinned)},
             "engine_explanation": det}
