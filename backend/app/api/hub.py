@@ -160,7 +160,7 @@ async def explain(request: Request, user: User = U):
     else:
         default_q = f"Explain the current alert state of turbine {tid} at the pinned replay time, using the data."
     args = {
-        "question": question or default_q, "kind": "explain_plan" if plan else ("follow_up" if kind == "question" else "explain_alert"), "maintenance_plan": plan,
+        "skill": "forewind", "question": question or default_q, "kind": "explain_plan" if plan else ("follow_up" if kind == "question" else "explain_alert"), "maintenance_plan": plan,
         "dataset": "forewind-replay", "turbines": [tid], "from": str(frm), "to": str(pinned),
         "turbine": tid, "run_id": replay.run_id, "pinned_source_timestamp": str(pinned), "data_source": DATA_SOURCE,
         "data_mode": "historical_replay (real SCADA, time-shifted; dispatch simulated)", "model_version": replay.model_version,
