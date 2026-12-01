@@ -46,7 +46,7 @@ export function HubExplain({ turbine, kind }: { turbine: string; kind: Kind }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid={`hub-explain-${kind}`}>
+    <div className={kind === "question" ? "" : "rounded-xl border border-slate-200 bg-white p-4"} data-testid={`hub-explain-${kind}`}>
       <div className="flex flex-wrap items-center gap-2">
         {kind === "question" && <input aria-label="Question for a hub agent" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000}
           placeholder={`Follow-up about ${turbine} for a hub agent…`} className="min-w-0 flex-1 rounded-md border border-slate-200 px-2 py-1 text-sm" />}
