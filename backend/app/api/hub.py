@@ -21,6 +21,7 @@ import uuid
 import httpx
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
 from ..services import fleet
 from ..database import db as _db
@@ -129,7 +130,11 @@ async def explain(request: Request, user: User = U):
     grant = {"t": tid, "run": replay.run_id, "from": str(frm), "to": str(pinned)}
     grant["expires"] = int(time.time()) + TICKET_LIFETIME_S
     origin = os.environ.get("FOREWIND_PUBLIC_ORIGIN", "https://forewind.codegeex.dev").rstrip("/")
-    data_url = f"{origin}/api/hub/readings?ticket={_ticket(grant)}"
+    tk = _ticket(grant)
+    data_url = f"{origin}/api/hub/readings?ticket={tk}"
+    sql_grant = {**grant, "scope": "farm"}  # explicit, separate grant for fleet-wide SQL (same run, same cutoff)
+    sql_url = f"{origin}/api/hub/sql"
+    sql_ticket = _ticket(sql_grant)
     rid = "fw-" + uuid.uuid4().hex[:24]
     summary = {k: det.get(k) for k in ("risk_level", "risk_index", "observed", "expected", "residual", "anomaly", "trend", "suggested_next_action")}
     if isinstance(summary.get("expected"), dict):
@@ -165,6 +170,8 @@ async def explain(request: Request, user: User = U):
         "turbine": tid, "run_id": replay.run_id, "pinned_source_timestamp": str(pinned), "data_source": DATA_SOURCE,
         "data_mode": "historical_replay (real SCADA, time-shifted; dispatch simulated)", "model_version": replay.model_version,
         "engine_explanation": summary, "limitations": det.get("limitations"), "data_url": data_url,
+        "sql_url": sql_url, "sql_ticket": sql_ticket, "sql_schema": _SQL_SCHEMA,
+        "sql_usage": "POST sql_url, header Authorization: Ticket <sql_ticket>, JSON body {\"q\": \"SELECT ...\"} (fleet scope, same 7-day window, rows <= pinned tick)",
         "instructions": "Read data_url (follow next_offset). Explain what changed vs the healthy expectation (pred_* = healthy expectation, resid_* = measured minus expected, z_* = residual in sigma), "
                         "how long it persisted, and why expert review is or is not recommended. Cite source timestamps. "
                         "Temperatures only, no vibration: no spall location, no remaining-life estimate. Short, for a maintenance planner. "
@@ -208,3 +215,74 @@ def readings(ticket: str, offset: int = Query(0, ge=0), limit: int = Query(PAGE,
             "channels": {ch: fm.channel_meta[ch] for ch in fm.channels},
             "coverage": "10-minute SCADA rows of the replay, up to the pinned tick. level: 0 green, 1 yellow, 2 red.",
             "matched_rows": n, "next_offset": offset + limit if offset + limit < n else None, "rows": rows}
+
+
+# ------------------------------------------------------------------ read-only SQL for agents
+SQL_MAX_ROWS = 1000
+SQL_TIMEOUT_S = 5.0
+_SQL_CACHE: dict = {}  # (run, pinned) -> sqlite3 connection (in-memory, read-only after build)
+_SQL_SCHEMA = ("readings(turbine TEXT, ts TEXT, <channel>, pred_<channel>, resid_<channel>, z_<channel>, wind, power, rotor_rpm, gen_rpm, "
+               "ambient, status_type_id, score, persistent, risk_index, level, lead_channel)  -- 10-min rows of the turbines in your grant (sql_ticket = whole farm), 7-day window, "
+               "ts <= pinned tick. level 0 green/1 yellow/2 red. channels(name, label, unit)")
+
+
+def _sql_db(run: str, frm: pd.Timestamp, pinned: pd.Timestamp, turbines: list[str]):
+    import sqlite3
+    key = (run, str(frm), str(pinned), ",".join(turbines))
+    if key in _SQL_CACHE:
+        return _SQL_CACHE[key]
+    for k in list(_SQL_CACHE):  # keep only the newest snapshot per run
+        if k[0] != run or len(_SQL_CACHE) > 4:
+            _SQL_CACHE.pop(k).close()
+    con = sqlite3.connect(":memory:", check_same_thread=False)
+    frames = []
+    for t in turbines:
+        d = replay.rows(t, upto=pinned)
+        d = d[d["ts"] > frm]  # exactly the grant's window, same rows as the readings feed
+        cols = [c for c in _columns(t)]
+        f = d[["ts", *cols]].copy()
+        f.insert(0, "turbine", t)
+        f["ts"] = f["ts"].astype(str)
+        frames.append(f)
+    pd.concat(frames, ignore_index=True).to_sql("readings", con, index=False)
+    fm = replay.fm()
+    pd.DataFrame([{"name": c, "label": fm.channel_meta[c].get("label"), "unit": fm.channel_meta[c].get("unit")} for c in fm.channels]).to_sql("channels", con, index=False)
+    con.execute("CREATE INDEX ix_rt ON readings(turbine, ts)")
+    con.execute("PRAGMA query_only = 1")
+    allowed = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+    con.set_authorizer(lambda action, *a: sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY)
+    _SQL_CACHE[key] = con
+    return con
+
+
+class SqlBody(BaseModel):
+    q: str = Field(..., max_length=4000)
+
+
+@hub.post("/sql")
+def sql(body: SqlBody, request: Request):
+    """Generic read-only SQL (POST body, so queries stay out of access logs) on a separate in-memory snapshot.
+    Snapshot = only what the grant allows: scope=farm -> all turbines of the run, else the ticket's turbine; rows <= pinned tick."""
+    import sqlite3
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("ticket "):
+        raise HTTPException(401, {"error": "ticket_header_required", "hint": "Authorization: Ticket <sql_ticket>"})
+    g = _grant(auth[7:].strip())
+    if g["run"] != replay.run_id:
+        raise HTTPException(409, {"error": "replay_run_changed", "pinned_run": g["run"]})
+    s = body.q.strip().rstrip(";")
+    if ";" in s or not re.match(r"(?is)^\s*(select|with)\b", s):
+        raise HTTPException(400, {"error": "only_single_select", "schema": _SQL_SCHEMA})
+    turbines = replay.turbines() if g.get("scope") == "farm" else [g["t"]]
+    con = _sql_db(g["run"], pd.Timestamp(g["from"]), pd.Timestamp(g["to"]), turbines)
+    deadline = time.monotonic() + SQL_TIMEOUT_S
+    con.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10000)
+    try:
+        cur = con.execute(s)
+        rows = cur.fetchmany(SQL_MAX_ROWS + 1)
+    except sqlite3.Error as ex:
+        raise HTTPException(400, {"error": "sql_error", "detail": str(ex)[:300], "schema": _SQL_SCHEMA})
+    finally:
+        con.set_progress_handler(None, 0)
+    return {"run_id": g["run"], "pinned_to": g["to"], "turbines": turbines, "columns": [c[0] for c in cur.description or []],
+            "rows": [[_val(v) for v in r] for r in rows[:SQL_MAX_ROWS]], "truncated": len(rows) > SQL_MAX_ROWS, "schema": _SQL_SCHEMA}

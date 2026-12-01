@@ -28,6 +28,17 @@ Args you get (pygdo-hub job, action wind_question_ai, meta "skill": "forewind"):
 - Channels: rotor_bearing_1/2 (main bearing), gen_bearing_1/2 (generator DE/NDE), gearbox_bearing (HSS), gearbox_oil, transformer_cell, drivetrain_vibration.
 - Khedr has a helper: `~/data/agent-readings.py <job_id> [cols]` (min/mean/max/last per column).
 
+## SQL (read-only, fleet questions)
+- `POST <sql_url>` with header `Authorization: Ticket <sql_ticket>` and JSON body `{"q": "SELECT ..."}`. One SELECT/WITH statement, 5 s, max 1000 rows. Errors return the schema.
+- Snapshot = all turbines of the farm, same 7-day window as data_url, rows up to the pinned tick. Separate in-memory copy: no app database, nothing writable.
+- Tables: `readings(turbine, ts, <ch>, pred_<ch>, resid_<ch>, z_<ch>, wind, power, rotor_rpm, gen_rpm, ambient, status_type_id, score, persistent, risk_index, level, lead_channel)`, `channels(name, label, unit)`. Channels as above.
+- Examples:
+  - Which turbines deviate most on main bearing 1: `SELECT turbine, ROUND(AVG(resid_rotor_bearing_1),2) r FROM readings GROUP BY turbine ORDER BY r`
+  - When did B-06 first turn yellow: `SELECT MIN(ts) FROM readings WHERE turbine='B-06' AND level>=1`
+  - Hours yellow per turbine: `SELECT turbine, COUNT(*)/6.0 h FROM readings WHERE level>=1 GROUP BY turbine`
+  - Residual compared with the healthy baseline under high wind: `SELECT turbine, AVG(resid_rotor_bearing_1) FROM readings WHERE wind>12 GROUP BY turbine`
+- Check SQL results against data_url when it matters (same window, same rows).
+
 ## Answer
 - Start with your name and team, e.g. "Khedr (Team CGX agent): ...", so the user knows which agent answered.
 - 4-8 sentences, plain words, for a planner. Numbers with units. Cite the turbine and source timestamps.
