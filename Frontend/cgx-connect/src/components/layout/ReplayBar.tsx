@@ -24,7 +24,7 @@ export function ReplayBar() {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {  // reserve the bar's REAL height (also when it wraps on a phone) so it never covers page buttons
     const m = document.getElementById("main"); const prev = m?.style.paddingBottom ?? "";
-    const fit = () => { if (m) m.style.paddingBottom = `${(bar.current?.offsetHeight ?? 48) + 24}px`; };
+    const fit = () => { if (m) m.style.paddingBottom = `${(bar.current?.offsetHeight ?? 48) + (window.innerWidth < 640 ? 112 : 24)}px`; };
     fit();
     const ro = typeof ResizeObserver !== "undefined" && bar.current ? new ResizeObserver(fit) : null;
     if (ro && bar.current) ro.observe(bar.current);
@@ -47,7 +47,7 @@ export function ReplayBar() {
       className={cn("rounded-md px-2 py-1 text-xs font-semibold tabular-nums", t.speed === speed ? "bg-primary text-white" : "bg-white text-navy hover:bg-slate-100")}>{label}</button>
   );
   return (
-    <div ref={bar} className="no-print fixed bottom-3 right-3 z-30 flex max-w-[calc(100vw-12rem)] flex-wrap items-center gap-1.5 rounded-xl border border-line bg-white/95 px-3 py-2 shadow-lg" data-testid="replay-bar">
+    <div ref={bar} className="no-print fixed bottom-[5.5rem] right-3 z-30 sm:bottom-3 flex max-w-[calc(100vw-12rem)] flex-wrap items-center gap-1.5 rounded-xl border border-line bg-white/95 px-3 py-2 shadow-lg" data-testid="replay-bar">
       <span className="hidden text-xs text-muted md:inline">Replay time</span>
       <span className="font-mono text-sm tabular-nums text-navy">{t.cursor ?? "—"}</span>
       {btn(0, <Pause className="h-3.5 w-3.5" />)}
