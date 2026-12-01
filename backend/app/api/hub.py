@@ -170,8 +170,7 @@ async def explain(request: Request, user: User = U):
         "turbine": tid, "run_id": replay.run_id, "pinned_source_timestamp": str(pinned), "data_source": DATA_SOURCE,
         "data_mode": "historical_replay (real SCADA, time-shifted; dispatch simulated)", "model_version": replay.model_version,
         "engine_explanation": summary, "limitations": det.get("limitations"), "data_url": data_url,
-        "sql_url": sql_url, "sql_ticket": sql_ticket, "sql_schema": _SQL_SCHEMA,
-        "sql_usage": "POST sql_url, header Authorization: Ticket <sql_ticket>, JSON body {\"q\": \"SELECT ...\"} (fleet scope, same 7-day window, rows <= pinned tick)",
+        "sql_url": sql_url, "sql_ticket": sql_ticket,  # schema + usage live in the forewind skill
         "instructions": "Read data_url (follow next_offset). Explain what changed vs the healthy expectation (pred_* = healthy expectation, resid_* = measured minus expected, z_* = residual in sigma), "
                         "how long it persisted, and why expert review is or is not recommended. Cite source timestamps. "
                         "Temperatures only, no vibration: no spall location, no remaining-life estimate. Short, for a maintenance planner. "
