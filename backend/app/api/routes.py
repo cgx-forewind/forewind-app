@@ -515,6 +515,8 @@ def demo_scenarios(user: User = U):
 @api.post("/demo/start", tags=["demo"])
 def demo_start(body: m.DemoStart, user: User = U):
     _demo_guard(user)
+    from ..services import ticker as _tk
+    _tk.set_speed(0)  # a new scenario always starts paused
     try:
         return demo.start(body.scenario_id)
     except KeyError as e:
@@ -652,3 +654,22 @@ def legacy_advisory_ack(aid: str, user: User = U):
 @legacy.post("/notices/{nid}/read", status_code=204)
 def legacy_notice(nid: str, user: User = U):
     snapshot.mark_notice_read(nid, user)
+
+
+# ------------------------------------------------------------------ replay ticker (seamless x60 / x600 / x6000)
+from ..services import ticker as _ticker  # noqa: E402
+
+
+@api.get("/demo/ticker", tags=["demo"])
+def ticker_status(user: User = U):
+    return _ticker.status()
+
+
+@api.post("/demo/ticker", tags=["demo"], summary="Auto-advance the replay: speed 0 (pause) | 60 | 600 | 6000, optional pause_on yellow|red")
+def ticker_set(body: dict, user: User = U):
+    _demo_guard(user)
+    _ready()
+    try:
+        return _ticker.set_speed(int(body.get("speed", 0)), body.get("pause_on"))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(422, {"error": str(e)}) from e

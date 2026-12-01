@@ -3,6 +3,7 @@ import { useStore, roleHome } from "@/store/useStore";
 import { go, parse, useHash } from "@/lib/router";
 import { AppShell, AssistantDrawer, TechShell } from "@/components/layout/Shell";
 import { DemoPanel } from "@/components/layout/DemoPanel";
+import { ReplayBar } from "@/components/layout/ReplayBar";
 import { Toasts, CardSkeleton } from "@/components/common/bits";
 import { IncomingCallOverlay } from "@/components/common/call";
 import { isLive, config } from "@/config";
@@ -97,6 +98,7 @@ export default function App() {
         <Suspense fallback={<Fallback />}><Routes /></Suspense>
       </Shell>
       {(!isLive || demoAuth) && <DemoPanel />}
+      {isLive && demoAuth && <ReplayBar />}
       <AssistantDrawer />
       <Toasts />
       {area === "tech" && <IncomingCallOverlay />}
