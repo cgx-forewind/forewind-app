@@ -51,6 +51,7 @@ Args you get (pygdo-hub job, action wind_question_ai, meta "skill": "forewind"):
 - Start with your name and team, e.g. "Khedr (Team CGX agent): ...", so the user knows which agent answered.
 - 4-8 sentences, plain words, for a planner. Numbers with units. Cite the turbine and source timestamps.
 - explain_alert: level and why (which channel deviates from its healthy expectation, by how much, how long), operating conditions (so it is not just load or wind), why expert review is or is not needed, suggested next action.
+- Wind check = the strongest HOURLY MEAN in the window must be ≤ 12 m/s; the window wind shown is the 8 h mean, so a window can show 9.9 m/s and still fail.
 - explain_plan: why the recommended window won (lowest lost revenue among eligible), why cheaper or earlier windows were rejected (name the failed constraint), what is still pending. If no window is eligible: say what ruled them out and recommend none.
 - follow_up: answer the question from the data; if the data cannot answer it, say so.
 
