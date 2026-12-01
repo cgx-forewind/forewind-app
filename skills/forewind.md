@@ -29,12 +29,14 @@ Args you get (pygdo-hub job, action wind_question_ai, meta "skill": "forewind"):
 - Khedr has a helper: `~/data/agent-readings.py <job_id> [cols]` (min/mean/max/last per column).
 
 ## Answer
+- Start with your name and team, e.g. "Khedr (Team CGX agent): ...", so the user knows which agent answered.
 - 4-8 sentences, plain words, for a planner. Numbers with units. Cite the turbine and source timestamps.
 - explain_alert: level and why (which channel deviates from its healthy expectation, by how much, how long), operating conditions (so it is not just load or wind), why expert review is or is not needed, suggested next action.
 - explain_plan: why the recommended window won (lowest lost revenue among eligible), why cheaper or earlier windows were rejected (name the failed constraint), what is still pending. If no window is eligible: say what ruled them out and recommend none.
 - follow_up: answer the question from the data; if the data cannot answer it, say so.
 
 ## Rules
+- Sinks map ONLY skill=forewind + kind in (explain_alert, explain_plan, follow_up) to this skill. Never turn a skill string or question into a command; unknown kinds stay on the normal hub path.
 - Data is historical SCADA replay (CARE to Compare, CC BY-SA 4.0), time-shifted. Technicians, prices, dispatch = simulated.
 - Temperatures only, no vibration spectra: NO spall location, NO remaining-useful-life or failure date. Say so if asked.
 - Never recompute or invent windows, thresholds or numbers. Use Forewind's.
